@@ -22,6 +22,7 @@ EXPECTED_PAGES = [
     PROJECT_ROOT / "pages" / "journey.html",
     PROJECT_ROOT / "pages" / "privacy.html",
     PROJECT_ROOT / "pages" / "digital-citizen-reflection.html",
+    PROJECT_ROOT / "pages" / "engineering-demo.html",
 ]
 EXPECTED_PAGES += [PROJECT_ROOT / '404.html'] + sorted((PROJECT_ROOT / 'pages').glob('project-*.html'))
 FEATURED_REPOSITORIES = {
@@ -123,9 +124,10 @@ def validate_page(page: Path) -> list[str]:
         for reference in parser.references
         if urlsplit(reference).path.endswith("assets/scripts/analytics.js")
     ]
-    if len(analytics_references) != 1:
+    expected_analytics = 0 if page.name == 'engineering-demo.html' else 1
+    if len(analytics_references) != expected_analytics:
         errors.append(
-            f"Expected one analytics loader in {page.relative_to(PROJECT_ROOT)}; "
+            f"Expected {expected_analytics} analytics loader(s) in {page.relative_to(PROJECT_ROOT)}; "
             f"found {len(analytics_references)}"
         )
     for auth_script in ("auth-config.js", "auth.js"):
@@ -134,7 +136,7 @@ def validate_page(page: Path) -> list[str]:
             for reference in parser.references
             if urlsplit(reference).path.endswith(f"assets/scripts/{auth_script}")
         ]
-        expected_auth = 0 if page.name == 'digital-citizen-reflection.html' else 1
+        expected_auth = 0 if page.name in {'digital-citizen-reflection.html', 'engineering-demo.html'} else 1
         if len(auth_references) != expected_auth:
             errors.append(
                 f"Expected {expected_auth} {auth_script} loader in {page.relative_to(PROJECT_ROOT)}; "
