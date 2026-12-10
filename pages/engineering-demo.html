@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Engineering Demo | Mina Soliman</title>
+  <meta name="description" content="Run a simulated grid outage, inspect the dispatch decisions, and explore Mina Soliman’s engineering work.">
+  <meta name="theme-color" content="#131f1c">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://mini34.github.io/signal-and-self/pages/engineering-demo.html">
+  <meta property="og:title" content="Engineering Demo | Mina Soliman">
+  <meta property="og:description" content="Run a simulated grid outage and explore the engineering behind the dispatch.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mini34.github.io/signal-and-self/pages/engineering-demo.html">
+  <meta property="og:image" content="https://mini34.github.io/signal-and-self/assets/images/signal-and-self-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Engineering Demo | Mina Soliman">
+  <meta name="twitter:description" content="Run a simulated grid outage and explore the engineering behind the dispatch.">
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/styles/fonts.css">
+  <link rel="stylesheet" href="../assets/styles/engineering-demo.css">
+  <script type="module" src="../assets/scripts/engineering-demo.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-top frame">
+    <a class="identity" href="../index.html">Mina Soliman <span>Signal &amp; Self</span></a>
+    <nav aria-label="Portfolio navigation">
+      <a href="#projects">Projects</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="frame intro">
+      <div>
+        <p class="eyebrow">Electrical Engineering · University of Toronto</p>
+        <h1>Engineering you can try.</h1>
+        <p>Run a grid outage, see which constraint limits the response, and explore the code and bench work behind my projects.</p>
+      </div>
+      <div id="focus-panel" class="focus-panel" hidden>
+        <label for="focus">Project focus</label>
+        <select id="focus">
+          <option value="general">All engineering projects</option>
+          <option value="power">Power systems &amp; controls</option>
+          <option value="hardware">Hardware, testing &amp; instrumentation</option>
+          <option value="buildings">Building electrical &amp; design</option>
+          <option value="infrastructure">Infrastructure &amp; project delivery</option>
+          <option value="operations">Operations &amp; reliability</option>
+          <option value="technical-sales">Applications &amp; technical sales</option>
+          <option value="policy">Energy policy &amp; analysis</option>
+        </select>
+        <a id="focus-link" href="#simulator">Try the simulator</a>
+      </div>
+    </div>
+
+    <section id="simulator" class="frame simulator" aria-labelledby="sim-title">
+      <div class="sim-intro">
+        <p class="eyebrow">Microgrid controller</p>
+        <h2 id="sim-title">Keep the load served.</h2>
+        <p>Solar output falls as evening demand rises. Try an outage at 17:00 and see how much energy the battery can cover.</p>
+      </div>
+      <noscript><p class="sim-intro">Enable JavaScript to try the scenario, or read the <a href="project-microgrid-controller-sim.html">microgrid case study</a>.</p></noscript>
+      <div id="sim-controls" class="sim-grid" hidden>
+        <div class="controls">
+          <fieldset>
+            <legend>Utility connection</legend>
+            <div class="toggle">
+              <label><input type="radio" name="grid" value="online"> Grid online</label>
+              <label><input type="radio" name="grid" value="outage" checked> Grid outage</label>
+            </div>
+          </fieldset>
+          <div class="charge">
+            <label for="charge">Starting battery charge</label>
+            <output id="charge-value" for="charge">55%</output>
+            <input type="range" id="charge" min="15" max="95" value="55" step="5">
+            <div class="range-labels" aria-hidden="true"><span>15% reserve</span><span>95% cap</span></div>
+          </div>
+          <dl class="limits">
+            <div><dt>Battery capacity</dt><dd>20 kWh</dd></div>
+            <div><dt>Battery output limit</dt><dd>5 kW</dd></div>
+            <div><dt>Grid import limit</dt><dd>6 kW</dd></div>
+          </dl>
+          <a class="source-link" href="https://github.com/Mini34/microgrid-controller-sim">Read the Python controller on GitHub</a>
+        </div>
+        <div class="dispatch">
+          <dl class="metrics" aria-live="polite" aria-atomic="true">
+            <div><dt>Demand served</dt><dd id="served">–</dd></div>
+            <div><dt>Energy unserved</dt><dd id="unserved">–</dd></div>
+            <div><dt>Final battery</dt><dd id="final-charge">–</dd></div>
+          </dl>
+          <div class="chart" aria-hidden="true">
+            <p class="chart-title">Power by 15-minute interval <span>kW</span></p>
+            <div class="chart-areas">
+              <div class="axis-labels"><span>8</span><span>4</span><span>0</span></div>
+              <div class="plot" id="plot"></div>
+              <div class="time-labels"><span>17:00</span><span>17:30</span><span>18:00</span><span>18:30</span></div>
+            </div>
+            <div class="legend"><span class="solar">Solar</span><span class="battery">Battery</span><span class="grid">Grid</span><span class="shortfall">Unserved</span></div>
+          </div>
+          <p id="result-note" class="result-note"></p>
+          <details class="intervals">
+            <summary>View interval data</summary>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable dispatch data">
+              <table>
+                <caption class="sr-only">Power allocation in kilowatts by 15-minute interval</caption>
+                <thead><tr><th scope="col">Time</th><th scope="col">Demand</th><th scope="col">Solar</th><th scope="col">Battery</th><th scope="col">Grid</th><th scope="col">Unserved</th></tr></thead>
+                <tbody id="dispatch-rows"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+      <p class="sim-foot">Illustrative load and solar profiles. The model uses real-power dispatch at 15-minute intervals. Voltage, protection, and transient behavior are outside its scope.</p>
+    </section>
+
+    <section id="projects" class="frame project-section" aria-labelledby="projects-title">
+      <div class="project-heading">
+        <h2 id="projects-title">Follow the evidence.</h2>
+        <p id="focus-summary">See what I built, what I tested, and where each project’s results apply.</p>
+      </div>
+      <div id="project-list" class="project-list">
+        <article class="project" id="project-microgrid" data-project="microgrid">
+          <div class="project-detail">
+            <p class="eyebrow">Controls · Python simulation</p>
+            <h3><a href="project-microgrid-controller-sim.html">Microgrid Controller Simulation</a></h3>
+            <p>Dispatches solar, battery, and grid power while accounting for battery limits and unmet demand.</p>
+            <p class="evidence"><strong>Test evidence</strong> The Python controller reports its load balance, battery state, and unserved load at each interval.</p>
+          </div>
+        </article>
+        <article class="project" id="project-pico" data-project="pico">
+          <div class="project-detail">
+            <p class="eyebrow">Instrumentation · Built on hardware</p>
+            <h3><a href="project-pico-2w-ee-lab-tool.html">Pico 2 W EE Lab Tool</a></h3>
+            <p>Measures DC voltage, current, and power, and captures RC transients on a physical bench prototype.</p>
+            <p class="evidence"><strong>Test evidence</strong> Recorded RC time constants of 1.076–1.079 s and independently checked shunt current.</p>
+          </div>
+          <img src="../assets/images/pico-2w-physical-annotated.webp" width="2048" height="1152" alt="Mina’s actual Pico 2 W bench prototype with component callouts." loading="lazy">
+        </article>
+        <article class="project" id="project-quality" data-project="quality">
+          <div class="project-detail">
+            <p class="eyebrow">Signal analysis · Python simulation</p>
+            <h3><a href="project-power-quality-lab.html">Power Quality Lab</a></h3>
+            <p>Calculates RMS voltage, frequency, and power factor and flags sags and swells in sampled waveforms.</p>
+            <p class="evidence"><strong>Test evidence</strong> Reproducible synthetic waveforms and explicit classification thresholds.</p>
+          </div>
+        </article>
+      </div>
+      <a class="all-projects" href="initiatives.html">Browse all engineering projects</a>
+    </section>
+  </main>
+  <footer class="frame footer">
+    <span>Mina Soliman</span>
+    <a href="https://github.com/Mini34">GitHub</a>
+    <a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn</a>
+  </footer>
+</body>
+</html>
