@@ -98,12 +98,14 @@ body[data-page="home"] .brand-mark {
   height: calc(100svh - 58px);
   min-height: 510px;
   overflow: hidden;
+  overflow: clip;
   background: #14231f;
 }
 .room-window {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  overflow: clip;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
   background: #26342d;

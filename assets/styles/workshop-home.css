@@ -548,12 +548,14 @@ body[data-page="home"] .brand-mark {
   height: calc(100svh - 58px);
   min-height: 510px;
   overflow: hidden;
+  overflow: clip;
   background: #14231f;
 }
 .room-window {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  overflow: clip;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
   background: #26342d;
@@ -1923,6 +1925,20 @@ body[data-page="home"] .brand-mark {
   .room-walk-direction button:nth-child(n) {
     grid-column: auto;
   }
+  .workshop[data-room-ready="true"]:not([data-room-active]) .room-toolbar {
+    width: auto;
+    max-width: 28rem;
+    flex-wrap: nowrap;
+  }
+  .workshop[data-room-ready="true"]:not([data-room-active]) .room-toolbar :is(button, a) {
+    flex: 1 1 0;
+    min-width: 44px;
+    justify-content: center;
+    padding: .22rem .24rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
   .room-walk-touch-help { display: inline; }
   .room-walk-mouse-help,
   .room-walkthrough .room-walk-hold-help,
@@ -1938,20 +1954,6 @@ body[data-page="home"] .brand-mark {
 @media (max-width: 370px) {
   .workshop .room-identity h2 {
     font-size: 1.52rem;
-  }
-  .workshop[data-room-ready="true"]:not([data-room-active]) .room-toolbar {
-    width: auto;
-    max-width: none;
-    flex-wrap: nowrap;
-  }
-  .workshop[data-room-ready="true"]:not([data-room-active]) .room-toolbar :is(button, a) {
-    flex: 1 1 0;
-    min-width: 44px;
-    justify-content: center;
-    padding: .22rem .24rem;
-    line-height: 1.2;
-    text-align: center;
-    white-space: normal;
   }
   .workshop[data-room-active] .room-toolbar {
     gap: 4px;
