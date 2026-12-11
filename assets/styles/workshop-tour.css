@@ -1,0 +1,212 @@
+/* Guided routes share the workshop's quiet, editorial palette. */
+.room-identity .room-tour-trigger,
+.lab-quicklinks .room-tour-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid #c6d9a7;
+  border-radius: 3px;
+  color: #f5f5e9;
+  font: 750 .78rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+}
+.room-identity .room-tour-trigger {
+  margin-top: .75rem;
+  background: #1d382b;
+}
+.room-identity .room-tour-trigger:hover,
+.lab-quicklinks .room-tour-trigger:hover {
+  background: #f1f7d8;
+  color: #192b21;
+}
+.room-index-views {
+  display: flex;
+  gap: .35rem;
+  margin: 1rem 0 1.25rem;
+  padding: .25rem;
+  border: 1px solid #69846d;
+  border-radius: 4px;
+  background: #10241b;
+}
+.room-index-view {
+  flex: 1;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #e2eddf;
+  font: 750 .82rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.room-index-view[aria-pressed="true"] {
+  background: #d9ebac;
+  color: #17291e;
+}
+.room-index-view:not([aria-pressed="true"]):hover {
+  background: #2c4938;
+}
+.room-tour-picker[hidden],
+.room-tour-step[hidden],
+.room-tour-trigger[hidden] {
+  display: none;
+}
+.room-tour-intro {
+  max-width: 36ch;
+  margin: 0 0 1rem;
+  color: #d6e3d9;
+  font: 400 .93rem/1.55 system-ui, sans-serif;
+}
+.room-tour-cards {
+  display: grid;
+  gap: .7rem;
+}
+.room-tour-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .45rem .6rem;
+  min-height: 44px;
+  padding: .9rem 1rem;
+  border: 1px solid #66816b;
+  border-radius: 3px;
+  background: #1c392b;
+  color: #f5f5e9;
+  text-decoration: none;
+}
+.room-tour-card:hover {
+  border-color: #d9ebac;
+  background: #264634;
+}
+.room-tour-title {
+  font: 500 1.45rem/1.1 Georgia, serif;
+  letter-spacing: -.025em;
+}
+.room-tour-summary {
+  grid-column: 1 / -1;
+  color: #e1eadc;
+  font: 400 .85rem/1.45 system-ui, sans-serif;
+}
+.room-tour-sequence {
+  grid-column: 1 / -1;
+  color: #c6d9b8;
+  font: 650 .73rem/1.45 system-ui, sans-serif;
+}
+.room-tour-start-label {
+  grid-area: 1 / 2;
+  align-self: center;
+  color: #e1f1bb;
+  font: 750 1.12rem/1 system-ui, sans-serif;
+}
+.room-brief:has(.room-tour-step:not([hidden])) .room-brief-lede {
+  display: none;
+}
+.room-tour-step {
+  margin: 1.1rem 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid #78937a;
+  border-left: 3px solid #d9ebac;
+  background: #203a2e;
+  color: #f5f5e9;
+}
+.room-tour-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .4rem 1rem;
+}
+.room-brief .room-tour-eyebrow {
+  margin: 0;
+  color: #d9ebac;
+  font: 800 .7rem/1.4 system-ui, sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.room-tour-stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: .75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.room-tour-stops a {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  min-height: 44px;
+  padding: .4rem .6rem;
+  border: 1px solid #78937a;
+  border-radius: 3px;
+  color: #e4eee0;
+  font: 700 .72rem/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+.room-tour-stops a[aria-current="step"] {
+  border-color: #d9ebac;
+  background: #d9ebac;
+  color: #192b21;
+}
+.room-tour-stops a:not([aria-current="step"]):hover {
+  background: #355440;
+}
+.room-brief .room-tour-relevance {
+  margin: .75rem 0 1rem;
+  color: #e0eade;
+  font: 400 .88rem/1.5 system-ui, sans-serif;
+}
+.room-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.room-tour-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border: 1px solid #d9ebac;
+  border-radius: 3px;
+  background: transparent;
+  color: #edf4e6;
+  font: 750 .78rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.room-tour-actions .room-tour-continue {
+  background: #d9ebac;
+  color: #192b21;
+}
+.room-tour-actions .room-tour-exit {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.room-tour-actions :is(a, button):hover {
+  background: #f1f7d8;
+  color: #192b21;
+}
+.room-tour-trigger:focus-visible,
+.room-index-view:focus-visible,
+.room-tour-card:focus-visible,
+.room-tour-step :is(a, button):focus-visible {
+  outline: 3px solid #f7d98b;
+  outline-offset: 3px;
+}
+@media (max-width: 430px) {
+  .room-identity .room-tour-trigger {
+    margin-top: .4rem;
+  }
+  .room-tour-card {
+    padding: .9rem;
+  }
+  .room-tour-step {
+    padding: .85rem;
+  }
+  .room-tour-actions :is(a, button) {
+    padding-inline: .5rem;
+  }
+}

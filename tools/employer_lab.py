@@ -1,6 +1,7 @@
 """Employer-focused landing page and readable web résumé."""
 
 from workshop_evidence import EVIDENCE_DIALOG, exhibit_gallery
+from workshop_tours import tour_picker, tour_steps
 
 
 def home_content(featured, project_card):
@@ -14,7 +15,9 @@ def home_content(featured, project_card):
         ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.'),
     ]
     hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
-    briefs = ''.join(project_brief(key, number, title, kind, href, summary, body, evidence)
+    project_titles = {key: title for key, _, title, *_ in projects}
+    briefs = ''.join(project_brief(key, number, title, kind, href, summary, body, evidence,
+                                  tour_steps(key, project_titles))
                      for key, number, title, kind, href, _, _, summary, body, evidence in projects)
     map_pins = ''.join(
         f'<a href="{href}" data-room-map-pin data-room-open="{key}" aria-label="Open {title} on map" '
@@ -54,23 +57,32 @@ def home_content(featured, project_card):
         </div>
         <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div>
           <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
+          <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
           <p class="room-walk-status" data-walk-status role="status"></p>
         </div>
         <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
         <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>
-        <aside class="room-index" data-room-index hidden aria-label="Project index"><div class="room-index-head"><div><p class="room-eyebrow">THE WORKBENCH / INDEX</p><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
-          <div class="room-map" role="group" aria-label="Workshop map">{map_pins}</div>
-          <nav aria-label="Project index">{index}</nav>
-          <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
-          <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
-          <p data-lab-progress class="room-progress" aria-live="polite"></p>
+        <aside class="room-index" id="workshop-index" data-room-index hidden aria-label="Project index">
+          <div class="room-index-head"><div><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
+          <div class="room-index-views" role="group" aria-label="Project index views">
+            <button class="room-index-view" type="button" data-room-index-view="projects" aria-controls="workshop-projects" aria-pressed="true">All projects</button>
+            <button class="room-index-view" type="button" data-room-index-view="tours" aria-controls="workshop-tours" aria-pressed="false">Guided tours</button>
+          </div>
+          <div id="workshop-projects" data-room-index-panel="projects">
+            <div class="room-map" role="group" aria-label="Workshop map">{map_pins}</div>
+            <nav aria-label="Project index">{index}</nav>
+            <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
+            <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
+            <p data-lab-progress class="room-progress" aria-live="polite"></p>
+          </div>
+          {tour_picker(project_titles)}
         </aside>
       </div>
       <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
     </section>
     {EVIDENCE_DIALOG}
-    <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
+    <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
       <article class="lab-team-case">
         <img src="assets/images/aries/aries.jpg" loading="lazy" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
@@ -87,10 +99,10 @@ def home_content(featured, project_card):
         <article><div><h3>Technical sales and applications</h3><p>I’m interested in explaining how a product works, when it fits, and which limits a customer should know. My instrumentation work shows how I document those details.</p><a href="pages/project-pico-2w-ee-lab-tool.html">Instrumentation evidence</a></div></article>
       </div>
     </section>
-    <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2>Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section>'''
+    <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2 tabindex="-1">Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section>'''
 
 
-def project_brief(key, number, title, kind, href, summary, body, evidence):
+def project_brief(key, number, title, kind, href, summary, body, evidence, guided_steps):
     experiment = (f'<button type="button" data-lab-open="{key}" hidden>Run the experiment</button>'
                   if key in ('pico', 'microgrid', 'quality', 'can') else '')
     model = f'''<details class="room-model">
@@ -102,6 +114,7 @@ def project_brief(key, number, title, kind, href, summary, body, evidence):
         <p class="room-eyebrow">PROJECT {number} / {kind}</p>
         <h2 tabindex="-1">{title}</h2>
         <p class="room-brief-lede">{summary}</p>
+        {guided_steps}
         <div class="room-brief-actions">
           {experiment}<a href="{href}">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button>

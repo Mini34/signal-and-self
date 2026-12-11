@@ -28,7 +28,7 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workshop-20261210d'
+CAREER_CSS_VERSION = 'workshop-20261210e'
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -148,7 +148,7 @@ def page(path, key, title, description, content, module=None, schema=None):
     if key == 'home':
         career_styles += ''.join(
             f'<link rel="stylesheet" href="{root}assets/styles/{name}.css?v={CAREER_CSS_VERSION}">'
-            for name in ('workshop-explorer', 'workshop-model', 'workshop-evidence', 'workshop-walkthrough')
+            for name in ('workshop-explorer', 'workshop-model', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour')
         )
         career_script = ''.join(
             f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
@@ -181,7 +181,7 @@ def page(path, key, title, description, content, module=None, schema=None):
 <link rel="stylesheet" href="{root}assets/styles/fonts.css">
 <link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">
 {career_styles}
-<script src="{root}assets/scripts/portfolio.js?v={VERSION}" defer></script>
+<script src="{root}assets/scripts/portfolio.js?v={CAREER_CSS_VERSION if key == 'home' else VERSION}" defer></script>
 {auth_scripts}
 {career_script}
 {f'<script src="{root}assets/scripts/{module}.js?v={VERSION}" defer></script>' if module else ''}

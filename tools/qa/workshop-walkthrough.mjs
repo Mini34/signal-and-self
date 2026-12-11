@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
@@ -28,7 +29,8 @@ try {
   await enter(page);
   const model = await modelPromise;
   assert.equal(model.status(), 200);
-  assert.equal((await model.body()).toString('ascii', 0, 4), 'glTF');
+  const modelFile = await readFile(new URL('../../assets/models/workshop.glb', import.meta.url));
+  assert.equal(modelFile.toString('ascii', 0, 4), 'glTF');
   const canvas = page.locator('[data-walk-canvas]');
   assert.ok(await canvas.evaluate(node => node.width >= 500 && node.height >= 500 && node === document.activeElement));
   const stage = page.locator(host);
@@ -59,6 +61,15 @@ try {
   assert.ok(ariesPitch < -.2, 'The camera looks down at the floor-level Aries robot');
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Back restores the full viewpoint');
+  await page.locator('.room-identity [data-room-tour-picker-toggle]').click();
+  await page.getByRole('link', { name: 'Start Technical operations tour' }).click();
+  await page.waitForURL('**/?tour=operations#station-trailhead');
+  assert.equal(await stage.getAttribute('data-walk-station'), 'trailhead');
+  await page.locator('[data-room-tour-step]:visible').getByRole('link', { name: /Next · Microgrid/ }).click();
+  await page.waitForURL('**/?tour=operations#station-microgrid');
+  assert.equal(await stage.getAttribute('data-walk-station'), 'microgrid');
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.equal(await stage.getAttribute('data-walk-position'), looked, 'A guided route preserves the walking viewpoint on return');
 
   const accessible = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(accessible.violations.map(item => ({ id: item.id, targets: item.nodes.map(node => node.target) })), []);

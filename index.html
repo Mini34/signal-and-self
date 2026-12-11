@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">
 <link rel="stylesheet" href="assets/styles/fonts.css">
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/employer-lab.css?v=workshop-20261210d"><link rel="stylesheet" href="assets/styles/workshop-explorer.css?v=workshop-20261210d"><link rel="stylesheet" href="assets/styles/workshop-model.css?v=workshop-20261210d"><link rel="stylesheet" href="assets/styles/workshop-evidence.css?v=workshop-20261210d"><link rel="stylesheet" href="assets/styles/workshop-walkthrough.css?v=workshop-20261210d">
-<script src="assets/scripts/portfolio.js?v=career-20260904" defer></script>
+<link rel="stylesheet" href="assets/styles/employer-lab.css?v=workshop-20261210e"><link rel="stylesheet" href="assets/styles/workshop-explorer.css?v=workshop-20261210e"><link rel="stylesheet" href="assets/styles/workshop-model.css?v=workshop-20261210e"><link rel="stylesheet" href="assets/styles/workshop-evidence.css?v=workshop-20261210e"><link rel="stylesheet" href="assets/styles/workshop-walkthrough.css?v=workshop-20261210e"><link rel="stylesheet" href="assets/styles/workshop-tour.css?v=workshop-20261210e">
+<script src="assets/scripts/portfolio.js?v=workshop-20261210e" defer></script>
 
-<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210d"></script><script type="module" src="assets/scripts/employer-lab.mjs?v=workshop-20261210d"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210d"></script>
+<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210e"></script><script type="module" src="assets/scripts/employer-lab.mjs?v=workshop-20261210e"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210e"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -51,6 +51,7 @@
         </div>
         <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div>
           <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
+          <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
           <p class="room-walk-status" data-walk-status role="status"></p>
         </div>
         <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
@@ -59,6 +60,23 @@
         <p class="room-eyebrow">PROJECT 01 / Instrument</p>
         <h2 tabindex="-1">Pico 2 W</h2>
         <p class="room-brief-lede">A Pico 2 W bench instrument for five kinds of measurements.</p>
+        <section class="room-tour-step" data-room-tour-step="embedded"
+          data-room-tour-order="1" aria-label="Embedded systems tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Embedded systems · Stop 1 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=embedded#station-pico" data-room-tour="embedded" data-room-open="pico"  aria-current="step"><span aria-hidden="true">1</span><span>Pico 2 W</span></a></li><li><a href="?tour=embedded#station-can" data-room-tour="embedded" data-room-open="can" ><span aria-hidden="true">2</span><span>CAN network</span></a></li><li><a href="?tour=embedded#station-aries" data-room-tour="embedded" data-room-open="aries" ><span aria-hidden="true">3</span><span>Aries</span></a></li></ol>
+          <p class="room-tour-relevance">Look for calibrated voltage, the independent shunt check, and the RC fit. Together they show how the firmware was checked against a physical circuit.</p>
+          <div class="room-tour-actions"><a href="?tour=embedded#station-can" data-room-tour="embedded" data-room-open="can" class="room-tour-continue">Next · CAN network →</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-pico">Leave tour</a>
+          </div>
+        </section><section class="room-tour-step" data-room-tour-step="power"
+          data-room-tour-order="1" aria-label="Power &amp; controls tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Power &amp; controls · Stop 1 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=power#station-pico" data-room-tour="power" data-room-open="pico"  aria-current="step"><span aria-hidden="true">1</span><span>Pico 2 W</span></a></li><li><a href="?tour=power#station-quality" data-room-tour="power" data-room-open="quality" ><span aria-hidden="true">2</span><span>Power quality</span></a></li><li><a href="?tour=power#station-microgrid" data-room-tour="power" data-room-open="microgrid" ><span aria-hidden="true">3</span><span>Microgrid</span></a></li></ol>
+          <p class="room-tour-relevance">Start with the annotated prototype and documented RC time constants. The hardware evidence connects a circuit model to measurements and their limits.</p>
+          <div class="room-tour-actions"><a href="?tour=power#station-quality" data-room-tour="power" data-room-open="quality" class="room-tour-continue">Next · Power quality →</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-pico">Leave tour</a>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="pico" hidden>Run the experiment</button><a href="pages/project-pico-2w-ee-lab-tool.html">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="pico" hidden>Copy project link</button>
@@ -95,6 +113,23 @@
         <p class="room-eyebrow">PROJECT 02 / Dispatch</p>
         <h2 tabindex="-1">Microgrid</h2>
         <p class="room-brief-lede">What happens when demand meets limited supply?</p>
+        <section class="room-tour-step" data-room-tour-step="power"
+          data-room-tour-order="3" aria-label="Power &amp; controls tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Power &amp; controls · Stop 3 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=power#station-pico" data-room-tour="power" data-room-open="pico" ><span aria-hidden="true">1</span><span>Pico 2 W</span></a></li><li><a href="?tour=power#station-quality" data-room-tour="power" data-room-open="quality" ><span aria-hidden="true">2</span><span>Power quality</span></a></li><li><a href="?tour=power#station-microgrid" data-room-tour="power" data-room-open="microgrid"  aria-current="step"><span aria-hidden="true">3</span><span>Microgrid</span></a></li></ol>
+          <p class="room-tour-relevance">Try an outage and vary the starting charge. The dispatch model records unserved load when available sources cannot meet demand.</p>
+          <div class="room-tour-actions"><a class="room-tour-continue" href="pages/resume.html">View résumé ↗</a><a href="#contact" data-room-tour-contact>Contact Mina ↓</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-microgrid">Leave tour</a>
+          </div>
+        </section><section class="room-tour-step" data-room-tour-step="operations"
+          data-room-tour-order="2" aria-label="Technical operations tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Technical operations · Stop 2 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=operations#station-trailhead" data-room-tour="operations" data-room-open="trailhead" ><span aria-hidden="true">1</span><span>Trailhead API</span></a></li><li><a href="?tour=operations#station-microgrid" data-room-tour="operations" data-room-open="microgrid"  aria-current="step"><span aria-hidden="true">2</span><span>Microgrid</span></a></li><li><a href="?tour=operations#station-aries" data-room-tour="operations" data-room-open="aries" ><span aria-hidden="true">3</span><span>Aries</span></a></li></ol>
+          <p class="room-tour-relevance">Compare the outage and reserve plots. They show how a controller exposes a shortfall while respecting a minimum battery charge.</p>
+          <div class="room-tour-actions"><a href="?tour=operations#station-aries" data-room-tour="operations" data-room-open="aries" class="room-tour-continue">Next · Aries →</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-microgrid">Leave tour</a>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="microgrid" hidden>Run the experiment</button><a href="pages/project-microgrid-controller-sim.html">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="microgrid" hidden>Copy project link</button>
@@ -127,6 +162,15 @@
         <p class="room-eyebrow">PROJECT 03 / Waveforms</p>
         <h2 tabindex="-1">Power quality</h2>
         <p class="room-brief-lede">Turn sampled waveforms into useful measurements.</p>
+        <section class="room-tour-step" data-room-tour-step="power"
+          data-room-tour-order="2" aria-label="Power &amp; controls tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Power &amp; controls · Stop 2 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=power#station-pico" data-room-tour="power" data-room-open="pico" ><span aria-hidden="true">1</span><span>Pico 2 W</span></a></li><li><a href="?tour=power#station-quality" data-room-tour="power" data-room-open="quality"  aria-current="step"><span aria-hidden="true">2</span><span>Power quality</span></a></li><li><a href="?tour=power#station-microgrid" data-room-tour="power" data-room-open="microgrid" ><span aria-hidden="true">3</span><span>Microgrid</span></a></li></ol>
+          <p class="room-tour-relevance">Compare the nominal and sag waveforms, then use the RMS threshold in the experiment. The synthetic inputs make the diagnosis repeatable.</p>
+          <div class="room-tour-actions"><a href="?tour=power#station-microgrid" data-room-tour="power" data-room-open="microgrid" class="room-tour-continue">Next · Microgrid →</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-quality">Leave tour</a>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="quality" hidden>Run the experiment</button><a href="pages/project-power-quality-lab.html">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="quality" hidden>Copy project link</button>
@@ -159,6 +203,15 @@
         <p class="room-eyebrow">PROJECT 04 / Signals</p>
         <h2 tabindex="-1">CAN network</h2>
         <p class="room-brief-lede">Find unusual patterns in network traffic.</p>
+        <section class="room-tour-step" data-room-tour-step="embedded"
+          data-room-tour-order="2" aria-label="Embedded systems tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Embedded systems · Stop 2 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=embedded#station-pico" data-room-tour="embedded" data-room-open="pico" ><span aria-hidden="true">1</span><span>Pico 2 W</span></a></li><li><a href="?tour=embedded#station-can" data-room-tour="embedded" data-room-open="can"  aria-current="step"><span aria-hidden="true">2</span><span>CAN network</span></a></li><li><a href="?tour=embedded#station-aries" data-room-tour="embedded" data-room-open="aries" ><span aria-hidden="true">3</span><span>Aries</span></a></li></ol>
+          <p class="room-tour-relevance">Replay the synthetic traffic and inspect which rule and frame explain each finding. This shows how the monitor makes its decisions available for review.</p>
+          <div class="room-tour-actions"><a href="?tour=embedded#station-aries" data-room-tour="embedded" data-room-open="aries" class="room-tour-continue">Next · Aries →</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-can">Leave tour</a>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="can" hidden>Run the experiment</button><a href="pages/project-can-bus-anomaly-lab.html">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="can" hidden>Copy project link</button>
@@ -191,6 +244,23 @@
         <p class="room-eyebrow">PROJECT 05 / Robotics</p>
         <h2 tabindex="-1">Aries</h2>
         <p class="room-brief-lede">A compact robot built for a team challenge.</p>
+        <section class="room-tour-step" data-room-tour-step="embedded"
+          data-room-tour-order="3" aria-label="Embedded systems tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Embedded systems · Stop 3 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=embedded#station-pico" data-room-tour="embedded" data-room-open="pico" ><span aria-hidden="true">1</span><span>Pico 2 W</span></a></li><li><a href="?tour=embedded#station-can" data-room-tour="embedded" data-room-open="can" ><span aria-hidden="true">2</span><span>CAN network</span></a></li><li><a href="?tour=embedded#station-aries" data-room-tour="embedded" data-room-open="aries"  aria-current="step"><span aria-hidden="true">3</span><span>Aries</span></a></li></ol>
+          <p class="room-tour-relevance">Compare the chassis, intake, and CAD photos to see how the robotics team fit competing mechanisms into a small footprint.</p>
+          <div class="room-tour-actions"><a class="room-tour-continue" href="pages/resume.html">View résumé ↗</a><a href="#contact" data-room-tour-contact>Contact Mina ↓</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-aries">Leave tour</a>
+          </div>
+        </section><section class="room-tour-step" data-room-tour-step="operations"
+          data-room-tour-order="3" aria-label="Technical operations tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Technical operations · Stop 3 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=operations#station-trailhead" data-room-tour="operations" data-room-open="trailhead" ><span aria-hidden="true">1</span><span>Trailhead API</span></a></li><li><a href="?tour=operations#station-microgrid" data-room-tour="operations" data-room-open="microgrid" ><span aria-hidden="true">2</span><span>Microgrid</span></a></li><li><a href="?tour=operations#station-aries" data-room-tour="operations" data-room-open="aries"  aria-current="step"><span aria-hidden="true">3</span><span>Aries</span></a></li></ol>
+          <p class="room-tour-relevance">Inspect the intake and three-ball CAD image. The team’s packaging decisions connect a capacity target to the available space.</p>
+          <div class="room-tour-actions"><a class="room-tour-continue" href="pages/resume.html">View résumé ↗</a><a href="#contact" data-room-tour-contact>Contact Mina ↓</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-aries">Leave tour</a>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <a href="pages/project-spartan-apex-aries.html">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="aries" hidden>Copy project link</button>
@@ -248,6 +318,15 @@
         <p class="room-eyebrow">PROJECT 06 / Backend</p>
         <h2 tabindex="-1">Trailhead API</h2>
         <p class="room-brief-lede">Build boundaries into a support workflow.</p>
+        <section class="room-tour-step" data-room-tour-step="operations"
+          data-room-tour-order="1" aria-label="Technical operations tour" hidden>
+          <div class="room-tour-step-head"><p class="room-tour-eyebrow">Technical operations · Stop 1 of 3</p></div>
+          <ol class="room-tour-stops" aria-label="Tour stops"><li><a href="?tour=operations#station-trailhead" data-room-tour="operations" data-room-open="trailhead"  aria-current="step"><span aria-hidden="true">1</span><span>Trailhead API</span></a></li><li><a href="?tour=operations#station-microgrid" data-room-tour="operations" data-room-open="microgrid" ><span aria-hidden="true">2</span><span>Microgrid</span></a></li><li><a href="?tour=operations#station-aries" data-room-tour="operations" data-room-open="aries" ><span aria-hidden="true">3</span><span>Aries</span></a></li></ol>
+          <p class="room-tour-relevance">Compare the cited policy response with the human-review path. The read-only demo shows when a request needs human review.</p>
+          <div class="room-tour-actions"><a href="?tour=operations#station-microgrid" data-room-tour="operations" data-room-open="microgrid" class="room-tour-continue">Next · Microgrid →</a>
+            <a class="room-tour-exit" data-room-tour-exit href="./#station-trailhead">Leave tour</a>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <a href="pages/project-trailhead-support-api.html">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="trailhead" hidden>Copy project link</button>
@@ -277,12 +356,35 @@
 
         <div class="room-brief-rule"><h3>The work</h3><p>A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.</p><h3>Evidence &amp; limits</h3><p>Automated tests mock model calls. The business and data are fictional. The demo is read-only.</p></div>
       </article></aside>
-        <aside class="room-index" data-room-index hidden aria-label="Project index"><div class="room-index-head"><div><p class="room-eyebrow">THE WORKBENCH / INDEX</p><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
-          <div class="room-map" role="group" aria-label="Workshop map"><a href="pages/project-pico-2w-ee-lab-tool.html" data-room-map-pin data-room-open="pico" aria-label="Open Pico 2 W on map" style="--room-anchor-x:21%;--room-anchor-y:55%"><span aria-hidden="true">01</span></a><a href="pages/project-microgrid-controller-sim.html" data-room-map-pin data-room-open="microgrid" aria-label="Open Microgrid on map" style="--room-anchor-x:39%;--room-anchor-y:36%"><span aria-hidden="true">02</span></a><a href="pages/project-power-quality-lab.html" data-room-map-pin data-room-open="quality" aria-label="Open Power quality on map" style="--room-anchor-x:58%;--room-anchor-y:43%"><span aria-hidden="true">03</span></a><a href="pages/project-can-bus-anomaly-lab.html" data-room-map-pin data-room-open="can" aria-label="Open CAN network on map" style="--room-anchor-x:76%;--room-anchor-y:44%"><span aria-hidden="true">04</span></a><a href="pages/project-spartan-apex-aries.html" data-room-map-pin data-room-open="aries" aria-label="Open Aries on map" style="--room-anchor-x:18%;--room-anchor-y:79%"><span aria-hidden="true">05</span></a><a href="pages/project-trailhead-support-api.html" data-room-map-pin data-room-open="trailhead" aria-label="Open Trailhead API on map" style="--room-anchor-x:89%;--room-anchor-y:60%"><span aria-hidden="true">06</span></a></div>
-          <nav aria-label="Project index"><a data-room-open="pico" data-room-x="21" data-room-y="55" href="pages/project-pico-2w-ee-lab-tool.html"><span>01 / Instrument</span><strong>Pico 2 W</strong><span aria-hidden="true">↗</span></a><a data-room-open="microgrid" data-room-x="39" data-room-y="36" href="pages/project-microgrid-controller-sim.html"><span>02 / Dispatch</span><strong>Microgrid</strong><span aria-hidden="true">↗</span></a><a data-room-open="quality" data-room-x="58" data-room-y="43" href="pages/project-power-quality-lab.html"><span>03 / Waveforms</span><strong>Power quality</strong><span aria-hidden="true">↗</span></a><a data-room-open="can" data-room-x="76" data-room-y="44" href="pages/project-can-bus-anomaly-lab.html"><span>04 / Signals</span><strong>CAN network</strong><span aria-hidden="true">↗</span></a><a data-room-open="aries" data-room-x="18" data-room-y="79" href="pages/project-spartan-apex-aries.html"><span>05 / Robotics</span><strong>Aries</strong><span aria-hidden="true">↗</span></a><a data-room-open="trailhead" data-room-x="89" data-room-y="60" href="pages/project-trailhead-support-api.html"><span>06 / Backend</span><strong>Trailhead API</strong><span aria-hidden="true">↗</span></a></nav>
-          <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
-          <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
-          <p data-lab-progress class="room-progress" aria-live="polite"></p>
+        <aside class="room-index" id="workshop-index" data-room-index hidden aria-label="Project index">
+          <div class="room-index-head"><div><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
+          <div class="room-index-views" role="group" aria-label="Project index views">
+            <button class="room-index-view" type="button" data-room-index-view="projects" aria-controls="workshop-projects" aria-pressed="true">All projects</button>
+            <button class="room-index-view" type="button" data-room-index-view="tours" aria-controls="workshop-tours" aria-pressed="false">Guided tours</button>
+          </div>
+          <div id="workshop-projects" data-room-index-panel="projects">
+            <div class="room-map" role="group" aria-label="Workshop map"><a href="pages/project-pico-2w-ee-lab-tool.html" data-room-map-pin data-room-open="pico" aria-label="Open Pico 2 W on map" style="--room-anchor-x:21%;--room-anchor-y:55%"><span aria-hidden="true">01</span></a><a href="pages/project-microgrid-controller-sim.html" data-room-map-pin data-room-open="microgrid" aria-label="Open Microgrid on map" style="--room-anchor-x:39%;--room-anchor-y:36%"><span aria-hidden="true">02</span></a><a href="pages/project-power-quality-lab.html" data-room-map-pin data-room-open="quality" aria-label="Open Power quality on map" style="--room-anchor-x:58%;--room-anchor-y:43%"><span aria-hidden="true">03</span></a><a href="pages/project-can-bus-anomaly-lab.html" data-room-map-pin data-room-open="can" aria-label="Open CAN network on map" style="--room-anchor-x:76%;--room-anchor-y:44%"><span aria-hidden="true">04</span></a><a href="pages/project-spartan-apex-aries.html" data-room-map-pin data-room-open="aries" aria-label="Open Aries on map" style="--room-anchor-x:18%;--room-anchor-y:79%"><span aria-hidden="true">05</span></a><a href="pages/project-trailhead-support-api.html" data-room-map-pin data-room-open="trailhead" aria-label="Open Trailhead API on map" style="--room-anchor-x:89%;--room-anchor-y:60%"><span aria-hidden="true">06</span></a></div>
+            <nav aria-label="Project index"><a data-room-open="pico" data-room-x="21" data-room-y="55" href="pages/project-pico-2w-ee-lab-tool.html"><span>01 / Instrument</span><strong>Pico 2 W</strong><span aria-hidden="true">↗</span></a><a data-room-open="microgrid" data-room-x="39" data-room-y="36" href="pages/project-microgrid-controller-sim.html"><span>02 / Dispatch</span><strong>Microgrid</strong><span aria-hidden="true">↗</span></a><a data-room-open="quality" data-room-x="58" data-room-y="43" href="pages/project-power-quality-lab.html"><span>03 / Waveforms</span><strong>Power quality</strong><span aria-hidden="true">↗</span></a><a data-room-open="can" data-room-x="76" data-room-y="44" href="pages/project-can-bus-anomaly-lab.html"><span>04 / Signals</span><strong>CAN network</strong><span aria-hidden="true">↗</span></a><a data-room-open="aries" data-room-x="18" data-room-y="79" href="pages/project-spartan-apex-aries.html"><span>05 / Robotics</span><strong>Aries</strong><span aria-hidden="true">↗</span></a><a data-room-open="trailhead" data-room-x="89" data-room-y="60" href="pages/project-trailhead-support-api.html"><span>06 / Backend</span><strong>Trailhead API</strong><span aria-hidden="true">↗</span></a></nav>
+            <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
+            <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
+            <p data-lab-progress class="room-progress" aria-live="polite"></p>
+          </div>
+          <div id="workshop-tours" class="room-tour-picker" data-room-tour-picker data-room-index-panel="tours" hidden>
+            <p class="room-tour-intro">Choose a route to see three projects through the work you’re hiring for.</p>
+            <div class="room-tour-cards"><a href="?tour=embedded#station-pico" data-room-tour="embedded" data-room-open="pico" class="room-tour-card" data-room-tour-start aria-label="Start Embedded systems tour">
+            <strong class="room-tour-title">Embedded systems</strong>
+            <span class="room-tour-summary">Explore a bench instrument, a network monitor, and a team-built robot.</span>
+            <span class="room-tour-sequence">Pico 2 W &#8594; CAN network &#8594; Aries</span>
+            <span class="room-tour-start-label" aria-hidden="true">↗</span></a><a href="?tour=power#station-pico" data-room-tour="power" data-room-open="pico" class="room-tour-card" data-room-tour-start aria-label="Start Power &amp; controls tour">
+            <strong class="room-tour-title">Power &amp; controls</strong>
+            <span class="room-tour-summary">Start with electrical measurements, diagnose a waveform, then make decisions under a power limit.</span>
+            <span class="room-tour-sequence">Pico 2 W &#8594; Power quality &#8594; Microgrid</span>
+            <span class="room-tour-start-label" aria-hidden="true">↗</span></a><a href="?tour=operations#station-trailhead" data-room-tour="operations" data-room-open="trailhead" class="room-tour-card" data-room-tour-start aria-label="Start Technical operations tour">
+            <strong class="room-tour-title">Technical operations</strong>
+            <span class="room-tour-summary">Review how a system explains an exception, respects capacity, and handles a physical constraint.</span>
+            <span class="room-tour-sequence">Trailhead API &#8594; Microgrid &#8594; Aries</span>
+            <span class="room-tour-start-label" aria-hidden="true">↗</span></a></div>
+          </div>
         </aside>
       </div>
       <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
@@ -303,7 +405,7 @@
         </div>
       </div>
     </dialog>
-    <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
+    <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid"><article class="card project-card lead-project" id="project-pico-2w-ee-lab-tool" data-project-type="engineering-build" data-featured="true" data-status="Ongoing"><figure class="project-photo"><a href="assets/images/pico-2w-physical-annotated.webp" aria-label="View full annotated Pico 2 W prototype photograph"><img src="assets/images/pico-2w-physical-annotated.webp" width="2048" height="1152" alt="Original Pico 2 W prototype photograph annotated with leader lines for the Pico controller, INA219 sensor, OLED, 1000 microfarad capacitor, and manual switch, with original close-ups of the capacitor and 10 ohm load resistor." loading="lazy"></a><figcaption>From circuit theory to the workbench · <a href="assets/images/pico-2w-physical-annotated.webp">View the annotated prototype</a></figcaption></figure><div class="project-content">
     <div class="card-topline"><span class="status-badge" data-status="Ongoing">Hardware prototype</span></div>
     <p class="mono-label project-domain">Embedded instrumentation &amp; electrical measurements · 2026</p><h3>Pico 2 W EE Lab Tool</h3><p class="project-problem">How can a compact bench tool measure real circuits and make the limits of each reading visible?</p><dl class="project-evidence"><dt>Built</dt><dd>Five operating modes on a Pico 2 W, with an INA219, OLED display, Wi-Fi dashboard, and experiment logging.</dd><dt>Evidence</dt><dd>The integrated prototype was verified on hardware. Documented RC time constants are 1.076–1.079 s, with calibrated voltage and independently checked shunt current.</dd><dt>Boundary</dt><dd>The latest Source Test guard and replacement OLED driver still need device rechecks. Fault monitoring reports conditions; it does not disconnect power.</dd></dl><div class="tag-row"><span class="tag">MicroPython</span><span class="tag">Embedded systems</span><span class="tag">Circuit measurements</span><span class="tag">Hardware validation</span></div>
@@ -332,7 +434,7 @@
         <article><div><h3>Technical sales and applications</h3><p>I’m interested in explaining how a product works, when it fits, and which limits a customer should know. My instrumentation work shows how I document those details.</p><a href="pages/project-pico-2w-ee-lab-tool.html">Instrumentation evidence</a></div></article>
       </div>
     </section>
-    <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2>Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section></main><footer class="site-footer site-shell" id="site-footer"><div class="footer-bottom"><span>Signal &amp; Self · Mina Soliman</span><nav aria-label="Footer navigation">
+    <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2 tabindex="-1">Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section></main><footer class="site-footer site-shell" id="site-footer"><div class="footer-bottom"><span>Signal &amp; Self · Mina Soliman</span><nav aria-label="Footer navigation">
       <a href="pages/privacy.html">Privacy &amp; Data</a> <a href="https://github.com/Mini34">Source code</a> <a href="#top">Back to top ↑</a>
       </nav></div>
 

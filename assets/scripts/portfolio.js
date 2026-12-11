@@ -122,13 +122,15 @@
     if (target.matches('[data-room-share]')) {
       const projectLink = new URL(location.pathname, location.origin);
       projectLink.hash = 'station-' + target.dataset.roomShare;
+      if (target.dataset.roomShareTour) projectLink.searchParams.set('tour', target.dataset.roomShareTour);
+      const linkType = target.dataset.roomShareTour ? 'Tour stop' : 'Project';
       if (navigator.clipboard) {
         navigator.clipboard.writeText(projectLink.href).then(
-          () => toast('Project link copied.'),
-          () => toast('You can copy this project link from the address bar.')
+          () => toast(`${linkType} link copied.`),
+          () => toast('You can copy the link from the address bar.')
         );
       } else {
-        toast('You can copy this project link from the address bar.');
+        toast('You can copy the link from the address bar.');
       }
       return;
     }

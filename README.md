@@ -11,6 +11,7 @@ Signal & Self is Mina Soliman’s employer portfolio. Explore six projects throu
 
 - **Workshop:** Pan around the illustration or choose **Walk in 3D** for first-person exploration. Drag to look and use the keyboard or on-screen arrows to walk. Open Projects for a map and list of all six exhibits. Each exhibit supports a direct link, back-and-next navigation, and an evidence gallery with zoom. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
+- **Guided tours:** Follow three exhibits for embedded systems, power and controls, or technical operations. Each stop explains what to look for in the project evidence. Tour stop links restore the same route and project.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.
 - **Archive:** The 15 initiatives include the historical projects. The fieldbook’s 20 field notes and 22 journey records retain their original URLs. The [Digital Citizen Reflection presentation site](https://mini34.github.io/digital-citizen-reflection/) has its own deployment and keeps the existing presentation links usable.
 

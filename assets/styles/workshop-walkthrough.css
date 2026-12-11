@@ -147,8 +147,9 @@
   border: 0;
   background: none;
   box-shadow: none;
+  max-width: calc(100% - 36px);
 }
-.workshop[data-room-walk="true"] .room-identity > :not(.room-walk-button) {
+.workshop[data-room-walk="true"] .room-identity > :not(.room-walk-button, .room-tour-trigger) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -160,7 +161,7 @@
 .workshop[data-room-walk="true"] .room-identity > div {
   visibility: hidden;
 }
-.workshop[data-room-walk="true"] .room-walk-button {
+.workshop[data-room-walk="true"] .room-identity :is(.room-walk-button, .room-tour-trigger) {
   margin: 0;
 }
 .workshop[data-room-walk="true"]:not([data-room-motion-off="true"]) .room-walkthrough {

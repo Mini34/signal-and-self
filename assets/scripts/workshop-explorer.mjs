@@ -113,9 +113,17 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   const indexSurface = indexSurfaceCandidate && indexSurfaceCandidate !== root && !indexSurfaceCandidate.contains(viewportNode)
     ? indexSurfaceCandidate : null;
   const mapPins = [...(indexSurface?.querySelectorAll("[data-room-map-pin]") ?? [])];
+  const indexViewButtons = [...(indexSurface?.querySelectorAll("[data-room-index-view]") ?? [])];
+  const indexViewPanels = [...(indexSurface?.querySelectorAll("[data-room-index-panel]") ?? [])];
   const roomObjects = [...(worldNode?.querySelectorAll("[data-room-open]") ?? [])];
   const briefs = new Map([...root.querySelectorAll("[data-room-brief]")]
     .map(node => [node.getAttribute("data-room-brief"), node]));
+  const tourSteps = [...root.querySelectorAll("[data-room-tour-step]")].map(node => ({
+    node,
+    tour: node.dataset.roomTourStep,
+    station: node.closest("[data-room-brief]").dataset.roomBrief,
+    order: Number(node.dataset.roomTourOrder),
+  })).sort((left, right) => left.order - right.order);
   const back = root.querySelector("[data-room-back]");
   const previous = root.querySelector("[data-room-prev]");
   const next = root.querySelector("[data-room-next]");
@@ -151,6 +159,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   let camera = { x: 0, y: 0, scale: 1.1 };
   let hasDimensions = false;
   let activeId = null;
+  let activeTour = null;
+  let indexView = "projects";
   let opener = null;
   let preDetailCamera = null;
   let originHash = "";
@@ -235,28 +245,62 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     applyCamera(focusRoomCamera(targetPoint(id), viewport, world, DETAIL_SCALE));
   }
 
-  function writeHash(id, push = true) {
+  function tourForStation(id, tour) {
+    return tourSteps.some(step => step.tour === tour && step.station === id) ? tour : null;
+  }
+
+  function routeAtLocation(id) {
+    return tourForStation(id, new URL(window.location.href).searchParams.get("tour"));
+  }
+
+  function writeHash(id, push = true, tour = null) {
     const url = new URL(window.location.href);
     url.hash = id ? stationHash(id) : (originHash || "#workbench");
+    if (tour) url.searchParams.set("tour", tour);
+    else url.searchParams.delete("tour");
     const currentState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
     window.history[push ? "pushState" : "replaceState"]({ ...currentState, workshopStation: id || null }, "", url);
   }
 
-  function toggleIndex(open, focusTarget = true, returnFocus = indexToggles[0]) {
+  function syncIndexToggles(open) {
+    for (const toggle of indexToggles) {
+      const view = toggle.hasAttribute("data-room-tour-picker-toggle") ? "tours" : "projects";
+      toggle.setAttribute("aria-expanded", String(open && indexView === view));
+    }
+  }
+
+  function selectIndexView(view) {
+    indexView = view;
+    for (const button of indexViewButtons) button.setAttribute("aria-pressed", String(button.dataset.roomIndexView === view));
+    for (const panel of indexViewPanels) panel.hidden = panel.dataset.roomIndexPanel !== view;
+    syncIndexToggles(root.dataset.roomIndexOpen === "true");
+  }
+
+  function toggleIndex(open, focusTarget = true, returnFocus = indexToggles[0], view = "projects") {
     if (!indexSurface) return;
     root.dataset.roomIndexOpen = open ? "true" : "false";
     indexSurface.hidden = !open;
-    for (const toggle of indexToggles) toggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
+      selectIndexView(view);
       indexReturnFocus = returnFocus;
       indexSurface.scrollTop = 0;
       root.scrollIntoView?.({ block: "start", behavior: "instant" });
-      if (focusTarget) focusWithoutScroll(indexSurface.querySelector("a,button,[tabindex='0']") ?? indexSurface);
-    } else if (focusTarget && indexReturnFocus?.isConnected) focusWithoutScroll(indexReturnFocus);
+      if (focusTarget) {
+        const selected = indexViewButtons.find(button => button.dataset.roomIndexView === view);
+        focusWithoutScroll(selected ?? indexSurface.querySelector("a,button,[tabindex='0']") ?? indexSurface);
+      }
+    } else {
+      syncIndexToggles(false);
+      if (focusTarget && indexReturnFocus?.isConnected) {
+        if (root.contains(indexReturnFocus) || indexReturnFocus.closest(".site-header")) focusWithoutScroll(indexReturnFocus);
+        else indexReturnFocus.focus();
+      }
+    }
   }
 
-  function setPanel(id, focus = true) {
+  function setPanel(id, focus = true, tour = null) {
     activeId = id;
+    activeTour = tour;
     root.dataset.roomActive = id;
     walkRuntime?.setStation(id);
     for (const pin of mapPins) {
@@ -265,7 +309,18 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     }
     panel.hidden = false;
     for (const [briefId, node] of briefs) node.hidden = briefId !== id;
-    for (const control of [back, previous, next]) if (control) control.hidden = false;
+    for (const step of tourSteps) step.node.hidden = step.tour !== tour || step.station !== id;
+    const route = tourSteps.filter(step => step.tour === tour);
+    const position = route.findIndex(step => step.station === id);
+    if (back) back.hidden = false;
+    if (previous) previous.hidden = Boolean(tour && position === 0);
+    if (next) next.hidden = Boolean(tour && position === route.length - 1);
+    const share = briefs.get(id)?.querySelector("[data-room-share]");
+    if (share) {
+      share.textContent = tour ? "Copy tour stop link" : "Copy project link";
+      if (tour) share.dataset.roomShareTour = tour;
+      else delete share.dataset.roomShareTour;
+    }
     const heading = briefs.get(id)?.querySelector("h2");
     if (focus && heading) {
       panel.scrollTop = 0;
@@ -273,7 +328,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     }
   }
 
-  function beginDetail(id, trigger, { push = true, fromHistory = false } = {}) {
+  function beginDetail(id, trigger, tourRequest = null) {
     if (!PROJECT_SET.has(id) || !briefs.has(id)) return;
     const firstOpen = activeId === null;
     if (firstOpen) {
@@ -282,15 +337,19 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       opener = trigger;
     }
     if (root.dataset.roomIndexOpen === "true") toggleIndex(false, false);
-    if (!fromHistory && (window.location.hash !== stationHash(id) || activeId !== id)) writeHash(id, push);
-    setPanel(id, true);
+    const tour = tourForStation(id, tourRequest);
+    if (window.location.hash !== stationHash(id) || activeId !== id || activeTour !== tour || routeAtLocation(id) !== tour) {
+      writeHash(id, true, tour);
+    }
+    setPanel(id, true, tour);
     reframe(id);
-    if (walkRuntime) root.scrollIntoView({ block: "start", behavior: "instant" });
+    if (walkRuntime || tour) root.scrollIntoView?.({ block: "start", behavior: "instant" });
   }
 
   function finishDetail({ updateHistory = true, restoreFocus = true } = {}) {
     if (!activeId) return;
     activeId = null;
+    activeTour = null;
     walkRuntime?.setStation(null);
     for (const pin of mapPins) pin.removeAttribute("aria-current");
     delete root.dataset.roomActive;
@@ -310,9 +369,15 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
 
   function changeStation(delta) {
     if (!activeId) return;
+    if (activeTour) {
+      const route = tourSteps.filter(step => step.tour === activeTour);
+      const selected = route[route.findIndex(step => step.station === activeId) + delta];
+      if (selected) beginDetail(selected.station, opener, activeTour);
+      return;
+    }
     const index = PROJECTS.indexOf(activeId);
     const id = PROJECTS[(index + delta + PROJECTS.length) % PROJECTS.length];
-    beginDetail(id, opener, { push: true });
+    beginDetail(id, opener);
   }
 
   function closeDetail() { finishDetail({ updateHistory: true, restoreFocus: true }); }
@@ -320,17 +385,23 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function syncFromLocation({ restoreFocus = true } = {}) {
     const id = stationFromHash(window.location.hash);
     if (id) {
+      const tour = routeAtLocation(id);
       if (activeId === null) {
         preDetailCamera = { ...camera };
         originHash = "#workbench";
         opener = roomObjects.find(node => node.getAttribute("data-room-open") === id) ?? viewportNode;
       }
-      if (activeId !== id) {
-        setPanel(id, true);
+      if (activeId !== id || activeTour !== tour) {
+        setPanel(id, true, tour);
         reframe(id);
       }
     } else if (activeId) {
       finishDetail({ updateHistory: false, restoreFocus });
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("tour")) {
+        url.searchParams.delete("tour");
+        window.history.replaceState(window.history.state, "", url);
+      }
     }
   }
 
@@ -399,13 +470,39 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (indexSurface) {
         event.preventDefault();
-        const isOpen = root.dataset.roomIndexOpen === "true";
-        if (isOpen) toggleIndex(false, true); else toggleIndex(true, true, toggle);
+        const requested = toggle.hasAttribute("data-room-tour-picker-toggle") ? "tours" : "projects";
+        const sameViewOpen = root.dataset.roomIndexOpen === "true" && indexView === requested;
+        if (sameViewOpen) toggleIndex(false, true); else toggleIndex(true, true, toggle, requested);
       }
       return;
     }
     const closeIndex = event.target.closest("[data-room-index-close]");
     if (closeIndex && root.contains(closeIndex)) { toggleIndex(false); return; }
+    const viewButton = event.target.closest("[data-room-index-view]");
+    if (viewButton && indexViewButtons.includes(viewButton)) {
+      selectIndexView(viewButton.dataset.roomIndexView);
+      return;
+    }
+    const exitTour = event.target.closest("[data-room-tour-exit]");
+    if (exitTour && root.contains(exitTour) && activeId && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      beginDetail(activeId, opener);
+      return;
+    }
+    const contact = event.target.closest("[data-room-tour-contact]");
+    if (contact && root.contains(contact) && activeTour && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      const destination = document.getElementById("contact");
+      if (!destination) return;
+      event.preventDefault();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("tour");
+      url.hash = "contact";
+      window.history.pushState({ ...window.history.state, workshopStation: null }, "", url);
+      finishDetail({ updateHistory: false, restoreFocus: false });
+      destination.scrollIntoView({ block: "start", behavior: "instant" });
+      focusWithoutScroll(destination.querySelector("h2"));
+      return;
+    }
     let openerNode = event.target.closest("[data-room-open], [data-room-index]");
     const indexLink = event.target.closest("a[href]");
     if (indexSurface?.contains(indexLink) && stationFromHref(indexLink.getAttribute("href"))) openerNode = indexLink;
@@ -413,7 +510,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     const id = eventId(openerNode);
     if (!id || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (openerNode instanceof HTMLAnchorElement && openerNode.target && openerNode.target !== "_self")) return;
     event.preventDefault();
-    beginDetail(id, openerNode, { push: true });
+    beginDetail(id, openerNode, openerNode.getAttribute("data-room-tour"));
   }
 
   function onEscape(event) {
@@ -519,13 +616,17 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       if (node.hidden && !walkHost?.contains(node)) node.hidden = false;
     }
   }
-  for (const toggle of indexToggles) { toggle.hidden = false; toggle.setAttribute("aria-expanded", "false"); }
+  for (const toggle of indexToggles) {
+    toggle.hidden = false;
+    toggle.setAttribute("aria-expanded", "false");
+    if (indexSurface?.id) toggle.setAttribute("aria-controls", indexSurface.id);
+  }
   for (const node of [reset, labels, motion]) if (node) node.hidden = false;
   const initialStation = stationFromHash(window.location.hash);
   if (initialStation && briefs.has(initialStation)) {
     preDetailCamera = { ...camera }; originHash = "#workbench";
     opener = roomObjects.find(node => node.getAttribute("data-room-open") === initialStation) ?? viewportNode;
-    setPanel(initialStation, true); reframe(initialStation);
+    setPanel(initialStation, true, routeAtLocation(initialStation)); reframe(initialStation);
   }
 
   return () => {
