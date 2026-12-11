@@ -181,6 +181,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   const labels = root.querySelector("[data-room-labels]");
   const motion = root.querySelector("[data-room-motion]");
   const walkToggle = root.querySelector("[data-walk-toggle]");
+  const detailWalkToggle = root.querySelector("[data-walk-toggle-detail]");
+  const walkToggles = [...root.querySelectorAll("[data-walk-toggle], [data-walk-toggle-detail]")];
   const walkHost = viewportNode?.querySelector("[data-walk-host]");
   const walkCanvas = walkHost?.querySelector("[data-walk-canvas]");
   const walkStatus = root.querySelector("[data-walk-status]");
@@ -223,9 +225,35 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   let resizeObserver = null;
   let resizeHandler = null;
   let walkRuntime = null;
+  let walkAbortController = null;
+  let walkLoadToken = 0;
+  let walkIsUrlRequested = false;
   let benchControls = null;
 
   const canWalk = walkToggle && walkHost && walkCanvas && walkStatus;
+
+  function requestedWalkthroughUrl(url = new URL(window.location.href)) {
+    const station = stationFromHash(url.hash);
+    return url.searchParams.get("workshop") === "3d"
+      && (url.hash === "#workbench" || Boolean(station && briefs.has(station)));
+  }
+
+  function updateWalkToggleLabels() {
+    const loading = root.dataset.roomWalkLoading === "true";
+    const label = loading ? "Cancel loading" : walkRuntime ? "Return to illustrated view" : "Walk in 3D";
+    for (const toggle of walkToggles) {
+      toggle.textContent = walkRuntime && toggle.hasAttribute("data-walk-toggle-detail") && !loading
+        ? "Illustrated view" : label;
+      toggle.setAttribute("aria-label", label);
+    }
+  }
+
+  function clearRequestedWalkthroughParam() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("workshop") !== "3d") return;
+    url.searchParams.delete("workshop");
+    window.history.replaceState(window.history.state, "", url);
+  }
 
   function showPicoPart(part) {
     for (const button of picoButtons) button.setAttribute("aria-pressed", String(button.dataset.picoPart === part));
@@ -245,6 +273,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
 
   function exitWalkthrough(message = "", restoreFocus = true) {
+    walkLoadToken += 1;
+    walkAbortController?.abort();
+    walkAbortController = null;
+    walkIsUrlRequested = false;
     const runtime = walkRuntime;
     walkRuntime = null;
     delete root.dataset.roomWalk;
@@ -255,32 +287,60 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     syncPicoInspector();
     viewportNode.tabIndex = 0;
     walkStatus.textContent = message;
-    walkToggle.textContent = "Walk in 3D ↗";
-    walkToggle.disabled = false;
-    if (restoreFocus && !activeId) focusWithoutScroll(walkToggle);
+    delete root.dataset.roomWalkLoading;
+    updateWalkToggleLabels();
+    if (restoreFocus) focusWithoutScroll(activeId ? detailWalkToggle ?? walkToggle : walkToggle);
   }
 
-  async function switchWalkthrough() {
+  async function switchWalkthrough({ requested = false, align = false } = {}) {
+    if (root.dataset.roomWalkLoading === "true") {
+      if (requested) clearRequestedWalkthroughParam();
+      exitWalkthrough("3D workshop loading canceled.");
+      return;
+    }
     if (walkRuntime) {
+      if (requested) clearRequestedWalkthroughParam();
       exitWalkthrough();
       return;
     }
-    walkToggle.disabled = true;
+    const token = ++walkLoadToken;
+    walkIsUrlRequested = requested;
+    const controller = new AbortController();
+    walkAbortController = controller;
+    root.dataset.roomWalkLoading = "true";
+    updateWalkToggleLabels();
     walkStatus.textContent = "Loading the 3D workshop…";
     walkHost.hidden = false;
     const fallback = "The 3D workshop couldn’t open. Choose a project in the illustrated room.";
+    if (align) root.scrollIntoView({ block: "start", behavior: "instant" });
+    const startedPath = window.location.pathname;
+    const startedHash = window.location.hash;
+    const startedScrollY = window.scrollY;
+    const stillAtWorkshop = () => window.location.pathname === startedPath
+      && window.location.hash === startedHash && Math.abs(window.scrollY - startedScrollY) < 48;
+    const showFallback = () => {
+      if (requestedWalkthroughUrl()) clearRequestedWalkthroughParam();
+      exitWalkthrough(fallback, stillAtWorkshop());
+    };
     try {
+      const moduleVersion = new URL(import.meta.url).search;
+      const walkthroughModule = new URL("./workshop-walkthrough.mjs", import.meta.url);
+      walkthroughModule.search = moduleVersion;
       const [{ createWalkthrough }, { initializeBenchControls }] = await Promise.all([
-        import("./workshop-walkthrough.mjs"), import("./workshop-bench-controls.mjs"),
+        import(walkthroughModule.href), import("./workshop-bench-controls.mjs"),
       ]);
-      walkRuntime = await createWalkthrough(walkHost, {
-        onError: () => { if (walkRuntime) exitWalkthrough(fallback); },
+      if (token !== walkLoadToken || controller.signal.aborted) return;
+      const runtime = await createWalkthrough(walkHost, {
+        signal: controller.signal,
+        onError: () => { if (token === walkLoadToken && walkRuntime) showFallback(); },
         onPick: id => {
-          if (walkRuntime && !activeId) beginDetail(id, walkCanvas);
+          if (token === walkLoadToken && walkRuntime && !activeId) beginDetail(id, walkCanvas);
         },
         onInspect: choosePicoPart,
         onInstrument: id => benchControls?.advance(id),
       });
+      if (token !== walkLoadToken || controller.signal.aborted) { runtime?.dispose?.(); return; }
+      walkRuntime = runtime;
       benchControls = initializeBenchControls(root, walkRuntime.instrumentNames, walkRuntime.renderInstrument);
       highlightEquipment(null);
       root.dataset.roomWalk = "true";
@@ -290,12 +350,18 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       benchControls.show(activeId);
       syncPicoInspector();
       walkStatus.textContent = "";
-      walkToggle.textContent = "Return to illustrated view";
-      walkToggle.disabled = false;
-      root.scrollIntoView({ block: "start", behavior: "instant" });
-      if (!activeId && root.dataset.roomIndexOpen !== "true") focusWithoutScroll(walkCanvas);
+      delete root.dataset.roomWalkLoading;
+      walkAbortController = null;
+      updateWalkToggleLabels();
+      if (stillAtWorkshop()) {
+        root.scrollIntoView({ block: "start", behavior: "instant" });
+        if (!activeId && root.dataset.roomIndexOpen !== "true") {
+          if (requested) walkRuntime.playArrival();
+          focusWithoutScroll(walkCanvas);
+        }
+      }
     } catch {
-      exitWalkthrough(fallback);
+      if (token === walkLoadToken && !controller.signal.aborted) showFallback();
     }
   }
 
@@ -492,6 +558,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
 
   function syncFromLocation({ restoreFocus = true } = {}) {
     const id = stationFromHash(window.location.hash);
+    const wantsWalkthrough = canWalk && requestedWalkthroughUrl();
     if (id) {
       const tour = routeAtLocation(id);
       if (activeId === null) {
@@ -511,6 +578,13 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
         url.searchParams.delete("tour");
         window.history.replaceState(window.history.state, "", url);
       }
+    }
+    if (wantsWalkthrough) {
+      if (!walkRuntime && root.dataset.roomWalkLoading !== "true") {
+        switchWalkthrough({ requested: true, align: true });
+      } else walkIsUrlRequested = true;
+    } else if (walkIsUrlRequested) {
+      exitWalkthrough("", false);
     }
   }
 
@@ -596,6 +670,37 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     const part = event.target.closest("[data-pico-part]");
     if (part && picoInspector?.contains(part)) {
       choosePicoPart(part.dataset.picoPart);
+      return;
+    }
+    const enter3d = event.target.closest("[data-walk-enter]");
+    if (canWalk && enter3d instanceof HTMLAnchorElement && event.button === 0
+      && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+      && (!enter3d.target || enter3d.target === "_self")) {
+      const destination = new URL(enter3d.href, window.location.href);
+      if (destination.origin === window.location.origin && destination.pathname === window.location.pathname
+        && destination.hash === "#workbench") {
+        event.preventDefault();
+        destination.searchParams.set("workshop", "3d");
+        destination.searchParams.delete("tour");
+        if (destination.href !== window.location.href) {
+          const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+          window.history.pushState({ ...state, workshopStation: null }, "", destination);
+        }
+        if (root.dataset.roomIndexOpen === "true") toggleIndex(false, false);
+        syncFromLocation({ restoreFocus: false });
+        if (walkRuntime) {
+          root.scrollIntoView({ block: "start", behavior: "instant" });
+          focusWithoutScroll(walkCanvas);
+        }
+      }
+      return;
+    }
+    const walkControl = event.target.closest("[data-walk-toggle], [data-walk-toggle-detail]");
+    if (canWalk && walkControl && walkToggles.includes(walkControl)) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const requested = requestedWalkthroughUrl();
+      switchWalkthrough({ requested, align: !walkRuntime && !walkAbortController });
       return;
     }
     const toggle = event.target.closest("[data-room-index-toggle]");
@@ -734,8 +839,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     });
   }
   if (canWalk) {
-    walkToggle.hidden = false;
-    walkToggle.addEventListener("click", switchWalkthrough);
+    for (const toggle of walkToggles) toggle.hidden = false;
+    updateWalkToggleLabels();
   }
   viewportNode.addEventListener("pointerdown", onPointerDown);
   viewportNode.addEventListener("pointermove", onPointerMove);
@@ -781,10 +886,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     reframe(initialStation);
     root.scrollIntoView({ block: "start", behavior: "instant" });
   }
+  if (canWalk && requestedWalkthroughUrl()) switchWalkthrough({ requested: true, align: true });
 
   return () => {
-    if (walkRuntime) exitWalkthrough("", false);
-    walkToggle?.removeEventListener("click", switchWalkthrough);
+    if (walkRuntime || walkAbortController) exitWalkthrough("", false);
     resizeObserver?.disconnect();
     if (resizeHandler) window.removeEventListener("resize", resizeHandler);
     document.removeEventListener("click", onClick);

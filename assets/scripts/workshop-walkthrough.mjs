@@ -24,6 +24,7 @@ const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
 const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
 const EYE_HEIGHT = 1.62;
+const SPAWN = { x: 0, z: 3.4, yaw: 0, pitch: 0 };
 const INSTRUMENT_SCREENS = {
   quality: { width: 0.936, height: 0.55, pixels: [800, 480], paint: paintScope },
   microgrid: { width: 1.707, height: 0.953, pixels: [864, 488], paint: paintMicrogrid },
@@ -92,8 +93,9 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 
 /** Attach the optional first-person room runtime to the host prepared by the room controller. */
 export async function createWalkthrough(host, {
-  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {},
+  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {}, signal,
 } = {}) {
+  if (signal?.aborted) throw signal.reason;
   const canvas = host?.querySelector("[data-walk-canvas]");
   const anchorsNode = host?.querySelector("[data-walk-anchors]");
   const controls = host?.querySelector("[data-walk-controls]");
@@ -484,6 +486,17 @@ export async function createWalkthrough(host, {
     animateTo({ ...point, yaw, pitch }, clamp(distance * 420, 250, 2600), true);
   }
 
+  function playArrival() {
+    if (motionOff || currentStation || contextLost) return;
+    setPose({ x: 0.72, z: 4.12 }, -0.095, -0.045);
+    animateTo(SPAWN, 760);
+    targetPose.arrival = true;
+  }
+
+  function stopArrival() {
+    if (targetPose?.arrival) targetPose = null;
+  }
+
   function reset() {
     clearHeldMoves();
     stopFloorTravel();
@@ -497,7 +510,7 @@ export async function createWalkthrough(host, {
     setHover(null);
     delete host.dataset.walkPart;
     delete host.dataset.walkStation;
-    setPose({ x: 0, z: 3.4 }, 0, 0);
+    setPose(SPAWN, SPAWN.yaw, SPAWN.pitch);
   }
 
   function setMotionOff(value) {
@@ -615,6 +628,7 @@ export async function createWalkthrough(host, {
   }
 
   function manualStep(direction) {
+    stopArrival();
     if (!sceneRoot || contextLost || currentStation || (targetPose && !targetPose.floor)) return false;
     stopFloorTravel();
     setHover(null);
@@ -719,6 +733,7 @@ export async function createWalkthrough(host, {
   }
   const onPointerDown = (event) => {
     if (event.button !== 0 || drag) return;
+    stopArrival();
     const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
     if (currentStation && !hit?.part && !hit?.instrument) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
@@ -779,9 +794,10 @@ export async function createWalkthrough(host, {
 
   const onKeyDown = (event) => {
     const key = event.key.toLowerCase();
-    if (key === "escape" && targetPose?.floor) {
+    if (key === "escape" && (targetPose?.floor || targetPose?.arrival)) {
       event.preventDefault();
       stopFloorTravel();
+      stopArrival();
       return;
     }
     const direction = WALK_KEYS.get(key);
@@ -800,12 +816,18 @@ export async function createWalkthrough(host, {
   window.addEventListener("keyup", (event) => releaseHeldMove(event.code || event.key.toLowerCase()), inputOptions);
   window.addEventListener("blur", stopInput, inputOptions);
 
+  const onAbort = () => dispose();
+  signal?.addEventListener("abort", onAbort, { once: true });
   try {
     const url = new URL("../models/workshop.glb", import.meta.url);
-    const gltf = await loader.loadAsync(url.href);
+    url.search = new URL(import.meta.url).search;
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error("The workshop model could not be downloaded.");
+    const buffer = await response.arrayBuffer();
+    const gltf = await loader.parseAsync(buffer, new URL("./", url).href);
     if (disposed) {
       disposeTree(gltf.scene);
-      throw new Error("Walkthrough was disposed before its model finished loading.");
+      throw signal?.reason ?? new Error("Walkthrough was disposed before its model finished loading.");
     }
     sceneRoot = gltf.scene;
     scene.add(sceneRoot);
@@ -828,17 +850,18 @@ export async function createWalkthrough(host, {
       entry.marker = sceneRoot.getObjectByName(`Station_${id}`) || sceneRoot.getObjectByName(`Approach_${id}`);
     }
     resize();
-    setPose({ x: 0, z: 3.4 }, 0, 0);
+    setPose(SPAWN, SPAWN.yaw, SPAWN.pitch);
     host.dataset.walkReady = "true";
   } catch (error) {
     dispose();
-    fail(error);
+    if (!signal?.aborted) fail(error);
     throw error;
   }
 
   function dispose() {
     if (disposed) return;
     disposed = true;
+    signal?.removeEventListener("abort", onAbort);
     if (raf) cancelAnimationFrame(raf);
     inputEvents.abort();
     stopInput();
@@ -867,7 +890,7 @@ export async function createWalkthrough(host, {
   resize();
   const canInspectPico = picoParts.size === Object.keys(PICO_PARTS).length;
   return {
-    setStation, setMotionOff, canInspectPico, inspectPicoPart, reset, dispose,
+    setStation, setMotionOff, playArrival, canInspectPico, inspectPicoPart, reset, dispose,
     instrumentNames: [...instruments.keys()], renderInstrument,
   };
 }

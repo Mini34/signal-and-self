@@ -13,7 +13,7 @@ def pico_opening():
       <p class="pico-opening-availability">Seeking Summer 2027 internships · PEY Co-op</p>
       <div class="pico-opening-links">
         <a class="pico-opening-primary" href="#pico-evidence">See the Pico build <span aria-hidden="true">↓</span></a>
-        <a class="pico-opening-secondary" href="#workbench">Enter workshop <span aria-hidden="true">↓</span></a>
+        <a class="pico-opening-secondary" href="#workbench" data-walk-enter>Enter 3D workshop <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <figure class="pico-opening-figure">

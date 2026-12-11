@@ -97,10 +97,10 @@ def home_content(featured, project_card):
         <div class="room-identity"><h2 id="lab-heading">Engineering workshop</h2>
           <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
           <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
-          <p class="room-walk-status" data-walk-status role="status"></p>
         </div>
+        <p class="room-walk-status" data-walk-status role="status"></p>
         <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
-        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
+        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" class="room-view-toggle" data-walk-toggle-detail hidden>Walk in 3D</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>
         <aside class="room-index" id="workshop-index" data-room-index hidden aria-label="Project index">
           <div class="room-index-head"><div><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>

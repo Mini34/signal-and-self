@@ -46,7 +46,9 @@ try {
   check(`${station} case loads two named evidence picks`,await picks.count()===2&&await picks.nth(0).innerText()===firstPick&&(await picks.nth(1).innerText()).trim().length>0);
   check(`${station} first evidence image loads with useful caption`,await gallery.locator('[data-room-evidence-item]').first().locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)&&await gallery.locator('[data-room-evidence-item]').first().locator('figcaption span').innerText().then(t=>t.trim().length>35));
   check(`${station} case states its limits and source links`,await page.locator('#limits').isVisible()&&await page.locator('#limits').innerText().then(t=>t.trim().length>40)&&await page.locator('#sources a[href]').count()>0&&await page.locator('#sources a[href]').evaluateAll(as=>as.every(a=>!/[?&]utm_[^=]+=/.test(a.href))));
-  check(`${station} links back to its exact workshop exhibit`,(await page.locator('.case-project-links a[href*="#station-"]').getAttribute('href')).endsWith(`#station-${station}`));
+  const exhibit=await page.locator('.case-project-links a[href*="#station-"]').getAttribute('href');
+  const exhibitUrl=new URL(exhibit,page.url());
+  check(`${station} can enter its exact 3D workshop exhibit`,exhibitUrl.searchParams.get('workshop')==='3d'&&exhibitUrl.hash===`#station-${station}`);
  }
  await page.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`,{waitUntil:'networkidle'});
  const caseGallery=page.locator('[data-room-evidence]');
@@ -107,7 +109,7 @@ try {
  await page.waitForFunction(()=>location.hash==='#pico-evidence');
  check('Opening evidence link reaches the Pico hardware evidence section',await page.locator('#pico-evidence h2').innerText()==='Measured on hardware.');
  check('Pico evidence retains measured hardware and prototype photo',await page.locator('#pico-evidence').innerText().then(t=>t.includes('1.076–1.079')&&t.includes('five measurement modes'))&&await page.locator('#pico-evidence img[alt*="Annotated photograph"]').count()===1);
- await page.getByRole('link',{name:/Enter workshop/}).click();
+ await page.getByRole('link',{name:/Enter 3D workshop/}).click();
  await page.waitForFunction(()=>location.hash==='#workbench');
  check('Opening journey frames the existing workshop under the header',await page.locator('#workbench').evaluate(node=>{
   const header=document.getElementById('site-header');
@@ -465,7 +467,7 @@ try {
  check('No-JS opening renders the responsive Pico still image',await staticOpening.locator('img').evaluate(image=>image.naturalWidth>0&&image.currentSrc.endsWith('/pico-opening-hero-small.webp')));
  await staticOpening.getByRole('link',{name:/See the Pico build/}).click();
  check('No-JS hardware evidence link follows the evidence anchor',new URL(staticPage.url()).hash==='#pico-evidence');
- await staticOpening.getByRole('link',{name:/Enter workshop/}).click();
+ await staticOpening.getByRole('link',{name:/Enter 3D workshop/}).click();
  check('No-JS workshop link follows the workshop anchor',new URL(staticPage.url()).hash==='#workbench');
  check('No-JS opening keeps the interactive OLED control hidden',await staticPage.locator('[data-opening-next]').isHidden());
  check('No-JS workshop supplies direct case-study links',await staticPage.locator('.room-hotspot[href$="project-pico-2w-ee-lab-tool.html"]').count()===1);

@@ -61,6 +61,12 @@ for args in [
     ("teal", (0.045, 0.72, 0.57), 0.1, 0.35, 1.5),
     ("amber", (0.95, 0.49, 0.12), 0.1, 0.4, 2),
     ("sky", (0.21, 0.25, 0.30), 0, 0.8, 0.5),
+    ("city_far", (0.105, 0.15, 0.20), 0, 0.95, 0.30),
+    ("city_mid", (0.075, 0.105, 0.14), 0, 0.95, 0.18),
+    ("city_near", (0.035, 0.055, 0.07), 0, 0.95, 0.10),
+    ("city_glass", (0.12, 0.20, 0.24), 0.12, 0.68, 0.35),
+    ("city_warm", (0.85, 0.47, 0.19), 0, 0.75, 0.75),
+    ("city_cool", (0.37, 0.61, 0.65), 0, 0.75, 0.55),
     ("screen", (0.012, 0.030, 0.028), 0, 0.47),
     ("screen_rule", (0.065, 0.24, 0.19), 0, 0.66, 0.22),
     ("paper", (0.72, 0.68, 0.51)),
@@ -156,29 +162,43 @@ for y in [-4.6, -2.3, 0, 2.3, 4.6]:
     cube("ceiling beam", (0, y, 4.39), (11.7, 0.18, 0.19), "ceiling_beam", 0.012)
 # The emissive skyline behind the glazing leaves the instruments readable.
 sky = cube("dusk sky", (0, 5.405, 3.09), (11.1, 0.035, 2.32), "sky")
-# Two offset, varied skyline layers; pinpoints suggest lit offices at a distance.
-for layer in range(2):
-    x = -5.47
-    while x < 5.45:
-        width = random.uniform(0.17, 0.42)
-        h = random.uniform(0.18, 0.65) if layer == 0 else random.uniform(0.12, 0.40)
-        cube(
-            "distant tower",
-            (x + width / 2, 5.36 - layer * 0.015, 2.10 + h / 2),
-            (width, 0.02, h),
-            "black" if layer else "steel",
-        )
-        if width > 0.23:
-            for zz in [2.20, 2.32, 2.44, 2.56]:
-                if zz < 2.10 + h and random.random() > 0.32:
-                    for dx in [-0.055, 0.055]:
-                        cube(
-                            "office light",
-                            (x + width / 2 + dx, 5.32 - layer * 0.015, zz),
-                            (0.018, 0.01, 0.018),
-                            "amber",
-                        )
-        x += width + random.uniform(0.025, 0.09)
+# A layered, invented city at dusk: silhouettes rise into the open sky, with
+# setbacks, rooflines and sparse warm windows. All detail stays behind glazing.
+city_rng = random.Random(43)
+for layer, (y, material, base, h_range, width_range) in enumerate([
+    (5.375, "city_far", 2.02, (0.42, 1.23), (0.19, 0.42)),
+    (5.350, "city_mid", 2.02, (0.30, 0.96), (0.24, 0.50)),
+    (5.325, "city_near", 2.02, (0.17, 0.57), (0.30, 0.63)),
+]):
+    x = -5.50 - layer * 0.11
+    index = 0
+    while x < 5.40:
+        w = city_rng.uniform(*width_range)
+        h = city_rng.uniform(*h_range)
+        cx = x + w / 2
+        cube("city silhouette", (cx, y, base + h / 2), (w, 0.014, h), material)
+        if layer < 2 and index % 3 == 0:
+            cube("tower setback", (cx, y, base + h + 0.045), (w * 0.62, 0.014, 0.09), material)
+        if layer == 0 and index % 7 == 2:
+            cube("tower antenna", (cx, y, base + h + 0.15), (0.015, 0.014, 0.22), material)
+        if layer == 1:
+            # A few vertical bands catch the last light and distinguish the
+            # tower faces without turning the skyline into a bright billboard.
+            if index % 3 == 1:
+                cube("glass facade strip", (cx - w * 0.24, y - 0.009, base + h * 0.53),
+                     (0.018, 0.004, h * 0.78), "city_glass")
+            for wz in range(3, int(h / 0.105)):
+                for wx in range(1, max(2, int(w / 0.085))):
+                    if city_rng.random() < 0.27:
+                        cube("lit office window", (x + wx * 0.075, y - 0.010, base + wz * 0.105),
+                             (0.018, 0.005, 0.025), "city_warm" if city_rng.random() < 0.7 else "city_cool")
+        x += w + city_rng.uniform(0.015, 0.055)
+        index += 1
+# A slender communications tower gives the skyline a legible focal silhouette,
+# while remaining an original, imagined city rather than a literal landmark.
+cube("city needle shaft", (2.92, 5.337, 2.89), (0.065, 0.018, 1.74), "city_mid")
+cube("city needle crown", (2.92, 5.327, 3.48), (0.25, 0.022, 0.065), "city_mid")
+cube("city needle beacon", (2.92, 5.315, 3.78), (0.022, 0.009, 0.035), "city_warm")
 for x in [i * 1.38 - 5.52 for i in range(9)]:
     cube("window mullion", (x, 5.30, 3.12), (0.06, 0.10, 2.4), "black")
 for z in [1.95, 3.05, 4.25]:
@@ -313,6 +333,30 @@ for i in range(12):
 for i in range(5):
     cube("parts box", (5.58, -3.5 + i * 0.58, 3.28), (0.35, 0.48, 0.42), "steel", 0.02)
     cube("parts label", (5.38, -3.5 + i * 0.58, 3.28), (0.015, 0.23, 0.08), "paper")
+# Side-wall fabrication archive: a shallow pegboard and labeled component
+# storage belong to the room perimeter, safely above the floor and clear of
+# project screens. Muted metals keep the exhibits as the focal point.
+cube("fabrication pegboard", (-5.805, -2.75, 2.55), (0.035, 2.5, 1.48), "wood")
+for yy in [-3.80, -3.53, -3.26, -2.99, -2.72, -2.45, -2.18, -1.91, -1.64]:
+    for zz in [2.05, 2.31, 2.57, 2.83, 3.09]:
+        cyl("pegboard hole", (-5.78, yy, zz), 0.012, 0.008, "black", "X", 8)
+# Clearly recognizable hand-tool silhouettes on the pegboard.
+for yy, length in [(-3.50, 0.46), (-3.13, 0.58), (-2.74, 0.40)]:
+    bar((-5.755, yy, 2.30), (-5.755, yy, 2.30 + length), 0.025, "steel")
+    cube("tool grip", (-5.745, yy, 2.33), (0.04, 0.075, 0.20), "black", 0.008)
+    cube("tool head", (-5.745, yy, 2.30 + length), (0.045, 0.16, 0.055), "steel", 0.01)
+# A low shelf above the side desk displays a few material samples, not loose
+# props on the walkable floor or in front of project controls.
+cube("sample shelf", (5.75, 1.10, 2.62), (0.30, 2.0, 0.07), "woodlight")
+for i, yy in enumerate([0.33, 0.70, 1.07, 1.44, 1.81]):
+    cube("sample binder", (5.64, yy, 2.83), (0.22, 0.24, 0.38),
+         ["blue", "cream", "evergreen", "wood", "steel"][i], 0.008)
+    cube("sample binder label", (5.515, yy, 2.85), (0.009, 0.14, 0.055), "paper")
+# Structural brackets and warm indirect strips add architectural depth.
+for yy in [-3.7, -2.25, -0.8, 0.65, 2.1]:
+    cube("shelf bracket", (5.77, yy, 2.48), (0.27, 0.045, 0.25), "steel")
+for xx in [-4.14, 0.0, 4.14]:
+    cube("ceiling light bounce", (xx, 4.94, 4.29), (1.1, 0.025, 0.035), "city_warm")
 # exposed pipes and ceiling bars
 for x in [-4.8, 0, 4.8]:
     bar((x, -5, 4.24), (x, 5.4, 4.24), 0.045, "steel")

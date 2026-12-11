@@ -42,7 +42,30 @@ try {
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   assert.ok(![...visited].some(url => /workshop-walkthrough\.mjs|workshop-bench-controls\.mjs|workshop-three\.mjs|workshop\.glb/.test(url)), '3D code and the model are lazy');
 
-  const modelPromise = page.waitForResponse(`${base}/assets/models/workshop.glb`);
+  const modelPromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === new URL(base).origin
+      && url.pathname === `${new URL(base).pathname.replace(/\/$/, '')}/assets/models/workshop.glb`;
+  });
+  const entry = page.getByRole('link', { name: 'Enter 3D workshop' });
+  const openingBeforeEntry = await page.locator('[data-pico-opening]').elementHandle();
+  await entry.click();
+  await page.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#workbench');
+  await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'The hero link opens the 3D workshop');
+  assert.ok(await openingBeforeEntry.evaluate(node => node.isConnected), 'Hero entry keeps the same document');
+  await openingBeforeEntry.dispose();
+  await page.goBack();
+  await page.waitForURL(url => url.searchParams.get('workshop') !== '3d' && url.hash !== '#workbench');
+  await page.locator(`${host}[data-walk-ready="true"]`).waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), null, 'Back releases the hero-scoped 3D view');
+  await page.goForward();
+  await page.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#workbench');
+  await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'Forward reopens the hero-scoped 3D view');
+  await page.getByRole('button', { name: 'Return to illustrated view' }).click();
+  await page.waitForURL(url => url.searchParams.get('workshop') !== '3d');
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), null, 'Exiting the requested hero view clears its URL scope');
   await enter(page);
   const model = await modelPromise;
   assert.equal(model.status(), 200);
@@ -158,6 +181,46 @@ try {
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Leaving Pico restores the exact walking pose');
   assert.equal(await stage.getAttribute('data-walk-part'), null, 'Leaving Pico clears the selected component');
   assert.ok(await picoInspector.isHidden(), 'The component inspector closes after leaving Pico');
+
+  const casePage = await desktop.newPage();
+  await casePage.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`, { waitUntil: 'networkidle' });
+  await casePage.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
+  await casePage.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#station-pico');
+  const caseStage = casePage.locator(host);
+  await casePage.locator(`${host}[data-walk-ready="true"]`).waitFor();
+  assert.equal(await caseStage.getAttribute('data-walk-station'), 'pico', 'The direct Pico case link opens the exact 3D station');
+  assert.ok(await casePage.locator('[data-pico-inspector]').isVisible(), 'The exact Pico station opens its inspector');
+  await casePage.locator('[data-walk-toggle-detail]').click();
+  await casePage.waitForFunction(() => document.querySelector('[data-walk-host]').hidden);
+  assert.equal(await casePage.locator('[data-room-brief="pico"]').isVisible(), true, 'The detail toggle returns to illustration while keeping Pico open');
+  assert.equal(new URL(casePage.url()).hash, '#station-pico', 'Returning to illustration preserves the active project URL');
+  assert.equal(new URL(casePage.url()).searchParams.get('workshop'), null);
+  assert.equal(await casePage.locator('[data-workshop]').getAttribute('data-room-walk'), null);
+  await casePage.close();
+
+  const canceled = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const canceledPage = await canceled.newPage();
+  let releaseModel;
+  const modelGate = new Promise(resolve => { releaseModel = resolve; });
+  const modelPath = '**/assets/models/workshop.glb*';
+  await canceledPage.route(modelPath, async route => {
+    await modelGate;
+    try { await route.continue(); } catch { /* The browser may cancel the request with the walkthrough. */ }
+  });
+  await canceledPage.goto(`${base}/`, { waitUntil: 'networkidle' });
+  const modelRequested = canceledPage.waitForRequest(modelPath);
+  await canceledPage.locator(toggle).click();
+  const pendingModel = await modelRequested;
+  const canceledRoom = canceledPage.locator('[data-workshop]');
+  assert.equal(await canceledRoom.getAttribute('data-room-walk-loading'), 'true', 'The workshop reports the pending model');
+  const modelCanceled = canceledPage.waitForEvent('requestfailed', { predicate: request => request === pendingModel });
+  await canceledPage.getByRole('button', { name: 'Cancel loading', exact: true }).click();
+  releaseModel();
+  await modelCanceled;
+  assert.equal(await canceledRoom.getAttribute('data-room-walk-loading'), null, 'Cancel clears the loading state');
+  assert.equal(await canceledRoom.getAttribute('data-room-walk'), null, 'A canceled model load cannot mount late');
+  assert.ok(await canceledPage.locator(host).isHidden(), 'The canceled walkthrough remains unmounted');
+  await canceled.close();
 
   await page.locator('#site-nav [data-room-index-toggle]').click();
   await page.getByRole('link', { name: 'Open Power quality on map' }).click();
@@ -346,15 +409,20 @@ try {
     };
   });
   const fallback = await blocked.newPage();
-  await fallback.goto(`${base}/`);
-  await fallback.locator(toggle).click();
+  await fallback.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`);
+  await fallback.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
+  await fallback.waitForURL(url => url.hash === '#station-pico');
   await fallback.getByText('The 3D workshop couldn’t open.', { exact: false }).waitFor();
+  assert.equal(new URL(fallback.url()).searchParams.get('workshop'), null, 'The fallback URL matches the illustrated view');
   assert.ok(await fallback.locator(host).isHidden());
-  await fallback.locator('.room-hotspot[data-room-open="pico"]').press('Enter');
-  await fallback.waitForURL('**/#station-pico');
+  assert.equal(await fallback.locator('[data-room-brief="pico"]').isVisible(), true, 'WebGL fallback preserves the exact Pico case view');
+  assert.ok(await fallback.locator('[data-room-back]').isVisible(), 'The illustrated station retains its usable Back control');
+  await fallback.locator('[data-room-back]').click();
+  await fallback.locator('[data-room-brief="pico"]').waitFor({ state: 'hidden' });
+  assert.ok(await fallback.locator('.room-hotspot').first().isVisible(), 'The illustrated fallback remains navigable');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: floor travel, held controls, Pico part selection, phone framing, live instruments, project return, lazy loading, axe, and 2D fallback verified.');
+  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, Pico parts, phone framing, live instruments, lazy loading, axe, and illustrated fallback verified.');
 } finally {
   await browser.close();
 }

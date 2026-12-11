@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high"><link rel="preload" href="assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=case-evidence-20261210">
-<script src="assets/scripts/portfolio.js?v=case-evidence-20261210" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-entry-20261211">
+<script src="assets/scripts/portfolio.js?v=workshop-entry-20261211" defer></script>
 
-<script type="module" src="assets/scripts/pico-opening.mjs?v=case-evidence-20261210"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=case-evidence-20261210"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=case-evidence-20261210"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=case-evidence-20261210"></script>
+<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-entry-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-entry-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-entry-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-entry-20261211"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -33,7 +33,7 @@
       <p class="pico-opening-availability">Seeking Summer 2027 internships · PEY Co-op</p>
       <div class="pico-opening-links">
         <a class="pico-opening-primary" href="#pico-evidence">See the Pico build <span aria-hidden="true">↓</span></a>
-        <a class="pico-opening-secondary" href="#workbench">Enter workshop <span aria-hidden="true">↓</span></a>
+        <a class="pico-opening-secondary" href="#workbench" data-walk-enter>Enter 3D workshop <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <figure class="pico-opening-figure">
@@ -130,10 +130,10 @@
         <div class="room-identity"><h2 id="lab-heading">Engineering workshop</h2>
           <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
           <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
-          <p class="room-walk-status" data-walk-status role="status"></p>
         </div>
+        <p class="room-walk-status" data-walk-status role="status"></p>
         <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
-        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
+        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" class="room-view-toggle" data-walk-toggle-detail hidden>Walk in 3D</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details"><article class="room-brief" data-room-brief="pico" hidden>
         <p class="room-eyebrow">PROJECT 01 / Instrument</p>
         <h2 tabindex="-1">Pico 2 W</h2>
