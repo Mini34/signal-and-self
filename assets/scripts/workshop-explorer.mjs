@@ -184,6 +184,9 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   const walkHost = viewportNode?.querySelector("[data-walk-host]");
   const walkCanvas = walkHost?.querySelector("[data-walk-canvas]");
   const walkStatus = root.querySelector("[data-walk-status]");
+  const picoInspector = root.querySelector("[data-pico-inspector]");
+  const picoButtons = [...(picoInspector?.querySelectorAll("[data-pico-part]") ?? [])];
+  const picoNotes = [...(picoInspector?.querySelectorAll("[data-pico-part-note]") ?? [])];
   if (!viewportNode || !worldNode || !panel || briefs.size === 0) return () => {};
 
   for (const id of PROJECTS) {
@@ -223,12 +226,30 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
 
   const canWalk = walkToggle && walkHost && walkCanvas && walkStatus;
 
+  function showPicoPart(part) {
+    for (const button of picoButtons) button.setAttribute("aria-pressed", String(button.dataset.picoPart === part));
+    for (const note of picoNotes) note.hidden = note.dataset.picoPartNote !== part;
+  }
+
+  function syncPicoInspector() {
+    if (!picoInspector) return;
+    picoInspector.hidden = activeId !== "pico" || !walkRuntime?.canInspectPico;
+    if (picoInspector.hidden) showPicoPart("overview");
+  }
+
+  function choosePicoPart(part) {
+    if (picoInspector?.hidden !== false || !walkRuntime?.inspectPicoPart(part)) return;
+    showPicoPart(part);
+    if (window.innerWidth <= 760) root.scrollIntoView?.({ block: "start", behavior: "instant" });
+  }
+
   function exitWalkthrough(message = "", restoreFocus = true) {
     const runtime = walkRuntime;
     walkRuntime = null;
     delete root.dataset.roomWalk;
     walkHost.hidden = true;
     runtime?.dispose();
+    syncPicoInspector();
     viewportNode.tabIndex = 0;
     walkStatus.textContent = message;
     walkToggle.textContent = "Walk in 3D ↗";
@@ -252,12 +273,14 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
         onPick: id => {
           if (walkRuntime && !activeId) beginDetail(id, walkCanvas);
         },
+        onInspect: choosePicoPart,
       });
       highlightEquipment(null);
       root.dataset.roomWalk = "true";
       viewportNode.tabIndex = -1;
       walkRuntime.setMotionOff(root.dataset.roomMotionOff === "true");
       walkRuntime.setStation(activeId, { animate: false });
+      syncPicoInspector();
       walkStatus.textContent = "";
       walkToggle.textContent = "Return to illustrated view";
       walkToggle.disabled = false;
@@ -358,6 +381,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     activeTour = tour;
     root.dataset.roomActive = id;
     walkRuntime?.setStation(id);
+    syncPicoInspector();
     for (const pin of mapPins) {
       if (eventId(pin) === id) pin.setAttribute("aria-current", "location");
       else pin.removeAttribute("aria-current");
@@ -423,6 +447,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     activeId = null;
     activeTour = null;
     walkRuntime?.setStation(null);
+    syncPicoInspector();
     for (const pin of mapPins) pin.removeAttribute("aria-current");
     delete root.dataset.roomActive;
     panel.hidden = true;
@@ -556,6 +581,11 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
 
   function onClick(event) {
     if (suppressClick) { event.preventDefault(); event.stopPropagation(); return; }
+    const part = event.target.closest("[data-pico-part]");
+    if (part && picoInspector?.contains(part)) {
+      choosePicoPart(part.dataset.picoPart);
+      return;
+    }
     const toggle = event.target.closest("[data-room-index-toggle]");
     if (toggle && indexToggles.includes(toggle)) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

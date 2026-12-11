@@ -21,6 +21,13 @@ const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
 const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
 const EYE_HEIGHT = 1.62;
+const PICO_PARTS = {
+  controller: { radius: 0.196, offset: 0.56 },
+  sensor: { radius: 0.113, offset: 0.35 },
+  display: { radius: 0.14, offset: 0.36 },
+  rc: { radius: 0.165, offset: 0.43 },
+  switch: { radius: 0.154, offset: 0.44 },
+};
 const FLOOR_HEIGHT = 0.011;
 const WALK_STEP = 0.58;
 const WALK_SPEED = 2.4;
@@ -42,7 +49,7 @@ const LABEL_OFFSETS = [
 // Model-space equipment bounds, in glTF coordinates (Blender x, z, -y).
 // Small padding covers projecting knobs, wires and thin surfaces without including the benches.
 export const EQUIPMENT_BOUNDS = {
-  pico: [[-4.38, 1.04, -4.43], [-2.80, 1.38, -3.90]],
+  pico: [[-4.92, 1.05, -4.94], [-2.92, 1.38, -3.84]],
   microgrid: [[-2.49, 1.09, -4.84], [-0.51, 2.29, -4.59]],
   quality: [[0.28, 1.03, -4.76], [1.92, 1.93, -4.08]],
   can: [[2.73, 1.03, -4.74], [4.58, 1.70, -3.97]],
@@ -77,7 +84,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Attach the optional first-person room runtime to the host prepared by the room controller. */
-export async function createWalkthrough(host, { onError = () => {}, onPick = () => {} } = {}) {
+export async function createWalkthrough(host, { onError = () => {}, onPick = () => {}, onInspect = () => {} } = {}) {
   const canvas = host?.querySelector("[data-walk-canvas]");
   const anchorsNode = host?.querySelector("[data-walk-anchors]");
   const controls = host?.querySelector("[data-walk-controls]");
@@ -123,12 +130,22 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   floorMarker.rotation.x = -Math.PI / 2;
   floorMarker.visible = false;
   scene.add(floorMarker);
+  const partMarker = new Mesh(
+    new RingGeometry(0.173, 0.186, 40),
+    new MeshBasicMaterial({ color: 0xffdb91, toneMapped: false, transparent: true, opacity: 0.84 }),
+  );
+  partMarker.rotation.x = -Math.PI / 2;
+  partMarker.visible = false;
+  scene.add(partMarker);
+  const picoParts = new Map();
   const camera = new PerspectiveCamera(56, 1, 0.08, 120);
   const position = new Vector3(0, EYE_HEIGHT, 3.4);
   const lookTarget = new Vector3(0, EYE_HEIGHT, 2.4);
   let yaw = 0;
   let pitch = 0;
   let currentStation = null;
+  let picoPart = null;
+  let picoHover = null;
   let previousPose = null;
   let targetPose = null;
   let floorPreview = null;
@@ -185,13 +202,13 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   }
 
   function setPose(nextPosition, nextYaw, nextPitch = pitch) {
-    position.set(nextPosition.x, EYE_HEIGHT, nextPosition.z);
+    position.set(nextPosition.x, nextPosition.y ?? EYE_HEIGHT, nextPosition.z);
     yaw = nextYaw;
-    pitch = clamp(nextPitch, -0.62, 0.58);
+    pitch = clamp(nextPitch, -1.15, 0.58);
     const horizontal = Math.cos(pitch);
     lookTarget.set(
       position.x + Math.sin(yaw) * horizontal,
-      EYE_HEIGHT + Math.sin(pitch),
+      position.y + Math.sin(pitch),
       position.z - Math.cos(yaw) * horizontal,
     );
     camera.position.copy(position);
@@ -298,11 +315,16 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     syncFloorMarker();
   }
 
+  function cameraPose() {
+    return { x: position.x, y: position.y, z: position.z, yaw, pitch };
+  }
+
   function animateTo(to, duration, floor = false) {
+    const next = { ...to, y: to.y ?? EYE_HEIGHT };
     targetPose = duration && !motionOff
-      ? { from: { x: position.x, z: position.z, yaw, pitch }, to, started: performance.now(), duration, floor }
+      ? { from: cameraPose(), to: next, started: performance.now(), duration, floor }
       : null;
-    if (!targetPose) setPose(to, to.yaw, to.pitch);
+    if (!targetPose) setPose(next, next.yaw, next.pitch);
     syncFloorMarker();
   }
 
@@ -314,6 +336,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
       const eased = t * t * (3 - 2 * t);
       setPose({
         x: MathUtils.lerp(targetPose.from.x, targetPose.to.x, eased),
+        y: MathUtils.lerp(targetPose.from.y, targetPose.to.y, eased),
         z: MathUtils.lerp(targetPose.from.z, targetPose.to.z, eased),
       }, interpolateAngle(targetPose.from.yaw, targetPose.to.yaw, eased),
       MathUtils.lerp(targetPose.from.pitch, targetPose.to.pitch, eased));
@@ -342,18 +365,63 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     return from + delta * t;
   }
 
+  function aimAt(spot, target) {
+    return {
+      ...spot,
+      yaw: Math.atan2(target.x - spot.x, -(target.z - spot.z)),
+      pitch: Math.atan2(target.y - spot.y, Math.hypot(target.x - spot.x, target.z - spot.z)),
+    };
+  }
+
   function stationPose(id) {
     const approach = sceneRoot?.getObjectByName(`Approach_${id}`);
     const station = sceneRoot?.getObjectByName(`Station_${id}`);
     const marker = approach || station;
     if (!marker) return null;
     const p = marker.getWorldPosition(new Vector3());
-    const toX = clamp(p.x, WALK_BOUNDS.minX, WALK_BOUNDS.maxX);
-    const toZ = clamp(p.z, WALK_BOUNDS.minZ, WALK_BOUNDS.maxZ);
-    const stationPoint = station ? station.getWorldPosition(new Vector3()) : p;
-    const faceYaw = Math.atan2(stationPoint.x - toX, -(stationPoint.z - toZ));
-    const facePitch = Math.atan2(stationPoint.y - EYE_HEIGHT, Math.hypot(stationPoint.x - toX, stationPoint.z - toZ));
-    return { position: { x: toX, z: toZ }, yaw: faceYaw, pitch: facePitch };
+    const focus = sceneRoot.getObjectByName(`Focus_${id}`) || station;
+    return aimAt({
+      x: clamp(p.x, WALK_BOUNDS.minX, WALK_BOUNDS.maxX),
+      y: approach ? p.y : EYE_HEIGHT,
+      z: clamp(p.z, WALK_BOUNDS.minZ, WALK_BOUNDS.maxZ),
+    }, focus ? focus.getWorldPosition(new Vector3()) : p);
+  }
+
+  function updatePartMarker() {
+    const target = currentStation === "pico" ? picoParts.get(picoHover || picoPart) : null;
+    partMarker.visible = Boolean(target);
+    if (target) {
+      partMarker.position.copy(target.center);
+      partMarker.scale.setScalar(target.radius / 0.186);
+    }
+    requestRender();
+  }
+
+  function setPartHover(part) {
+    if (picoHover === part) return;
+    picoHover = part;
+    if (part) host.dataset.walkPartHover = part;
+    else delete host.dataset.walkPartHover;
+    updatePartMarker();
+  }
+
+  function inspectPicoPart(part) {
+    if (currentStation !== "pico") return false;
+    const target = picoParts.get(part);
+    if (part !== "overview" && !target) return false;
+    if (part === picoPart) return true;
+    const destination = target ? aimAt({
+      x: target.center.x + 0.105,
+      y: target.center.y + target.offset,
+      z: target.center.z + target.offset * 0.86,
+    }, target.center) : stationPose("pico");
+    if (!destination) return false;
+    picoPart = part;
+    host.dataset.walkPart = part;
+    setPartHover(null);
+    updatePartMarker();
+    animateTo(destination, 475);
+    return true;
   }
 
   function setStation(idOrNull, { animate = true } = {}) {
@@ -362,13 +430,16 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     clearHeldMoves();
     stopFloorTravel();
     targetPose = null;
+    picoPart = id === "pico" ? "overview" : null;
+    if (picoPart) host.dataset.walkPart = picoPart;
+    else delete host.dataset.walkPart;
     if (id) {
       setHover(null);
-      if (!previousPose) previousPose = { x: position.x, z: position.z, yaw, pitch };
+      if (!previousPose) previousPose = cameraPose();
       currentStation = id;
       host.dataset.walkStation = id;
       const destination = stationPose(id);
-      if (destination) animateTo({ ...destination.position, yaw: destination.yaw, pitch: destination.pitch }, animate ? 720 : 0);
+      if (destination) animateTo(destination, animate ? 720 : 0);
     } else {
       currentStation = null;
       delete host.dataset.walkStation;
@@ -378,6 +449,9 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
         animateTo(restore, animate ? 560 : 0);
       }
     }
+    setPartHover(null);
+    updatePartMarker();
+    updateProjection();
     syncAnchors();
     requestRender();
   }
@@ -406,7 +480,12 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     currentStation = null;
     previousPose = null;
     targetPose = null;
+    picoPart = null;
+    setPartHover(null);
+    updatePartMarker();
+    updateProjection();
     setHover(null);
+    delete host.dataset.walkPart;
     delete host.dataset.walkStation;
     setPose({ x: 0, z: 3.4 }, 0, 0);
   }
@@ -430,12 +509,17 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     viewportWidth = rect.width;
     viewportHeight = rect.height;
     renderer.setSize(rect.width, rect.height, false);
-    camera.aspect = rect.width / rect.height;
-    camera.fov = rect.width < 560 ? 84 : 56;
-    camera.updateProjectionMatrix();
+    updateProjection();
     measureAnchors();
     syncAnchors();
     requestRender();
+  }
+
+  function updateProjection() {
+    if (!viewportWidth || !viewportHeight) return;
+    camera.aspect = viewportWidth / viewportHeight;
+    camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
+    camera.updateProjectionMatrix();
   }
 
   const onContextLost = (event) => {
@@ -483,6 +567,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     clearHeldMoves();
     stopFloorTravel();
     setHover(null);
+    setPartHover(null);
   }
 
   function manualStep(direction) {
@@ -530,8 +615,26 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
 
   let drag = null;
   const dragThreshold = 6;
+
+  function picoPartAt(ray) {
+    let selected = null;
+    let closest = 1;
+    const offset = new Vector3();
+    for (const [name, part] of picoParts) {
+      offset.subVectors(part.center, camera.position);
+      const depth = offset.dot(ray);
+      if (depth <= 0) continue;
+      const miss = (offset.lengthSq() - depth * depth) / (part.radius * part.radius);
+      if (miss < closest) {
+        closest = miss;
+        selected = name;
+      }
+    }
+    return selected;
+  }
+
   function targetAt(clientX, clientY) {
-    if (!sceneRoot || currentStation || (targetPose && !targetPose.floor) || contextLost) return null;
+    if (!sceneRoot || (currentStation && currentStation !== "pico") || (targetPose && !targetPose.floor) || contextLost) return null;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
     const point = new Vector3(
@@ -540,6 +643,10 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
       0.5,
     ).unproject(camera);
     const ray = point.sub(camera.position).normalize();
+    if (currentStation === "pico") {
+      const part = picoPartAt(ray);
+      return part ? { part } : null;
+    }
     const equipment = pickEquipment(camera.position.toArray(), ray.toArray());
     if (equipment) return { equipment };
     if (ray.y >= -0.0001) return null;
@@ -558,8 +665,9 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     }
   }
   const onPointerDown = (event) => {
-    if (event.button !== 0 || currentStation || drag) return;
+    if (event.button !== 0 || drag) return;
     const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
+    if (currentStation && !hit?.part) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
     canvas.setPointerCapture?.(event.pointerId);
     canvas.focus({ preventScroll: true });
@@ -569,6 +677,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
       if (event.pointerType !== "touch" && !heldMoves.size && !targetPose) {
         const target = targetAt(event.clientX, event.clientY);
         setHover(target?.equipment || null);
+        setPartHover(target?.part || null);
         previewFloor(target?.floor || null);
       }
       return;
@@ -576,12 +685,12 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     if (drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (Math.hypot(dx, dy) > dragThreshold) drag.moved = true;
-    if (!drag.moved) return;
+    if (!drag.moved || currentStation) return;
     stopFloorTravel();
     setHover(null);
     const rect = canvas.getBoundingClientRect();
     setPose(position, drag.yaw - (dx / Math.max(1, rect.width)) * 2.4,
-      drag.pitch + (dy / Math.max(1, rect.height)) * 1.2);
+      clamp(drag.pitch + (dy / Math.max(1, rect.height)) * 1.2, -0.62, 0.58));
   };
   const onPointerUp = (event) => {
     if (!drag || drag.id !== event.pointerId) return;
@@ -590,17 +699,20 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     if (active.moved || !active.hit || Math.hypot(event.clientX - active.x, event.clientY - active.y) > dragThreshold) return;
     const hit = targetAt(event.clientX, event.clientY);
     if (hit?.equipment && hit.equipment === active.hit.equipment) onPick(hit.equipment);
+    else if (hit?.part && hit.part === active.hit.part) onInspect(hit.part);
     else if (hit?.floor && active.hit.floor) walkTo(hit.floor);
   };
   const cancelDrag = (event) => {
     if (drag?.id !== event.pointerId) return;
     drag = null;
     setHover(null);
+    setPartHover(null);
     previewFloor(null);
   };
   const onPointerLeave = () => {
     if (!drag) {
       setHover(null);
+      setPartHover(null);
       previewFloor(null);
     }
   };
@@ -652,6 +764,10 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     });
     renderer.shadowMap.needsUpdate = true;
     sceneRoot.updateMatrixWorld(true);
+    for (const [name, config] of Object.entries(PICO_PARTS)) {
+      const marker = sceneRoot.getObjectByName(`PicoPart_${name}`);
+      if (marker) picoParts.set(name, { ...config, center: marker.getWorldPosition(new Vector3()) });
+    }
     for (const entry of savedAnchorAttrs) {
       const id = entry.node.dataset.roomOpen;
       entry.marker = sceneRoot.getObjectByName(`Station_${id}`) || sceneRoot.getObjectByName(`Approach_${id}`);
@@ -682,16 +798,19 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     }
     disposeTree(sceneRoot);
     disposeTree(floorMarker);
+    disposeTree(partMarker);
     key.shadow.dispose();
     renderer.dispose();
     delete host.dataset.walkReady;
     delete host.dataset.walkPosition;
     delete host.dataset.walkStation;
+    delete host.dataset.walkPart;
   }
 
   host.dataset.walkMotionOff = String(motionOff);
   resize();
-  return { setStation, setMotionOff, reset, dispose };
+  const canInspectPico = picoParts.size === Object.keys(PICO_PARTS).length;
+  return { setStation, setMotionOff, canInspectPico, inspectPicoPart, reset, dispose };
 }
 
 function disposeTree(root) {

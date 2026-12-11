@@ -22,7 +22,7 @@
 .room-walkthrough[data-walk-floor] canvas {
   cursor: crosshair;
 }
-.room-walkthrough[data-walk-hover] canvas {
+.room-walkthrough:is([data-walk-hover], [data-walk-part-hover]) canvas {
   cursor: pointer;
 }
 .room-walkthrough canvas:active {
@@ -216,6 +216,22 @@
   .room-walk-controls {
     right: 11px;
     bottom: 63px;
+  }
+  .workshop[data-room-active="pico"][data-room-walk="true"] .workshop-stage {
+    height: calc(100svh - 58px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .workshop[data-room-active="pico"][data-room-walk="true"] .room-panel {
+    height: calc(60svh - 58px);
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+  }
+  .workshop[data-room-active="pico"][data-room-walk="true"] .room-toolbar {
+    position: absolute;
+    inset: calc(40svh - 51px) 0 auto;
+    margin-block-start: 0;
   }
 }
 @media (max-width: 430px) {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
+import { PerspectiveCamera, Vector3 } from '../../assets/vendor/workshop-three.mjs';
 
 const base = (process.env.SITE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const browser = await chromium.launch({
@@ -16,6 +17,22 @@ async function enter(page) {
   await page.locator(toggle).click();
   await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
   await page.waitForFunction(() => document.querySelector('[data-workshop]').dataset.roomWalk === 'true');
+}
+
+function glbNodeWorldPositions(file, wantedNames) {
+  const jsonLength = file.readUInt32LE(12);
+  const document = JSON.parse(file.toString('utf8', 20, 20 + jsonLength));
+  const sceneRoots = new Set(document.scenes[document.scene ?? 0].nodes);
+  const points = new Map();
+  for (let index = 0; index < document.nodes.length; index++) {
+    const node = document.nodes[index];
+    if (!wantedNames.includes(node.name)) continue;
+    assert.ok(sceneRoots.has(index), `${node.name} is a scene-root anchor`);
+    assert.ok(node.translation && !node.matrix, `${node.name} uses its expected translation transform`);
+    points.set(node.name, new Vector3(...node.translation));
+  }
+  for (const name of wantedNames) assert.ok(points.has(name), `GLB contains ${name}`);
+  return points;
 }
 
 try {
@@ -99,6 +116,47 @@ try {
   assert.equal(await stage.getAttribute('data-walk-station'), 'microgrid');
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'A guided route preserves the walking viewpoint on return');
+
+  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.getByRole('link', { name: 'Open Pico 2 W on map' }).click();
+  await page.waitForURL('**/#station-pico');
+  const picoInspector = page.locator('[data-pico-inspector]');
+  assert.ok(await picoInspector.isVisible(), 'The 3D Pico station exposes its component inspector');
+  const picoPartButtons = picoInspector.locator('[data-pico-part]');
+  assert.equal(await picoPartButtons.count(), 6);
+  assert.equal(await picoInspector.locator('[data-pico-part="overview"]').getAttribute('aria-pressed'), 'true', 'Pico opens with Overview selected');
+  assert.ok(await picoInspector.locator('[data-pico-part-note="overview"]').isVisible());
+  assert.equal(await stage.getAttribute('data-walk-part'), 'overview');
+  const picoPose = await stage.getAttribute('data-walk-position');
+  await picoInspector.locator('[data-pico-part="display"]').click();
+  assert.equal(await stage.getAttribute('data-walk-part'), 'display');
+  assert.equal(await picoInspector.locator('[data-pico-part="display"]').getAttribute('aria-pressed'), 'true');
+  assert.ok(await picoInspector.locator('[data-pico-part-note="display"]').isVisible(), 'Selecting OLED shows its part note');
+  assert.ok(await picoInspector.locator('[data-pico-part-note="overview"]').isHidden());
+  assert.notEqual(await stage.getAttribute('data-walk-position'), picoPose, 'Selecting OLED changes the camera view');
+
+  await picoInspector.locator('[data-pico-part="overview"]').click();
+  assert.equal(await stage.getAttribute('data-walk-part'), 'overview');
+  const anchors = glbNodeWorldPositions(modelFile, ['Approach_pico', 'Focus_pico', 'PicoPart_controller']);
+  const picoBounds = await canvas.boundingBox();
+  const picoCamera = new PerspectiveCamera(56, picoBounds.width / picoBounds.height, 0.08, 120);
+  picoCamera.position.copy(anchors.get('Approach_pico'));
+  picoCamera.lookAt(anchors.get('Focus_pico'));
+  picoCamera.updateMatrixWorld();
+  const controllerScreen = anchors.get('PicoPart_controller').clone().project(picoCamera);
+  const controllerPoint = {
+    x: picoBounds.x + (controllerScreen.x * 0.5 + 0.5) * picoBounds.width,
+    y: picoBounds.y + (-controllerScreen.y * 0.5 + 0.5) * picoBounds.height,
+  };
+  await page.mouse.move(controllerPoint.x, controllerPoint.y);
+  assert.equal(await stage.getAttribute('data-walk-part-hover'), 'controller', 'The projected Pico controller responds to canvas hover');
+  await page.mouse.click(controllerPoint.x, controllerPoint.y);
+  assert.equal(await stage.getAttribute('data-walk-part'), 'controller', 'Clicking the projected controller selects it in the inspector');
+  assert.ok(await picoInspector.locator('[data-pico-part-note="controller"]').isVisible());
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Leaving Pico restores the exact walking pose');
+  assert.equal(await stage.getAttribute('data-walk-part'), null, 'Leaving Pico clears the selected component');
+  assert.ok(await picoInspector.isHidden(), 'The component inspector closes after leaving Pico');
 
   const moving = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const walkPage = await moving.newPage();
@@ -208,6 +266,21 @@ try {
     return Math.min(width, height);
   }));
   assert.deepEqual(touchTargets, [44, 44, 44, 44]);
+  await phone.locator('.room-mobile-index').click();
+  await phone.getByRole('link', { name: 'Open Pico 2 W on map' }).click();
+  await phone.waitForURL('**/#station-pico');
+  const phoneInspector = phone.locator('[data-pico-inspector]');
+  assert.ok(await phoneInspector.isVisible(), 'The narrow 3D Pico station exposes its inspector');
+  await phone.evaluate(() => window.scrollTo(0, 240));
+  await phoneInspector.locator('[data-pico-part="switch"]').click();
+  assert.equal(await mobileStage.getAttribute('data-walk-part'), 'switch', 'The narrow panel selection stays synced with the viewed part');
+  const phoneSceneLayout = await phone.evaluate(() => ({
+    scrollY: window.scrollY,
+    headerBottom: document.querySelector('.site-header-wrap').getBoundingClientRect().bottom,
+    canvasTop: document.querySelector('[data-walk-canvas]').getBoundingClientRect().top,
+  }));
+  assert.equal(phoneSceneLayout.scrollY, 0, 'Selecting a phone-panel part returns the document to the scene');
+  assert.ok(phoneSceneLayout.canvasTop >= phoneSceneLayout.headerBottom - 1, 'The phone canvas stays below the sticky header');
   await mobile.close();
 
   const blocked = await browser.newContext();
@@ -224,8 +297,9 @@ try {
   assert.ok(await fallback.locator(host).isHidden());
   await fallback.locator('.room-hotspot[data-room-open="pico"]').press('Enter');
   await fallback.waitForURL('**/#station-pico');
+  assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: floor clicks and taps, travel cancellation, held keyboard and touch controls, project entry and return, lazy loading, axe, and 2D fallback verified.');
+  console.log('Walkable workshop: floor travel, held controls, Pico part selection and phone framing, project return, lazy loading, axe, and 2D fallback verified.');
 } finally {
   await browser.close();
 }

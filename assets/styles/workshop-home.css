@@ -1242,6 +1242,54 @@ body[data-page="home"] .brand-mark {
 
 
 /* workshop-evidence.css */
+.pico-inspector {
+  margin-block: 1.2rem;
+  padding: 1rem;
+  border: 1px solid #66786a;
+  background: #1b3027;
+  color: #f3eddb;
+}
+.pico-inspector[hidden], .pico-inspector [hidden] { display: none; }
+.pico-inspector:not([hidden]) ~ .room-model { display: none; }
+.pico-inspector h3 {
+  margin: 0 0 .35rem;
+  color: #f3eddb;
+  font: 500 1.15rem/1.25 Georgia, serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.pico-inspector-intro, .pico-inspector-notes p {
+  margin: 0;
+  color: #d5e1d4;
+  font: 400 .82rem/1.5 system-ui, sans-serif;
+}
+.pico-inspector-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block: .7rem;
+}
+.pico-inspector-parts button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  border: 1px solid #8da892;
+  border-radius: 3px;
+  background: #253f32;
+  color: #f5f5e9;
+  font: 700 .78rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.pico-inspector-parts button:hover { background: #365843; }
+.pico-inspector-parts button[aria-pressed="true"] {
+  border-color: #e6c77c;
+  background: #e6c77c;
+  color: #14271e;
+}
+.pico-inspector-parts button:focus-visible {
+  outline: 3px solid #f4e2a8;
+  outline-offset: 3px;
+}
 .room-evidence {
   margin-block: 1.5rem;
   border: 1px solid #66786a;
@@ -1448,7 +1496,7 @@ body[data-page="home"] .brand-mark {
 .room-walkthrough[data-walk-floor] canvas {
   cursor: crosshair;
 }
-.room-walkthrough[data-walk-hover] canvas {
+.room-walkthrough:is([data-walk-hover], [data-walk-part-hover]) canvas {
   cursor: pointer;
 }
 .room-walkthrough canvas:active {
@@ -1642,6 +1690,22 @@ body[data-page="home"] .brand-mark {
   .room-walk-controls {
     right: 11px;
     bottom: 63px;
+  }
+  .workshop[data-room-active="pico"][data-room-walk="true"] .workshop-stage {
+    height: calc(100svh - 58px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .workshop[data-room-active="pico"][data-room-walk="true"] .room-panel {
+    height: calc(60svh - 58px);
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+  }
+  .workshop[data-room-active="pico"][data-room-walk="true"] .room-toolbar {
+    position: absolute;
+    inset: calc(40svh - 51px) 0 auto;
+    margin-block-start: 0;
   }
 }
 @media (max-width: 430px) {

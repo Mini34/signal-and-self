@@ -116,6 +116,26 @@ def home_content(featured, project_card):
 
 
 def project_brief(key, number, title, kind, href, summary, body, evidence, guided_steps):
+    inspector = '''<section class="pico-inspector" data-pico-inspector aria-labelledby="pico-inspector-heading" hidden>
+          <h3 id="pico-inspector-heading">Inspect the prototype</h3>
+          <p class="pico-inspector-intro">Select a part in the 3D view or below.</p>
+          <div class="pico-inspector-parts" role="group" aria-label="Prototype parts">
+            <button type="button" data-pico-part="overview" aria-pressed="true">Overview</button>
+            <button type="button" data-pico-part="controller" aria-pressed="false">Pico 2 W</button>
+            <button type="button" data-pico-part="sensor" aria-pressed="false">INA219</button>
+            <button type="button" data-pico-part="display" aria-pressed="false">OLED</button>
+            <button type="button" data-pico-part="rc" aria-pressed="false">RC circuit</button>
+            <button type="button" data-pico-part="switch" aria-pressed="false">Switch</button>
+          </div>
+          <div class="pico-inspector-notes" aria-live="polite" aria-atomic="true">
+            <p data-pico-part-note="overview">This reconstruction follows the prototype photos. The gallery shows the original build and component close-ups.</p>
+            <p data-pico-part-note="controller" hidden>The Pico 2 W runs MicroPython, coordinates the measurements, and shares instrument state with the display and Wi-Fi interface.</p>
+            <p data-pico-part-note="sensor" hidden>The INA219 reads bus voltage and the drop across the shunt. I independently checked the shunt current on the prototype.</p>
+            <p data-pico-part-note="display" hidden>The OLED presents instrument information locally. The replacement display driver still needs a hardware recheck.</p>
+            <p data-pico-part-note="rc" hidden>The RC mode measures a capacitor’s charging response. The prototype’s documented time constants are 1.076–1.079 seconds.</p>
+            <p data-pico-part-note="switch" hidden>The manual ON/OFF switch gives the operator direct control during bench checks.</p>
+          </div>
+        </section>''' if key == 'pico' else ''
     model = f'''<details class="room-model">
         <summary>Inspect an illustrative 3D model</summary>
         <p>The study model highlights the parts. See the project photos and case study for the documented build.</p>
@@ -126,6 +146,7 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         <h2 tabindex="-1">{title}</h2>
         <p class="room-brief-lede">{summary}</p>
         {guided_steps}
+        {inspector}
         <div class="room-brief-actions">
           <button type="button" data-lab-open="{key}" hidden>Run the experiment</button>
           <a href="{href}">Full case study</a>

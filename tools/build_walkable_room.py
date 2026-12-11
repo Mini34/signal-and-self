@@ -12,6 +12,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop_aries_exhibit import build_aries_exhibit
+from workshop_pico_exhibit import build_pico_exhibit
 from workshop_surface_materials import apply_workshop_surface_materials
 
 random.seed(17)
@@ -69,6 +70,11 @@ for args in [
     ("aries_alloy", (0.40, 0.43, 0.45), 0.49, 0.38),
     ("aries_gold", (0.70, 0.43, 0.10), 0.44, 0.46),
     ("aries_elastic", (0.55, 0.41, 0.24), 0, 0.8),
+    ("pico_mat", (0.053, 0.18, 0.31), 0, 0.87),
+    ("pico_copper", (0.66, 0.39, 0.11), 0.57, 0.43),
+    ("pico_violet", (0.25, 0.08, 0.37), 0, 0.62),
+    ("pico_orange", (0.86, 0.25, 0.057), 0, 0.63),
+    ("pico_pixels", (0.07, 0.42, 0.92), 0, 0.52, 1.35),
 ]:
     M[args[0]] = mat(*args)
 
@@ -186,24 +192,9 @@ for x in [-4.45, -2.65, -0.85, 0.95, 2.75, 4.55]:
 cube("long oak worktop", (0, 4.47, 0.98), (11.45, 1.42, 0.12), "woodlight", 0.025)
 cube("worktop dark edge", (0, 3.76, 0.97), (11.45, 0.05, 0.09), "wood")
 # divisions on bench
-for x in [-3.85, -1.35, 1.20, 3.65]:
+for x in [-1.35, 1.20, 3.65]:
     cube("cutting mat", (x, 4.34, 1.05), (2.05, 0.86, 0.02), "evergreen")
-# pico board, components and wiring
-cube("Pico board", (-4.0, 4.16, 1.10), (0.72, 0.36, 0.07), "pcb", 0.02)
-for x in [-4.25, -4.05, -3.85, -3.65]:
-    cube("chip", (x, 4.16, 1.145), (0.12, 0.14, 0.025), "black")
-for i in range(9):
-    x = -4.29 + i * 0.075
-    cube("pin", (x, 3.99, 1.15), (0.022, 0.05, 0.025), "amber")
-    cube("pin", (x, 4.33, 1.15), (0.022, 0.05, 0.025), "amber")
-cube("breadboard", (-3.15, 4.22, 1.10), (0.60, 0.34, 0.06), "cream", 0.02)
-for i in range(4):
-    bar(
-        (-3.9 + i * 0.1, 4.22, 1.16),
-        (-3.35 + i * 0.1, 4.23, 1.22 + i * 0.03),
-        0.012,
-        ["red", "blue", "amber", "teal"][i],
-    )
+build_pico_exhibit(cube, cyl, bar, empty, M)
 # microgrid display
 cube("microgrid frame", (-1.5, 4.75, 1.68), (1.9, 0.13, 1.15), "black", 0.04)
 cube("microgrid screen", (-1.5, 4.67, 1.68), (1.73, 0.015, 0.98), "screen")
@@ -329,7 +320,7 @@ for y in [-3, 0, 3]:
     bar((-5.8, y, 4.16), (5.8, y, 4.16), 0.035, "steel")
 # glTF export uses Blender Z-up => glTF Y-up and Blender Y => glTF -Z
 for name, loc, approach in [
-    ("pico", (-3.8, 4.15, 1.35), (-3.8, 2.45, 1.62)),
+    ("pico", (-3.91, 4.38, 1.24), (-3.53, 2.91, 2.37)),
     ("microgrid", (-1.5, 4.52, 1.70), (-1.5, 2.65, 1.62)),
     ("quality", (1.1, 4.1, 1.5), (1.1, 2.4, 1.62)),
     ("can", (3.65, 4.0, 1.4), (3.65, 2.25, 1.62)),
@@ -338,6 +329,7 @@ for name, loc, approach in [
 ]:
     empty("Station_" + name, loc)
     empty("Approach_" + name, approach)
+empty("Focus_pico", (-3.91, 4.39, 1.13))
 
 bpy.context.view_layer.update()
 apply_workshop_surface_materials(M, bpy.context.scene.objects, sky)

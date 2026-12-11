@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-20261210i">
-<script src="assets/scripts/portfolio.js?v=workshop-20261210i" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-20261210j">
+<script src="assets/scripts/portfolio.js?v=workshop-20261210j" defer></script>
 
-<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210i"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-20261210i"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210i"></script>
+<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210j"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-20261210j"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210j"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -81,6 +81,26 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-pico">Leave tour</a>
           </div>
         </section>
+        <section class="pico-inspector" data-pico-inspector aria-labelledby="pico-inspector-heading" hidden>
+          <h3 id="pico-inspector-heading">Inspect the prototype</h3>
+          <p class="pico-inspector-intro">Select a part in the 3D view or below.</p>
+          <div class="pico-inspector-parts" role="group" aria-label="Prototype parts">
+            <button type="button" data-pico-part="overview" aria-pressed="true">Overview</button>
+            <button type="button" data-pico-part="controller" aria-pressed="false">Pico 2 W</button>
+            <button type="button" data-pico-part="sensor" aria-pressed="false">INA219</button>
+            <button type="button" data-pico-part="display" aria-pressed="false">OLED</button>
+            <button type="button" data-pico-part="rc" aria-pressed="false">RC circuit</button>
+            <button type="button" data-pico-part="switch" aria-pressed="false">Switch</button>
+          </div>
+          <div class="pico-inspector-notes" aria-live="polite" aria-atomic="true">
+            <p data-pico-part-note="overview">This reconstruction follows the prototype photos. The gallery shows the original build and component close-ups.</p>
+            <p data-pico-part-note="controller" hidden>The Pico 2 W runs MicroPython, coordinates the measurements, and shares instrument state with the display and Wi-Fi interface.</p>
+            <p data-pico-part-note="sensor" hidden>The INA219 reads bus voltage and the drop across the shunt. I independently checked the shunt current on the prototype.</p>
+            <p data-pico-part-note="display" hidden>The OLED presents instrument information locally. The replacement display driver still needs a hardware recheck.</p>
+            <p data-pico-part-note="rc" hidden>The RC mode measures a capacitor’s charging response. The prototype’s documented time constants are 1.076–1.079 seconds.</p>
+            <p data-pico-part-note="switch" hidden>The manual ON/OFF switch gives the operator direct control during bench checks.</p>
+          </div>
+        </section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="pico" hidden>Run the experiment</button>
           <a href="pages/project-pico-2w-ee-lab-tool.html">Full case study</a>
@@ -135,6 +155,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-microgrid">Leave tour</a>
           </div>
         </section>
+
         <div class="room-brief-actions">
           <button type="button" data-lab-open="microgrid" hidden>Run the experiment</button>
           <a href="pages/project-microgrid-controller-sim.html">Full case study</a>
@@ -177,6 +198,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-quality">Leave tour</a>
           </div>
         </section>
+
         <div class="room-brief-actions">
           <button type="button" data-lab-open="quality" hidden>Run the experiment</button>
           <a href="pages/project-power-quality-lab.html">Full case study</a>
@@ -219,6 +241,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-can">Leave tour</a>
           </div>
         </section>
+
         <div class="room-brief-actions">
           <button type="button" data-lab-open="can" hidden>Run the experiment</button>
           <a href="pages/project-can-bus-anomaly-lab.html">Full case study</a>
@@ -269,6 +292,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-aries">Leave tour</a>
           </div>
         </section>
+
         <div class="room-brief-actions">
           <button type="button" data-lab-open="aries" hidden>Run the experiment</button>
           <a href="pages/project-spartan-apex-aries.html">Full case study</a>
@@ -336,6 +360,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-trailhead">Leave tour</a>
           </div>
         </section>
+
         <div class="room-brief-actions">
           <button type="button" data-lab-open="trailhead" hidden>Run the experiment</button>
           <a href="pages/project-trailhead-support-api.html">Full case study</a>
