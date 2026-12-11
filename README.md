@@ -9,7 +9,7 @@ Signal & Self is Mina Soliman’s employer portfolio. The cover pairs a short en
 
 ## Explore the portfolio
 
-- **Workshop:** Explore nine live exhibits, including UT Wind, from the cover or use the exhibit list to go directly to a bench. Project files and evidence are available from the exhibits. Choose **Earlier workshop and experiments** on the homepage to open the preserved six-exhibit room, maps, and guided routes. Its live view retains the original instruments, selection highlights, and six-experiment sequence.
+- **Workshop.** Explore nine live exhibits, including UT Wind, from the cover or use the exhibit list to go directly to a bench. Project files and evidence are available from the exhibits. Choose **Earlier workshop and experiments** on the homepage to open the preserved six-exhibit room, maps, and guided routes. Its live view retains the original instruments, selection highlights, and six-experiment sequence.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Switch among the featured builds on the homepage. Each pairs an annotated photo or a test figure with the result, build scope, source code, and direct links to the case study and 3D exhibit. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Guided tours:** Follow three exhibits for embedded systems, power and controls, or technical operations. Each stop explains what to look for in the project evidence. Tour stop links restore the same route and project.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.

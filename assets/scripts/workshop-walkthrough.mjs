@@ -411,9 +411,9 @@ export async function createWalkthrough(host, {
     if (disposed || contextLost || document.hidden) return;
     updateAriesFrame(now);
     if (targetPose && !motionOff) {
-      // A late first frame still gives the visitor an intermediate view.
+      // Keep an intermediate view even if the first frame barely moves the camera.
       const t = clamp((now - targetPose.started) / targetPose.duration, 0, targetPose.advanced ? 1 : 0.5);
-      targetPose.advanced ||= t > 0;
+      targetPose.advanced ||= t >= 0.15;
       const eased = t * t * (3 - 2 * t);
       setPose({
         x: MathUtils.lerp(targetPose.from.x, targetPose.to.x, eased),

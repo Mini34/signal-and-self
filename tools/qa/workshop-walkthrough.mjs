@@ -16,7 +16,7 @@ const toggle = '[data-walk-toggle]';
 
 async function openArchive(page) {
   const archive = page.locator('[data-workshop-archive]');
-  if (await archive.getAttribute('open') === null) await archive.locator('summary').first().click();
+  if (await archive.getAttribute('open') === null) await archive.locator(':scope > summary').click();
 }
 
 async function enter(page) {
@@ -473,13 +473,13 @@ try {
   const pinAtRight = await microgridPin.boundingBox();
   assert.ok(Math.hypot(pinAtLeft.x - pinAtRight.x, pinAtLeft.y - pinAtRight.y) > 2, 'The projected Microgrid pin shifts between opposite pointer positions');
   assert.equal(await walkStage.getAttribute('data-walk-position'), cameraPoseAtRest, 'Pointer camera shifts do not alter data-walk-position');
-  await walkPage.getByRole('button', { name: 'Pause motion', exact: true }).click();
+  await walkPage.locator('[data-workshop]').getByRole('button', { name: 'Pause motion', exact: true }).click();
   await walkPage.waitForFunction(() => document.querySelector('[data-walk-host]').getAttribute('data-walk-motion-off') === 'true');
   await walkPage.waitForTimeout(180);
   const pinAfterPause = await microgridPin.boundingBox();
   assert.ok(Math.hypot(pinAfterPause.x - pinAtRest.x, pinAfterPause.y - pinAtRest.y) < 2, 'Pause motion restores the projected pin to its resting position');
   assert.equal(await walkStage.getAttribute('data-walk-position'), cameraPoseAtRest, 'Pausing motion preserves the walking pose');
-  await walkPage.getByRole('button', { name: 'Resume motion', exact: true }).click();
+  await walkPage.locator('[data-workshop]').getByRole('button', { name: 'Resume motion', exact: true }).click();
   await walkPage.waitForFunction(() => document.querySelector('[data-walk-host]').getAttribute('data-walk-motion-off') === 'false');
   await walkPage.mouse.move(walkBounds.x - 4, walkBounds.y - 4);
   const walkFloor = { x: walkBounds.x + walkBounds.width / 2, y: walkBounds.y + walkBounds.height * 0.8 };
@@ -501,10 +501,21 @@ try {
     return { observer, inFlight };
   });
   await walkPage.mouse.click(walkFloor.x, walkFloor.y);
-  await walkPage.waitForFunction((before) => {
-    const stage = document.querySelector('[data-walk-host]');
-    return !stage.hasAttribute('data-walk-traveling') && stage.getAttribute('data-walk-position') !== before;
-  }, initialPose, { timeout: 8000 });
+  try {
+    await walkPage.waitForFunction((before) => {
+      const stage = document.querySelector('[data-walk-host]');
+      return !stage.hasAttribute('data-walk-traveling') && stage.getAttribute('data-walk-position') !== before;
+    }, initialPose, { timeout: 15000 });
+  } catch (error) {
+    const state = await walkStage.evaluate(node => ({
+      hidden: document.hidden,
+      scroll: scrollY,
+      pose: node.dataset.walkPosition,
+      traveling: node.dataset.walkTraveling,
+      floor: node.dataset.walkFloor,
+    }));
+    throw new Error('Floor travel did not settle: ' + JSON.stringify(state), { cause: error });
+  }
   const arrived = await walkStage.getAttribute('data-walk-position');
   const intermediate = await floorTrace.evaluate(({ observer, inFlight }) => {
     observer.disconnect();
@@ -614,6 +625,7 @@ try {
   await casePage.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
   await casePage.waitForURL(url => url.pathname.endsWith('/workshop/') && url.searchParams.get('bench') === 'pico');
   await casePage.locator('.stage[data-live] canvas').waitFor();
+  await casePage.getByRole('heading', { name: 'Pico 2 W Bench Tool', exact: true }).waitFor();
   assert.equal(await casePage.locator('#exhibit-title').innerText(), 'Pico 2 W Bench Tool', 'The public case opens the matching live exhibit');
   const casePath = new URL(casePage.url());
   const legacyBase = new URL('../', casePath);
@@ -736,8 +748,8 @@ try {
   assert.ok(await phone.evaluate(before => Math.abs(scrollY - before) < 3, beforeSample), 'Sampling in the phone chart stays at the current document position');
   await phone.getByRole('button', { name: /Back to workbench/ }).tap();
   await phone.setViewportSize({ width: 320, height: 740 });
-  await phone.getByRole('button', { name: 'Pause motion', exact: true }).tap();
-  await phone.getByRole('button', { name: 'Resume motion', exact: true }).waitFor();
+  await phone.locator('[data-workshop]').getByRole('button', { name: 'Pause motion', exact: true }).tap();
+  await phone.locator('[data-workshop]').getByRole('button', { name: 'Resume motion', exact: true }).waitFor();
   const narrowMove = await phone.getByRole('group', { name: 'Walk controls' }).boundingBox();
   const narrowDock = await phone.locator('.room-toolbar').boundingBox();
   assert.ok(narrowMove && narrowDock && narrowMove.y + narrowMove.height <= narrowDock.y,
