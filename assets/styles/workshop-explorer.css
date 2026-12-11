@@ -17,6 +17,11 @@ body[data-page="home"] .site-header {
   background: transparent;
   box-shadow: none;
 }
+body[data-page="home"] .site-header [data-room-index-toggle]:is(:hover, [aria-expanded="true"]) {
+  border-radius: 999px;
+  background: #d9ebac;
+  color: #182b20;
+}
 body[data-page="home"] .brand-copy small {
   display: none;
 }
@@ -61,6 +66,7 @@ body[data-page="home"] .brand-mark {
   --room-scale: 1;
   color: #f6f5e9;
   background: #101d19;
+  scroll-margin-block-start: 58px;
 }
 .workshop-stage {
   position: relative;
@@ -397,6 +403,47 @@ body[data-page="home"] .brand-mark {
   font-size: 22px;
   align-self: start;
 }
+.room-map {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-block: 1rem;
+  border: 1px solid #788e78;
+  border-radius: 5px;
+  background: linear-gradient(#0e221a22, #0918107d), url("../images/workshop-room-small.webp") center / cover;
+}
+.room-map a {
+  position: absolute;
+  top: var(--room-anchor-y);
+  left: var(--room-anchor-x);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #f9f8eb;
+  text-decoration: none;
+  transform: translate(-50%, -50%);
+}
+.room-map a span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid #e5d5a6;
+  border-radius: 50%;
+  background: #244738;
+  box-shadow: 0 1px 6px #000b;
+  font: 800 10px system-ui, sans-serif;
+}
+.room-map a:is(:hover, :focus-visible, [aria-current]) span {
+  background: #eed490;
+  color: #13291e;
+}
+.room-map a:focus-visible {
+  z-index: 1;
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
 .room-index nav {
   display: grid;
 }
@@ -578,12 +625,6 @@ body[data-page="home"] .brand-mark {
   background: transparent;
   color: #d7edbc;
 }
-.room-evidence-photo {
-  display: block;
-}
-.room-evidence-photo img {
-  display: block;
-}
 .workshop:not([data-room-ready="true"]) .room-hint small {
   display: none;
 }
@@ -627,10 +668,6 @@ body[data-page="home"] .brand-mark {
 }
 .room-panel h2 {
   scroll-margin-block-start: 1.1rem;
-}
-.room-evidence-photo img {
-  border: 1px solid #54635d;
-  border-radius: 8px;
 }
 .workshop:not([data-room-ready="true"]) .room-world {
   width: 100%;

@@ -1,19 +1,27 @@
 """Employer-focused landing page and readable web résumé."""
 
+from workshop_evidence import EVIDENCE_DIALOG, exhibit_gallery
+
 
 def home_content(featured, project_card):
     cards = ''.join(project_card(p, compact=True) for p in featured)
     projects = [
-        ('pico', '01', 'Pico 2 W', 'Instrument', 'pages/project-pico-2w-ee-lab-tool.html', 21, 55, 'A Pico 2 W bench instrument for five kinds of measurements.', 'A Pico 2 W coordinates an INA219, ADC, display and Wi-Fi dashboard across five measurement modes.', 'Hardware prototype: calibrated voltage and independently checked shunt current; RC fits of 1.076–1.079 s. The latest source guard and replacement display driver still need hardware rechecks.', 'assets/images/pico-2w-physical-annotated.webp'),
-        ('microgrid', '02', 'Microgrid', 'Dispatch', 'pages/project-microgrid-controller-sim.html', 39, 36, 'What happens when demand meets limited supply?', 'A Python controller dispatches solar, battery and grid power within explicit constraints.', 'Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.', ''),
-        ('quality', '03', 'Power quality', 'Waveforms', 'pages/project-power-quality-lab.html', 58, 43, 'Turn sampled waveforms into useful measurements.', 'A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.', 'Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.', ''),
-        ('can', '04', 'CAN network', 'Signals', 'pages/project-can-bus-anomaly-lab.html', 76, 44, 'Find unusual patterns in network traffic.', 'A defensive rule engine examines synthetic CAN identifiers, timing, payloads and counters.', 'The public tests exercise explainable findings. The tests use synthetic frames and thresholds that need system-specific calibration for physical networks.', ''),
-        ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A compact robot built for a team challenge.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.', 'assets/images/aries/aries.jpg'),
-        ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.', ''),
+        ('pico', '01', 'Pico 2 W', 'Instrument', 'pages/project-pico-2w-ee-lab-tool.html', 21, 55, 'A Pico 2 W bench instrument for five kinds of measurements.', 'A Pico 2 W coordinates an INA219, ADC, display and Wi-Fi dashboard across five measurement modes.', 'Hardware prototype: calibrated voltage and independently checked shunt current; RC fits of 1.076–1.079 s. The latest source guard and replacement display driver still need hardware rechecks.'),
+        ('microgrid', '02', 'Microgrid', 'Dispatch', 'pages/project-microgrid-controller-sim.html', 39, 36, 'What happens when demand meets limited supply?', 'A Python controller dispatches solar, battery and grid power within explicit constraints.', 'Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.'),
+        ('quality', '03', 'Power quality', 'Waveforms', 'pages/project-power-quality-lab.html', 58, 43, 'Turn sampled waveforms into useful measurements.', 'A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.', 'Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.'),
+        ('can', '04', 'CAN network', 'Signals', 'pages/project-can-bus-anomaly-lab.html', 76, 44, 'Find unusual patterns in network traffic.', 'A defensive rule engine examines synthetic CAN identifiers, timing, payloads and counters.', 'The public tests exercise explainable findings. The tests use synthetic frames and thresholds that need system-specific calibration for physical networks.'),
+        ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A compact robot built for a team challenge.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.'),
+        ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.'),
     ]
-    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence, image in projects)
-    briefs = ''.join(f'''<article class="room-brief" data-room-brief="{key}" hidden><p class="room-eyebrow">PROJECT {number} / {kind}</p><h2 tabindex="-1">{title}</h2><p class="room-brief-lede">{summary}</p><div class="room-brief-actions">{f'<button type="button" data-lab-open="{key}" hidden>Run the experiment</button>' if key in ('pico', 'microgrid', 'quality', 'can') else ''}<a href="{href}">Full case study</a><button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button></div>{f'<a href="{image}" class="room-evidence-photo"><img src="{image}" loading="lazy" alt="{title} project photograph"></a>' if image else ''}{f'<details class="room-model"><summary>Inspect an illustrative 3D model</summary><p>Illustrative model; see the project photograph and case study for the documented build.</p><div data-room-model="{key}"></div></details>' if key in ('pico', 'aries') else ''}<div class="room-brief-rule"><h3>The work</h3><p>{body}</p><h3>Evidence &amp; limits</h3><p>{evidence}</p></div></article>''' for key, number, title, kind, href, x, y, summary, body, evidence, image in projects)
-    index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence, image in projects)
+    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
+    briefs = ''.join(project_brief(key, number, title, kind, href, summary, body, evidence)
+                     for key, number, title, kind, href, _, _, summary, body, evidence in projects)
+    map_pins = ''.join(
+        f'<a href="{href}" data-room-map-pin data-room-open="{key}" aria-label="Open {title} on map" '
+        f'style="--room-anchor-x:{x}%;--room-anchor-y:{y}%"><span aria-hidden="true">{number}</span></a>'
+        for key, number, title, _, href, x, y, *_ in projects
+    )
+    index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     return f'''<section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
       <div class="workshop-stage" id="workbench">
         <div class="room-window" data-room-window aria-label="Engineering workshop. Use the arrow keys to look around.">
@@ -31,6 +39,7 @@ def home_content(featured, project_card):
         <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>
         <aside class="room-index" data-room-index hidden aria-label="Project index"><div class="room-index-head"><div><p class="room-eyebrow">THE WORKBENCH / INDEX</p><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
+          <div class="room-map" role="group" aria-label="Workshop map">{map_pins}</div>
           <nav aria-label="Project index">{index}</nav>
           <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
           <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
@@ -39,6 +48,7 @@ def home_content(featured, project_card):
       </div>
       <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
     </section>
+    {EVIDENCE_DIALOG}
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
       <article class="lab-team-case">
@@ -58,6 +68,27 @@ def home_content(featured, project_card):
     </section>
     <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2>Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section>'''
 
+
+def project_brief(key, number, title, kind, href, summary, body, evidence):
+    experiment = (f'<button type="button" data-lab-open="{key}" hidden>Run the experiment</button>'
+                  if key in ('pico', 'microgrid', 'quality', 'can') else '')
+    model = f'''<details class="room-model">
+        <summary>Inspect an illustrative 3D model</summary>
+        <p>The study model highlights the parts. See the project photos and case study for the documented build.</p>
+        <div data-room-model="{key}"></div>
+      </details>''' if key in ('pico', 'aries') else ''
+    return f'''<article class="room-brief" data-room-brief="{key}" hidden>
+        <p class="room-eyebrow">PROJECT {number} / {kind}</p>
+        <h2 tabindex="-1">{title}</h2>
+        <p class="room-brief-lede">{summary}</p>
+        <div class="room-brief-actions">
+          {experiment}<a href="{href}">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button>
+        </div>
+        {exhibit_gallery(key)}
+        {model}
+        <div class="room-brief-rule"><h3>The work</h3><p>{body}</p><h3>Evidence &amp; limits</h3><p>{evidence}</p></div>
+      </article>'''
 
 def resume_content(pdf_available):
     pdf = (

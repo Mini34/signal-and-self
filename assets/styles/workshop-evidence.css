@@ -1,0 +1,179 @@
+.room-evidence {
+  margin-block: 1.5rem;
+  border: 1px solid #66786a;
+  background: #1b3027;
+  box-shadow: 0 12px 30px #07130d55;
+}
+.room-evidence figure {
+  margin: 0;
+}
+.room-evidence figure[hidden],
+.room-evidence [hidden],
+.room-evidence-dialog-controls [hidden] {
+  display: none;
+}
+.room-evidence figure + figure {
+  border-top: 1px solid #66786a;
+}
+.room-evidence figure > a {
+  position: relative;
+  display: block;
+  background: #101e18;
+  overflow: hidden;
+}
+.room-evidence-enlarge {
+  position: absolute;
+  right: .45rem;
+  top: .45rem;
+  padding: .32rem .48rem;
+  border: 1px solid #94ad9a;
+  border-radius: 3px;
+  background: #101f18;
+  color: #e5efdb;
+  font: 700 .68rem system-ui, sans-serif;
+}
+.room-evidence figure > a img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  max-height: 390px;
+  object-fit: contain;
+  transition: transform 180ms ease;
+}
+.room-evidence-ready figure > a:hover img {
+  transform: scale(1.025);
+}
+.room-evidence figcaption {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  color: #cbd9cd;
+  font: 400 0.82rem/1.5 system-ui, sans-serif;
+}
+.room-evidence figcaption strong {
+  color: #f3eddb;
+  font: 500 1.12rem/1.25 Georgia, serif;
+}
+.room-evidence [data-room-evidence-controls] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding: 0 1.1rem 1rem;
+}
+.room-evidence [data-room-evidence-controls][hidden] {
+  display: none;
+}
+.room-evidence :is(button, a):focus-visible,
+[data-room-evidence-dialog] :is(button, a, [tabindex]):focus-visible {
+  outline: 3px solid #e6c77c;
+  outline-offset: 3px;
+}
+.room-evidence [data-room-evidence-controls] button,
+[data-room-evidence-dialog] button,
+[data-room-evidence-dialog] .room-evidence-dialog-controls a {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #8da892;
+  border-radius: 3px;
+  background: #253f32;
+  color: #f5f5e9;
+  font: 700 0.85rem system-ui, sans-serif;
+  cursor: pointer;
+}
+.room-evidence [data-room-evidence-controls] button:hover,
+[data-room-evidence-dialog] :is(button, .room-evidence-dialog-controls a):hover {
+  background: #365843;
+}
+.room-evidence [data-room-evidence-counter],
+[data-room-evidence-modal-counter] {
+  min-width: 3.5rem;
+  color: #d5e2d0;
+  text-align: center;
+  font: 600 0.75rem system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[data-room-evidence-dialog] {
+  box-sizing: border-box;
+  width: min(1100px, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid #a98f57;
+  border-radius: 5px;
+  background: #14271e;
+  color: #f5f5e9;
+  box-shadow: 0 24px 80px #000b;
+}
+[data-room-evidence-dialog]::backdrop {
+  background: #050b08dc;
+}
+.room-evidence-dialog-inner {
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+}
+.room-evidence-dialog-inner header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.room-evidence-dialog-inner h2 {
+  margin: 0;
+  color: #f5f0df;
+  font: 500 clamp(1.25rem, 2.5vw, 1.8rem)/1.2 Georgia, serif;
+}
+[data-room-evidence-close] {
+  flex: none;
+  font-size: 1.5rem !important;
+}
+.room-evidence-frame.is-zoomed {
+  max-height: min(60dvh, 620px);
+  overscroll-behavior: contain;
+  overflow: auto;
+  background: #0c1713;
+}
+.room-evidence-frame.is-zoomed [data-room-evidence-image] {
+  width: max(200%, 760px);
+  max-width: none;
+  max-height: none;
+}
+[data-room-evidence-zoom] {
+  padding-inline: 0.7rem;
+}
+[data-room-evidence-image] {
+  display: block;
+  width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+  background: #0b1711;
+}
+[data-room-evidence-caption] {
+  margin: 0.9rem 0;
+  color: #d5e1d4;
+  font: 400 0.9rem/1.5 system-ui, sans-serif;
+}
+.room-evidence-dialog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+.room-evidence-dialog-controls a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.85rem;
+  margin-left: auto;
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  [data-room-evidence-dialog] {
+    width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+  [data-room-evidence-image] { max-height: 52dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-evidence figure > a img { transition: none; }
+}

@@ -112,6 +112,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     ?? null;
   const indexSurface = indexSurfaceCandidate && indexSurfaceCandidate !== root && !indexSurfaceCandidate.contains(viewportNode)
     ? indexSurfaceCandidate : null;
+  const mapPins = [...(indexSurface?.querySelectorAll("[data-room-map-pin]") ?? [])];
   const roomObjects = [...(worldNode?.querySelectorAll("[data-room-open]") ?? [])];
   const briefs = new Map([...root.querySelectorAll("[data-room-brief]")]
     .map(node => [node.getAttribute("data-room-brief"), node]));
@@ -148,7 +149,6 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   let activeId = null;
   let opener = null;
   let preDetailCamera = null;
-  let preDetailIndexOpen = false;
   let originHash = "";
   let indexReturnFocus = null;
   let dragging = null;
@@ -202,6 +202,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     for (const toggle of indexToggles) toggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
       indexReturnFocus = returnFocus;
+      indexSurface.scrollTop = 0;
+      root.scrollIntoView?.({ block: "start", behavior: "instant" });
       if (focusTarget) focusWithoutScroll(indexSurface.querySelector("a,button,[tabindex='0']") ?? indexSurface);
     } else if (focusTarget && indexReturnFocus?.isConnected) focusWithoutScroll(indexReturnFocus);
   }
@@ -209,6 +211,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function setPanel(id, focus = true) {
     activeId = id;
     root.dataset.roomActive = id;
+    for (const pin of mapPins) {
+      if (eventId(pin) === id) pin.setAttribute("aria-current", "location");
+      else pin.removeAttribute("aria-current");
+    }
     panel.hidden = false;
     for (const [briefId, node] of briefs) node.hidden = briefId !== id;
     for (const control of [back, previous, next]) if (control) control.hidden = false;
@@ -224,11 +230,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     const firstOpen = activeId === null;
     if (firstOpen) {
       preDetailCamera = { ...camera };
-      preDetailIndexOpen = root.dataset.roomIndexOpen === "true";
       originHash = window.location.hash;
       opener = trigger;
-      if (preDetailIndexOpen) toggleIndex(false, false);
     }
+    if (root.dataset.roomIndexOpen === "true") toggleIndex(false, false);
     if (!fromHistory && (window.location.hash !== stationHash(id) || activeId !== id)) writeHash(id, push);
     setPanel(id, true);
     reframe(id);
@@ -237,19 +242,18 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function finishDetail({ updateHistory = true, restoreFocus = true } = {}) {
     if (!activeId) return;
     activeId = null;
+    for (const pin of mapPins) pin.removeAttribute("aria-current");
     delete root.dataset.roomActive;
     panel.hidden = true;
     for (const node of briefs.values()) node.hidden = true;
     for (const control of [back, previous, next]) if (control) control.hidden = true;
     if (preDetailCamera) applyCamera(preDetailCamera);
-    if (preDetailIndexOpen) toggleIndex(true, false);
     if (updateHistory && stationFromHash(window.location.hash)) writeHash(null, false);
     if (restoreFocus) {
       const focusTarget = opener?.isConnected && !opener.closest("[hidden]") ? opener : viewportNode;
       focusWithoutScroll(focusTarget);
     }
     preDetailCamera = null;
-    preDetailIndexOpen = false;
     opener = null;
   }
 
@@ -267,7 +271,6 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (id) {
       if (activeId === null) {
         preDetailCamera = { ...camera };
-        preDetailIndexOpen = false;
         originHash = "#workbench";
         opener = roomObjects.find(node => node.getAttribute("data-room-open") === id) ?? viewportNode;
       }
@@ -357,7 +360,6 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     const id = eventId(openerNode);
     if (!id || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (openerNode instanceof HTMLAnchorElement && openerNode.target && openerNode.target !== "_self")) return;
     event.preventDefault();
-    toggleIndex(false, false);
     beginDetail(id, openerNode, { push: true });
   }
 

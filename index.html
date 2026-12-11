@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">
 <link rel="stylesheet" href="assets/styles/fonts.css">
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/employer-lab.css?v=workshop-20261210b"><link rel="stylesheet" href="assets/styles/workshop-explorer.css?v=workshop-20261210b"><link rel="stylesheet" href="assets/styles/workshop-model.css?v=workshop-20261210b">
+<link rel="stylesheet" href="assets/styles/employer-lab.css?v=workshop-20261210c"><link rel="stylesheet" href="assets/styles/workshop-explorer.css?v=workshop-20261210c"><link rel="stylesheet" href="assets/styles/workshop-model.css?v=workshop-20261210c"><link rel="stylesheet" href="assets/styles/workshop-evidence.css?v=workshop-20261210c">
 <script src="assets/scripts/portfolio.js?v=career-20260904" defer></script>
 
-<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210b"></script><script type="module" src="assets/scripts/employer-lab.mjs?v=workshop-20261210b"></script>
+<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210c"></script><script type="module" src="assets/scripts/employer-lab.mjs?v=workshop-20261210c"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210c"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -39,8 +39,230 @@
         <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div></div>
         <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
         <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
-        <aside class="room-panel" data-room-panel aria-label="Project details"><article class="room-brief" data-room-brief="pico" hidden><p class="room-eyebrow">PROJECT 01 / Instrument</p><h2 tabindex="-1">Pico 2 W</h2><p class="room-brief-lede">A Pico 2 W bench instrument for five kinds of measurements.</p><div class="room-brief-actions"><button type="button" data-lab-open="pico" hidden>Run the experiment</button><a href="pages/project-pico-2w-ee-lab-tool.html">Full case study</a><button type="button" class="js-only room-share" data-room-share="pico" hidden>Copy project link</button></div><a href="assets/images/pico-2w-physical-annotated.webp" class="room-evidence-photo"><img src="assets/images/pico-2w-physical-annotated.webp" loading="lazy" alt="Pico 2 W project photograph"></a><details class="room-model"><summary>Inspect an illustrative 3D model</summary><p>Illustrative model; see the project photograph and case study for the documented build.</p><div data-room-model="pico"></div></details><div class="room-brief-rule"><h3>The work</h3><p>A Pico 2 W coordinates an INA219, ADC, display and Wi-Fi dashboard across five measurement modes.</p><h3>Evidence &amp; limits</h3><p>Hardware prototype: calibrated voltage and independently checked shunt current; RC fits of 1.076–1.079 s. The latest source guard and replacement display driver still need hardware rechecks.</p></div></article><article class="room-brief" data-room-brief="microgrid" hidden><p class="room-eyebrow">PROJECT 02 / Dispatch</p><h2 tabindex="-1">Microgrid</h2><p class="room-brief-lede">What happens when demand meets limited supply?</p><div class="room-brief-actions"><button type="button" data-lab-open="microgrid" hidden>Run the experiment</button><a href="pages/project-microgrid-controller-sim.html">Full case study</a><button type="button" class="js-only room-share" data-room-share="microgrid" hidden>Copy project link</button></div><div class="room-brief-rule"><h3>The work</h3><p>A Python controller dispatches solar, battery and grid power within explicit constraints.</p><h3>Evidence &amp; limits</h3><p>Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.</p></div></article><article class="room-brief" data-room-brief="quality" hidden><p class="room-eyebrow">PROJECT 03 / Waveforms</p><h2 tabindex="-1">Power quality</h2><p class="room-brief-lede">Turn sampled waveforms into useful measurements.</p><div class="room-brief-actions"><button type="button" data-lab-open="quality" hidden>Run the experiment</button><a href="pages/project-power-quality-lab.html">Full case study</a><button type="button" class="js-only room-share" data-room-share="quality" hidden>Copy project link</button></div><div class="room-brief-rule"><h3>The work</h3><p>A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.</p><h3>Evidence &amp; limits</h3><p>Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.</p></div></article><article class="room-brief" data-room-brief="can" hidden><p class="room-eyebrow">PROJECT 04 / Signals</p><h2 tabindex="-1">CAN network</h2><p class="room-brief-lede">Find unusual patterns in network traffic.</p><div class="room-brief-actions"><button type="button" data-lab-open="can" hidden>Run the experiment</button><a href="pages/project-can-bus-anomaly-lab.html">Full case study</a><button type="button" class="js-only room-share" data-room-share="can" hidden>Copy project link</button></div><div class="room-brief-rule"><h3>The work</h3><p>A defensive rule engine examines synthetic CAN identifiers, timing, payloads and counters.</p><h3>Evidence &amp; limits</h3><p>The public tests exercise explainable findings. The tests use synthetic frames and thresholds that need system-specific calibration for physical networks.</p></div></article><article class="room-brief" data-room-brief="aries" hidden><p class="room-eyebrow">PROJECT 05 / Robotics</p><h2 tabindex="-1">Aries</h2><p class="room-brief-lede">A compact robot built for a team challenge.</p><div class="room-brief-actions"><a href="pages/project-spartan-apex-aries.html">Full case study</a><button type="button" class="js-only room-share" data-room-share="aries" hidden>Copy project link</button></div><a href="assets/images/aries/aries.jpg" class="room-evidence-photo"><img src="assets/images/aries/aries.jpg" loading="lazy" alt="Aries project photograph"></a><details class="room-model"><summary>Inspect an illustrative 3D model</summary><p>Illustrative model; see the project photograph and case study for the documented build.</p><div data-room-model="aries"></div></details><div class="room-brief-rule"><h3>The work</h3><p>Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.</p><h3>Evidence &amp; limits</h3><p>The team case study documents how the chassis and intake evolved for the game.</p></div></article><article class="room-brief" data-room-brief="trailhead" hidden><p class="room-eyebrow">PROJECT 06 / Backend</p><h2 tabindex="-1">Trailhead API</h2><p class="room-brief-lede">Build boundaries into a support workflow.</p><div class="room-brief-actions"><a href="pages/project-trailhead-support-api.html">Full case study</a><button type="button" class="js-only room-share" data-room-share="trailhead" hidden>Copy project link</button></div><div class="room-brief-rule"><h3>The work</h3><p>A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.</p><h3>Evidence &amp; limits</h3><p>Automated tests mock model calls. The business and data are fictional. The demo is read-only.</p></div></article></aside>
+        <aside class="room-panel" data-room-panel aria-label="Project details"><article class="room-brief" data-room-brief="pico" hidden>
+        <p class="room-eyebrow">PROJECT 01 / Instrument</p>
+        <h2 tabindex="-1">Pico 2 W</h2>
+        <p class="room-brief-lede">A Pico 2 W bench instrument for five kinds of measurements.</p>
+        <div class="room-brief-actions">
+          <button type="button" data-lab-open="pico" hidden>Run the experiment</button><a href="pages/project-pico-2w-ee-lab-tool.html">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="pico" hidden>Copy project link</button>
+        </div>
+        <section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/pico-2w-physical-annotated.webp" data-room-evidence-open aria-label="Enlarge Annotated hardware prototype">
+              <img src="assets/images/pico-2w-physical-annotated.webp" width="2048" height="1152" loading="lazy" decoding="async" alt="Annotated hardware prototype">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Annotated hardware prototype</strong><span>The annotated prototype shows the Pico controller, INA219, OLED, capacitor, and switch, with close-ups of the capacitor and load resistor.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/pico-rc.webp" data-room-evidence-open aria-label="Enlarge RC time constants">
+              <img src="assets/images/exhibits/pico-rc.webp" width="1260" height="720" loading="lazy" decoding="async" alt="RC time constants">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>RC time constants</strong><span>The documented hardware measurements put the RC time constants between 1.076 and 1.079 seconds. This plot uses that range to illustrate the fitted charging profile.</span></figcaption>
+          </figure></div>
+        <div class="room-evidence-controls" data-room-evidence-controls hidden>
+          <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
+          <span data-room-evidence-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
+        </div>
+      </section>
+        <details class="room-model">
+        <summary>Inspect an illustrative 3D model</summary>
+        <p>The study model highlights the parts. See the project photos and case study for the documented build.</p>
+        <div data-room-model="pico"></div>
+      </details>
+        <div class="room-brief-rule"><h3>The work</h3><p>A Pico 2 W coordinates an INA219, ADC, display and Wi-Fi dashboard across five measurement modes.</p><h3>Evidence &amp; limits</h3><p>Hardware prototype: calibrated voltage and independently checked shunt current; RC fits of 1.076–1.079 s. The latest source guard and replacement display driver still need hardware rechecks.</p></div>
+      </article><article class="room-brief" data-room-brief="microgrid" hidden>
+        <p class="room-eyebrow">PROJECT 02 / Dispatch</p>
+        <h2 tabindex="-1">Microgrid</h2>
+        <p class="room-brief-lede">What happens when demand meets limited supply?</p>
+        <div class="room-brief-actions">
+          <button type="button" data-lab-open="microgrid" hidden>Run the experiment</button><a href="pages/project-microgrid-controller-sim.html">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="microgrid" hidden>Copy project link</button>
+        </div>
+        <section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/microgrid-dispatch.webp" data-room-evidence-open aria-label="Enlarge How sources cover an outage">
+              <img src="assets/images/exhibits/microgrid-dispatch.webp" width="1260" height="720" loading="lazy" decoding="async" alt="How sources cover an outage">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>How sources cover an outage</strong><span>At 65% starting charge with no grid, the simulation uses solar and battery power. It records the gap separately when those sources cannot meet demand.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/microgrid-charge.webp" data-room-evidence-open aria-label="Enlarge Battery reserve during an outage">
+              <img src="assets/images/exhibits/microgrid-charge.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Battery reserve during an outage">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Battery reserve during an outage</strong><span>Starting charge changes the room available to discharge. The 25% scenario reaches the 15% reserve and stops further discharge.</span></figcaption>
+          </figure></div>
+        <div class="room-evidence-controls" data-room-evidence-controls hidden>
+          <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
+          <span data-room-evidence-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
+        </div>
+      </section>
+
+        <div class="room-brief-rule"><h3>The work</h3><p>A Python controller dispatches solar, battery and grid power within explicit constraints.</p><h3>Evidence &amp; limits</h3><p>Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.</p></div>
+      </article><article class="room-brief" data-room-brief="quality" hidden>
+        <p class="room-eyebrow">PROJECT 03 / Waveforms</p>
+        <h2 tabindex="-1">Power quality</h2>
+        <p class="room-brief-lede">Turn sampled waveforms into useful measurements.</p>
+        <div class="room-brief-actions">
+          <button type="button" data-lab-open="quality" hidden>Run the experiment</button><a href="pages/project-power-quality-lab.html">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="quality" hidden>Copy project link</button>
+        </div>
+        <section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/quality-traces.webp" data-room-evidence-open aria-label="Enlarge Nominal and sag waveforms">
+              <img src="assets/images/exhibits/quality-traces.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Nominal and sag waveforms">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Nominal and sag waveforms</strong><span>Two synthetic 60 Hz traces share the same time axis. The 96 V RMS sag trace has lower amplitude than the 120 V RMS nominal trace.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/quality-thresholds.webp" data-room-evidence-open aria-label="Enlarge How RMS becomes a diagnosis">
+              <img src="assets/images/exhibits/quality-thresholds.webp" width="1260" height="720" loading="lazy" decoding="async" alt="How RMS becomes a diagnosis">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>How RMS becomes a diagnosis</strong><span>The documented 120 V model classifies values below 108 V as sag and above 132 V as swell. Values on either boundary remain in the normal band.</span></figcaption>
+          </figure></div>
+        <div class="room-evidence-controls" data-room-evidence-controls hidden>
+          <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
+          <span data-room-evidence-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
+        </div>
+      </section>
+
+        <div class="room-brief-rule"><h3>The work</h3><p>A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.</p><h3>Evidence &amp; limits</h3><p>Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.</p></div>
+      </article><article class="room-brief" data-room-brief="can" hidden>
+        <p class="room-eyebrow">PROJECT 04 / Signals</p>
+        <h2 tabindex="-1">CAN network</h2>
+        <p class="room-brief-lede">Find unusual patterns in network traffic.</p>
+        <div class="room-brief-actions">
+          <button type="button" data-lab-open="can" hidden>Run the experiment</button><a href="pages/project-can-bus-anomaly-lab.html">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="can" hidden>Copy project link</button>
+        </div>
+        <section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/can-baseline.webp" data-room-evidence-open aria-label="Enlarge Benign replay">
+              <img src="assets/images/exhibits/can-baseline.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Benign replay">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Benign replay</strong><span>Four synthetic frames pass the configured identifier, timing, payload, and continuity checks in the short baseline.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/can-findings.webp" data-room-evidence-open aria-label="Enlarge Why the monitor flags a frame">
+              <img src="assets/images/exhibits/can-findings.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Why the monitor flags a frame">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Why the monitor flags a frame</strong><span>The local synthetic replay labels each triggered rule. The final two frames trigger identifier, timing, and payload checks, and the last frame also triggers the counter rule.</span></figcaption>
+          </figure></div>
+        <div class="room-evidence-controls" data-room-evidence-controls hidden>
+          <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
+          <span data-room-evidence-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
+        </div>
+      </section>
+
+        <div class="room-brief-rule"><h3>The work</h3><p>A defensive rule engine examines synthetic CAN identifiers, timing, payloads and counters.</p><h3>Evidence &amp; limits</h3><p>The public tests exercise explainable findings. The tests use synthetic frames and thresholds that need system-specific calibration for physical networks.</p></div>
+      </article><article class="room-brief" data-room-brief="aries" hidden>
+        <p class="room-eyebrow">PROJECT 05 / Robotics</p>
+        <h2 tabindex="-1">Aries</h2>
+        <p class="room-brief-lede">A compact robot built for a team challenge.</p>
+        <div class="room-brief-actions">
+          <a href="pages/project-spartan-apex-aries.html">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="aries" hidden>Copy project link</button>
+        </div>
+        <section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/aries/aries.jpg" data-room-evidence-open aria-label="Enlarge Competition build">
+              <img src="assets/images/aries/aries.jpg" width="474" height="577" loading="lazy" decoding="async" alt="Competition build">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Competition build</strong><span>The side of the assembled team robot shows the drive wheels and wiring through the aluminum panels.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/aries/chassis.jpg" data-room-evidence-open aria-label="Enlarge Waterjet-cut chassis">
+              <img src="assets/images/aries/chassis.jpg" width="548" height="731" loading="lazy" decoding="async" alt="Waterjet-cut chassis">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Waterjet-cut chassis</strong><span>The aluminum chassis plates before the wheels and bumpers were installed.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/aries/midtake.jpg" data-room-evidence-open aria-label="Enlarge Ball transfer">
+              <img src="assets/images/aries/midtake.jpg" width="381" height="270" loading="lazy" decoding="async" alt="Ball transfer">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Ball transfer</strong><span>Elastic bands stretched between printed rollers move game balls up the ramp.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/aries/aries-front.jpg" data-room-evidence-open aria-label="Enlarge Front intake">
+              <img src="assets/images/aries/aries-front.jpg" width="1200" height="1600" loading="lazy" decoding="async" alt="Front intake">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Front intake</strong><span>The competition photo shows rubber bands between the green intake rollers.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/aries/capacity.jpg" data-room-evidence-open aria-label="Enlarge Three-ball capacity in CAD">
+              <img src="assets/images/aries/capacity.jpg" width="305" height="292" loading="lazy" decoding="async" alt="Three-ball capacity in CAD">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Three-ball capacity in CAD</strong><span>A top view from the team CAD model shows how three game balls fit around the mechanisms.</span></figcaption>
+          </figure></div>
+        <div class="room-evidence-controls" data-room-evidence-controls hidden>
+          <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
+          <span data-room-evidence-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
+        </div>
+      </section>
+        <details class="room-model">
+        <summary>Inspect an illustrative 3D model</summary>
+        <p>The study model highlights the parts. See the project photos and case study for the documented build.</p>
+        <div data-room-model="aries"></div>
+      </details>
+        <div class="room-brief-rule"><h3>The work</h3><p>Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.</p><h3>Evidence &amp; limits</h3><p>The team case study documents how the chassis and intake evolved for the game.</p></div>
+      </article><article class="room-brief" data-room-brief="trailhead" hidden>
+        <p class="room-eyebrow">PROJECT 06 / Backend</p>
+        <h2 tabindex="-1">Trailhead API</h2>
+        <p class="room-brief-lede">Build boundaries into a support workflow.</p>
+        <div class="room-brief-actions">
+          <a href="pages/project-trailhead-support-api.html">Full case study</a>
+          <button type="button" class="js-only room-share" data-room-share="trailhead" hidden>Copy project link</button>
+        </div>
+        <section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/trailhead-policy.webp" data-room-evidence-open aria-label="Enlarge Policy answer with sources">
+              <img src="assets/images/exhibits/trailhead-policy.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Policy answer with sources">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Policy answer with sources</strong><span>The fictional support workflow retrieves policy and returns an answer with traceable citations.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/trailhead-escalation.webp" data-room-evidence-open aria-label="Enlarge Request that needs human review">
+              <img src="assets/images/exhibits/trailhead-escalation.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Request that needs human review">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Request that needs human review</strong><span>Requests outside the demo’s authority produce a structured escalation for human review. The demo is read-only.</span></figcaption>
+          </figure></div>
+        <div class="room-evidence-controls" data-room-evidence-controls hidden>
+          <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
+          <span data-room-evidence-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
+        </div>
+      </section>
+
+        <div class="room-brief-rule"><h3>The work</h3><p>A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.</p><h3>Evidence &amp; limits</h3><p>Automated tests mock model calls. The business and data are fictional. The demo is read-only.</p></div>
+      </article></aside>
         <aside class="room-index" data-room-index hidden aria-label="Project index"><div class="room-index-head"><div><p class="room-eyebrow">THE WORKBENCH / INDEX</p><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
+          <div class="room-map" role="group" aria-label="Workshop map"><a href="pages/project-pico-2w-ee-lab-tool.html" data-room-map-pin data-room-open="pico" aria-label="Open Pico 2 W on map" style="--room-anchor-x:21%;--room-anchor-y:55%"><span aria-hidden="true">01</span></a><a href="pages/project-microgrid-controller-sim.html" data-room-map-pin data-room-open="microgrid" aria-label="Open Microgrid on map" style="--room-anchor-x:39%;--room-anchor-y:36%"><span aria-hidden="true">02</span></a><a href="pages/project-power-quality-lab.html" data-room-map-pin data-room-open="quality" aria-label="Open Power quality on map" style="--room-anchor-x:58%;--room-anchor-y:43%"><span aria-hidden="true">03</span></a><a href="pages/project-can-bus-anomaly-lab.html" data-room-map-pin data-room-open="can" aria-label="Open CAN network on map" style="--room-anchor-x:76%;--room-anchor-y:44%"><span aria-hidden="true">04</span></a><a href="pages/project-spartan-apex-aries.html" data-room-map-pin data-room-open="aries" aria-label="Open Aries on map" style="--room-anchor-x:18%;--room-anchor-y:79%"><span aria-hidden="true">05</span></a><a href="pages/project-trailhead-support-api.html" data-room-map-pin data-room-open="trailhead" aria-label="Open Trailhead API on map" style="--room-anchor-x:89%;--room-anchor-y:60%"><span aria-hidden="true">06</span></a></div>
           <nav aria-label="Project index"><a data-room-open="pico" data-room-x="21" data-room-y="55" href="pages/project-pico-2w-ee-lab-tool.html"><span>01 / Instrument</span><strong>Pico 2 W</strong><span aria-hidden="true">↗</span></a><a data-room-open="microgrid" data-room-x="39" data-room-y="36" href="pages/project-microgrid-controller-sim.html"><span>02 / Dispatch</span><strong>Microgrid</strong><span aria-hidden="true">↗</span></a><a data-room-open="quality" data-room-x="58" data-room-y="43" href="pages/project-power-quality-lab.html"><span>03 / Waveforms</span><strong>Power quality</strong><span aria-hidden="true">↗</span></a><a data-room-open="can" data-room-x="76" data-room-y="44" href="pages/project-can-bus-anomaly-lab.html"><span>04 / Signals</span><strong>CAN network</strong><span aria-hidden="true">↗</span></a><a data-room-open="aries" data-room-x="18" data-room-y="79" href="pages/project-spartan-apex-aries.html"><span>05 / Robotics</span><strong>Aries</strong><span aria-hidden="true">↗</span></a><a data-room-open="trailhead" data-room-x="89" data-room-y="60" href="pages/project-trailhead-support-api.html"><span>06 / Backend</span><strong>Trailhead API</strong><span aria-hidden="true">↗</span></a></nav>
           <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
           <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
@@ -49,6 +271,22 @@
       </div>
       <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
     </section>
+    <dialog class="room-evidence-dialog" data-room-evidence-dialog aria-labelledby="room-evidence-dialog-title">
+      <div class="room-evidence-dialog-inner">
+        <header><h2 id="room-evidence-dialog-title" data-room-evidence-title></h2><button type="button" data-room-evidence-close aria-label="Close evidence viewer">×</button></header>
+        <div class="room-evidence-frame" data-room-evidence-frame role="region" aria-label="Evidence image">
+          <img data-room-evidence-image alt="">
+        </div>
+        <p data-room-evidence-caption></p>
+        <div class="room-evidence-dialog-controls">
+          <button type="button" data-room-evidence-modal-prev aria-label="Previous evidence image">←</button>
+          <span data-room-evidence-modal-counter aria-live="polite"></span>
+          <button type="button" data-room-evidence-modal-next aria-label="Next evidence image">→</button>
+          <button type="button" data-room-evidence-zoom>Zoom in</button>
+          <a data-room-evidence-original>Open source image</a>
+        </div>
+      </div>
+    </dialog>
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid"><article class="card project-card lead-project" id="project-pico-2w-ee-lab-tool" data-project-type="engineering-build" data-featured="true" data-status="Ongoing"><figure class="project-photo"><a href="assets/images/pico-2w-physical-annotated.webp" aria-label="View full annotated Pico 2 W prototype photograph"><img src="assets/images/pico-2w-physical-annotated.webp" width="2048" height="1152" alt="Original Pico 2 W prototype photograph annotated with leader lines for the Pico controller, INA219 sensor, OLED, 1000 microfarad capacitor, and manual switch, with original close-ups of the capacitor and 10 ohm load resistor." loading="lazy"></a><figcaption>From circuit theory to the workbench · <a href="assets/images/pico-2w-physical-annotated.webp">View the annotated prototype</a></figcaption></figure><div class="project-content">
     <div class="card-topline"><span class="status-badge" data-status="Ongoing">Hardware prototype</span></div>

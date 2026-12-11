@@ -9,7 +9,7 @@ Signal & Self is Mina Soliman’s employer portfolio. Explore six projects throu
 
 ## Explore the portfolio
 
-- **Workshop:** Pan around the illustrated room and select an object to move into one of six project exhibits. Open Projects for the same exhibits in a list. Each exhibit supports a direct link, back-and-next navigation, and access to the full evidence. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
+- **Workshop:** Pan around the illustrated room and select an object to move into one of six project exhibits. Open Projects for a map and list of the same exhibits. Each exhibit supports a direct link, back-and-next navigation, and an evidence gallery with zoom. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.
 - **Archive:** The 15 initiatives include the historical projects. The fieldbook’s 20 field notes and 22 journey records retain their original URLs. The [Digital Citizen Reflection presentation site](https://mini34.github.io/digital-citizen-reflection/) has its own deployment and keeps the existing presentation links usable.
@@ -59,6 +59,8 @@ To regenerate the two illustration meshes, run Blender against the project scrip
 ```powershell
 blender --background --factory-startup --python tools/build_workshop_models.py
 ```
+
+`python tools/build_workshop_evidence.py` regenerates the exhibit charts and diagrams with Matplotlib and Node.js. Standard site builds use the checked-in images and need neither tool.
 
 ## Analytics, data, and privacy
 
