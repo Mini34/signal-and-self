@@ -1,0 +1,197 @@
+.room-walkthrough {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #10201b;
+}
+.workshop:not([data-room-walk="true"]) .room-walkthrough {
+  visibility: hidden;
+}
+.room-walkthrough[hidden],
+.room-walk-pin[hidden],
+.room-identity .room-walk-button[hidden] {
+  display: none;
+}
+.room-walkthrough canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.room-walkthrough canvas:active {
+  cursor: grabbing;
+}
+.room-walkthrough canvas:focus-visible {
+  outline: 2px solid #eed18b;
+  outline-offset: -3px;
+}
+.room-identity .room-walk-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  margin-top: .75rem;
+  padding: .3rem .8rem;
+  border: 1px solid #d0e5ad;
+  border-radius: 3px;
+  background: #d9ebac;
+  color: #192b21;
+  font: 800 .78rem system-ui, sans-serif;
+  cursor: pointer;
+}
+.room-identity .room-walk-button:hover {
+  background: #f1f7d8;
+}
+.room-identity .room-walk-button:disabled {
+  background: #b7c498;
+  cursor: wait;
+}
+.room-identity .room-walk-status {
+  margin: 0;
+}
+.room-identity .room-walk-status:not(:empty) {
+  margin-top: .6rem;
+  color: #f6eba7;
+  font-size: .75rem;
+}
+.room-walk-anchors {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.room-walk-pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: min(180px, calc(100% - 1rem));
+  gap: .45rem;
+  padding: .35rem .6rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid #e5d5a0;
+  border-radius: 4px;
+  background: #142b22f0;
+  color: #f7f6e9;
+  box-shadow: 0 4px 14px #090e0ace;
+  font: 750 .75rem system-ui, sans-serif;
+  line-height: 1.12;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.room-walk-pin span {
+  color: #fbe1a9;
+  font-size: .66rem;
+}
+.room-walk-pin:hover {
+  background: #2d4938;
+}
+.room-walk-pin:focus-visible,
+.room-walk-controls button:focus-visible {
+  z-index: 2;
+  outline: 3px solid #f7d98b;
+}
+.room-walk-controls {
+  position: absolute;
+  right: 3%;
+  bottom: 18px;
+  display: grid;
+  gap: .5rem;
+  justify-items: end;
+  pointer-events: none;
+}
+.room-walk-controls p {
+  margin: 0;
+  padding: .45rem .55rem;
+  background: #152820f5;
+  color: #f7f6e9;
+  font: 650 .7rem/1.3 system-ui, sans-serif;
+}
+.room-walk-direction {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 4px;
+}
+.room-walk-direction button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #a2baa3;
+  border-radius: 4px;
+  background: #142a20ef;
+  color: #f3f6e5;
+  font: 700 1.12rem system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.room-walk-direction button:first-child {
+  grid-column: 2;
+}
+.room-walk-direction button:nth-child(2) {
+  grid-column: 1;
+}
+.room-walk-direction button:is(:hover, :active) {
+  background: #36533d;
+}
+.workshop[data-room-walk="true"] .room-world {
+  visibility: hidden;
+  pointer-events: none;
+}
+.workshop[data-room-walk="true"] .room-identity {
+  top: 18px;
+  left: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.workshop[data-room-walk="true"] .room-identity > :not(.room-walk-button) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.workshop[data-room-walk="true"] .room-identity > div {
+  visibility: hidden;
+}
+.workshop[data-room-walk="true"] .room-walk-button {
+  margin: 0;
+}
+.workshop[data-room-walk="true"]:not([data-room-motion-off="true"]) .room-walkthrough {
+  animation: room-walk-enter 240ms ease-out;
+}
+@keyframes room-walk-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workshop[data-room-walk="true"] .room-walkthrough {
+    animation: none;
+  }
+}
+.workshop[data-room-walk="true"] .room-hint,
+.workshop[data-room-active] .room-walk-controls,
+.workshop[data-room-labels-off="true"] .room-walk-pin {
+  display: none;
+}
+@media (max-width: 760px) {
+  .room-walk-controls {
+    right: 11px;
+    bottom: 63px;
+  }
+}
+@media (max-width: 430px) {
+  .room-walk-controls {
+    bottom: 108px;
+  }
+  .room-walk-pin {
+    padding-inline: .42rem;
+    font-size: .71rem;
+  }
+}

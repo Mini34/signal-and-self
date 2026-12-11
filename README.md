@@ -9,7 +9,7 @@ Signal & Self is Mina Soliman’s employer portfolio. Explore six projects throu
 
 ## Explore the portfolio
 
-- **Workshop:** Pan around the illustrated room and select an object to move into one of six project exhibits. Open Projects for a map and list of the same exhibits. Each exhibit supports a direct link, back-and-next navigation, and an evidence gallery with zoom. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
+- **Workshop:** Pan around the illustration or choose **Walk in 3D** for first-person exploration. Drag to look and use the keyboard or on-screen arrows to walk. Open Projects for a map and list of all six exhibits. Each exhibit supports a direct link, back-and-next navigation, and an evidence gallery with zoom. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.
 - **Archive:** The 15 initiatives include the historical projects. The fieldbook’s 20 field notes and 22 journey records retain their original URLs. The [Digital Citizen Reflection presentation site](https://mini34.github.io/digital-citizen-reflection/) has its own deployment and keeps the existing presentation links usable.
@@ -48,19 +48,23 @@ Development-only browser QA uses pinned Playwright, axe, and Lighthouse dependen
 pnpm --dir tools/qa install --frozen-lockfile
 node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs tools/qa/workshop-explorer.test.mjs
 node tools/qa/interactions.mjs
+node tools/qa/workshop-walkthrough.mjs
 node tools/qa/reflection-transition.mjs
 node tools/qa/audit.mjs final
 ```
 
 Start the local server first. The audit scripts use installed Google Chrome by default; set `QA_BROWSER=chromium` after `pnpm --dir tools/qa exec playwright install chromium` for CI. Run performance audits separately from other browser tests to avoid CPU contention. Screenshots and measured results live in `docs/qa/`; methodology and limitations are in `docs/ux-audit-baseline.md` and `docs/ux-audit-results.md`.
 
-To regenerate the two illustration meshes, run Blender against the project script.
+To regenerate the two study models or the walkable room, run Blender against the corresponding project script.
 
 ```powershell
 blender --background --factory-startup --python tools/build_workshop_models.py
+blender --background --factory-startup --python tools/build_walkable_room.py
 ```
 
 `python tools/build_workshop_evidence.py` regenerates the exhibit charts and diagrams with Matplotlib and Node.js. Standard site builds use the checked-in images and need neither tool.
+
+The 3D workshop loads the checked-in Three.js bundle and GLB when opened. The bundle uses Three.js 0.180.0 and esbuild 0.25.11. Install those packages in a temporary directory, copy `tools/workshop_vendor_entry.mjs` beside its `node_modules`, and run `esbuild workshop_vendor_entry.mjs --bundle --format=esm --minify --legal-comments=eof` with `--outfile` pointing to `assets/vendor/workshop-three.mjs`. The Three.js MIT license is alongside the bundle.
 
 ## Analytics, data, and privacy
 

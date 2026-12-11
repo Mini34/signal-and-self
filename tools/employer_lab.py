@@ -21,6 +21,11 @@ def home_content(featured, project_card):
         f'style="--room-anchor-x:{x}%;--room-anchor-y:{y}%"><span aria-hidden="true">{number}</span></a>'
         for key, number, title, _, href, x, y, *_ in projects
     )
+    walk_pins = ''.join(
+        f'<a class="room-walk-pin" href="{href}" data-room-open="{key}" aria-label="{title}" hidden>'
+        f'<span aria-hidden="true">{number}</span>{title}</a>'
+        for key, number, title, _, href, *_ in projects
+    )
     index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     return f'''<section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
       <div class="workshop-stage" id="workbench">
@@ -33,8 +38,24 @@ def home_content(featured, project_card):
             </picture>
             <div class="room-hotspots" aria-label="Explore projects in the workbench">{hotspots}</div>
           </div>
+          <div class="room-walkthrough" data-walk-host hidden>
+            <canvas data-walk-canvas tabindex="0" aria-label="Walkable engineering workshop" aria-describedby="walk-help"></canvas>
+            <div class="room-walk-anchors" data-walk-anchors role="group" aria-label="Projects in view">{walk_pins}</div>
+            <div class="room-walk-controls" data-walk-controls role="group" aria-label="Walk controls">
+              <p id="walk-help">Drag to look around. Use the arrows to walk.</p>
+              <div class="room-walk-direction">
+                <button type="button" data-walk-move="forward" aria-label="Walk forward">↑</button>
+                <button type="button" data-walk-move="left" aria-label="Step left">←</button>
+                <button type="button" data-walk-move="back" aria-label="Walk backward">↓</button>
+                <button type="button" data-walk-move="right" aria-label="Step right">→</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div></div>
+        <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div>
+          <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
+          <p class="room-walk-status" data-walk-status role="status"></p>
+        </div>
         <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
         <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>

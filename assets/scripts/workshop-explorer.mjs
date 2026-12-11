@@ -122,6 +122,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   const reset = root.querySelector("[data-room-reset]");
   const labels = root.querySelector("[data-room-labels]");
   const motion = root.querySelector("[data-room-motion]");
+  const walkToggle = root.querySelector("[data-walk-toggle]");
+  const walkHost = viewportNode?.querySelector("[data-walk-host]");
+  const walkCanvas = walkHost?.querySelector("[data-walk-canvas]");
+  const walkStatus = root.querySelector("[data-walk-status]");
   if (!viewportNode || !worldNode || !panel || briefs.size === 0) return () => {};
 
   for (const id of PROJECTS) {
@@ -155,6 +159,49 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   let suppressClick = false;
   let resizeObserver = null;
   let resizeHandler = null;
+  let walkRuntime = null;
+
+  const canWalk = walkToggle && walkHost && walkCanvas && walkStatus;
+
+  function exitWalkthrough(message = "", restoreFocus = true) {
+    const runtime = walkRuntime;
+    walkRuntime = null;
+    delete root.dataset.roomWalk;
+    walkHost.hidden = true;
+    runtime?.dispose();
+    viewportNode.tabIndex = 0;
+    walkStatus.textContent = message;
+    walkToggle.textContent = "Walk in 3D ↗";
+    walkToggle.disabled = false;
+    if (restoreFocus && !activeId) focusWithoutScroll(walkToggle);
+  }
+
+  async function switchWalkthrough() {
+    if (walkRuntime) {
+      exitWalkthrough();
+      return;
+    }
+    walkToggle.disabled = true;
+    walkStatus.textContent = "Loading the 3D workshop…";
+    walkHost.hidden = false;
+    const fallback = "The 3D workshop couldn’t open. Choose a project in the illustrated room.";
+    try {
+      const { createWalkthrough } = await import("./workshop-walkthrough.mjs");
+      walkRuntime = await createWalkthrough(walkHost, {
+        onError: () => { if (walkRuntime) exitWalkthrough(fallback); },
+      });
+      root.dataset.roomWalk = "true";
+      viewportNode.tabIndex = -1;
+      walkRuntime.setMotionOff(root.dataset.roomMotionOff === "true");
+      walkRuntime.setStation(activeId, { animate: false });
+      walkStatus.textContent = "";
+      walkToggle.textContent = "Return to illustrated view";
+      walkToggle.disabled = false;
+      if (!activeId && root.dataset.roomIndexOpen !== "true") focusWithoutScroll(walkCanvas);
+    } catch {
+      exitWalkthrough(fallback);
+    }
+  }
 
   function readDimensions() {
     const rect = viewportNode.getBoundingClientRect();
@@ -211,6 +258,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function setPanel(id, focus = true) {
     activeId = id;
     root.dataset.roomActive = id;
+    walkRuntime?.setStation(id);
     for (const pin of mapPins) {
       if (eventId(pin) === id) pin.setAttribute("aria-current", "location");
       else pin.removeAttribute("aria-current");
@@ -237,11 +285,13 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (!fromHistory && (window.location.hash !== stationHash(id) || activeId !== id)) writeHash(id, push);
     setPanel(id, true);
     reframe(id);
+    if (walkRuntime) root.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   function finishDetail({ updateHistory = true, restoreFocus = true } = {}) {
     if (!activeId) return;
     activeId = null;
+    walkRuntime?.setStation(null);
     for (const pin of mapPins) pin.removeAttribute("aria-current");
     delete root.dataset.roomActive;
     panel.hidden = true;
@@ -250,7 +300,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (preDetailCamera) applyCamera(preDetailCamera);
     if (updateHistory && stationFromHash(window.location.hash)) writeHash(null, false);
     if (restoreFocus) {
-      const focusTarget = opener?.isConnected && !opener.closest("[hidden]") ? opener : viewportNode;
+      const focusTarget = walkRuntime ? walkCanvas
+        : opener?.isConnected && !opener.closest("[hidden]") ? opener : viewportNode;
       focusWithoutScroll(focusTarget);
     }
     preDetailCamera = null;
@@ -284,6 +335,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
 
   function onPointerDown(event) {
+    if (walkRuntime) return;
     if (event.button !== undefined && event.button !== 0) return;
     if (isInteractiveTarget(event.target)) return;
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: camera.x, startY: camera.y, moved: false, pointerType: event.pointerType, captureTarget: null };
@@ -320,6 +372,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
 
   function onKeyDown(event) {
+    if (walkRuntime) return;
     if (event.target !== viewportNode) return;
     let dx = 0, dy = 0, scale = camera.scale;
     const step = event.shiftKey ? 96 : 48;
@@ -406,7 +459,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (activeId) finishDetail({ updateHistory: true, restoreFocus: false });
     if (root.dataset.roomIndexOpen === "true") toggleIndex(false, false);
     applyCamera(centerRoomCamera(viewport, world, 1.1));
-    focusWithoutScroll(viewportNode);
+    walkRuntime?.reset();
+    focusWithoutScroll(walkRuntime ? walkCanvas : viewportNode);
   });
   if (indexClose) indexClose.addEventListener("click", () => toggleIndex(false));
   if (labels) {
@@ -429,7 +483,12 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       if (off) root.dataset.roomMotionOff = "true"; else delete root.dataset.roomMotionOff;
       motion.setAttribute("aria-pressed", off ? "true" : "false");
       motion.textContent = off ? "Resume motion" : "Pause motion";
+      walkRuntime?.setMotionOff(off);
     });
+  }
+  if (canWalk) {
+    walkToggle.hidden = false;
+    walkToggle.addEventListener("click", switchWalkthrough);
   }
   viewportNode.addEventListener("pointerdown", onPointerDown);
   viewportNode.addEventListener("pointermove", onPointerMove);
@@ -456,7 +515,9 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
 
   root.dataset.roomReady = "true";
   for (const id of PROJECTS) {
-    for (const node of root.querySelectorAll(`[data-room-open="${id}"]`)) if (node.hidden) node.hidden = false;
+    for (const node of root.querySelectorAll(`[data-room-open="${id}"]`)) {
+      if (node.hidden && !walkHost?.contains(node)) node.hidden = false;
+    }
   }
   for (const toggle of indexToggles) { toggle.hidden = false; toggle.setAttribute("aria-expanded", "false"); }
   for (const node of [reset, labels, motion]) if (node) node.hidden = false;
@@ -468,6 +529,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
 
   return () => {
+    if (walkRuntime) exitWalkthrough("", false);
+    walkToggle?.removeEventListener("click", switchWalkthrough);
     resizeObserver?.disconnect();
     if (resizeHandler) window.removeEventListener("resize", resizeHandler);
     document.removeEventListener("click", onClick);

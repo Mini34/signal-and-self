@@ -28,7 +28,7 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workshop-20261210c'
+CAREER_CSS_VERSION = 'workshop-20261210d'
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -148,7 +148,7 @@ def page(path, key, title, description, content, module=None, schema=None):
     if key == 'home':
         career_styles += ''.join(
             f'<link rel="stylesheet" href="{root}assets/styles/{name}.css?v={CAREER_CSS_VERSION}">'
-            for name in ('workshop-explorer', 'workshop-model', 'workshop-evidence')
+            for name in ('workshop-explorer', 'workshop-model', 'workshop-evidence', 'workshop-walkthrough')
         )
         career_script = ''.join(
             f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
