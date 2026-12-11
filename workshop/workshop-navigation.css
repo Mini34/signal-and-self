@@ -402,6 +402,45 @@
   }
 }
 
+.workshop-label-short {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .workshop-label-full {
+    display: none;
+  }
+
+  .workshop-label-short {
+    display: inline;
+  }
+
+  .workshop-opening .bench-actions button {
+    isolation: isolate;
+    min-height: 44px;
+    padding-inline: .47rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .workshop-opening .bench-actions button::after {
+    position: absolute;
+    z-index: -1;
+    inset: 7px 0;
+    border: 1px solid #6e9ca6;
+    border-radius: .38rem;
+    background: #172e3cf5;
+    box-shadow: 0 3px 8px #10242b44;
+    content: '';
+  }
+
+  .workshop-opening .bench-actions button:is(:hover, [aria-pressed="true"])::after {
+    border-color: #b0dce2;
+    background: #e9f7f8;
+  }
+}
+
 @media (max-width: 366px) {
   .masthead .brand strong {
     display: none;
