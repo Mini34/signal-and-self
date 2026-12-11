@@ -1,0 +1,98 @@
+.workshop-model {
+  margin: 1.25rem 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #43576b;
+  border-radius: 1rem;
+  background: #101b2b;
+  color: #f1f6f8;
+  box-shadow: 0 16px 40px #07111c26;
+}
+.workshop-model__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c5d8de;
+}
+.workshop-model__top strong {
+  color: #a9e4db;
+  font-weight: 700;
+}
+.workshop-model__stage {
+  position: relative;
+  margin-top: 1rem;
+  overflow: hidden;
+  border: 1px solid #3a5164;
+  border-radius: 0.7rem;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #314d60 0%,
+    #182b3d 43%,
+    #0c1725 100%
+  );
+}
+.workshop-model__stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(185px, 30svh, 275px);
+  touch-action: none;
+  cursor: grab;
+}
+.workshop-model__stage canvas:active {
+  cursor: grabbing;
+}
+.workshop-model__axis {
+  position: absolute;
+  bottom: 0.8rem;
+  right: 1rem;
+  color: #b3cbd2;
+  font: 600 0.65rem monospace;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+}
+.workshop-model__description,
+.workshop-model__hint {
+  color: #e0e9eb;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.workshop-model__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.workshop-model__controls button {
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #829aa7;
+  border-radius: 0.45rem;
+  background: #20354a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.workshop-model__controls button:hover {
+  background: #31526a;
+}
+.workshop-model__controls button:focus-visible {
+  outline: 3px solid #a9e4db;
+  outline-offset: 3px;
+}
+.workshop-model__hint {
+  margin-bottom: 0;
+  color: #c8d6dd;
+}
+@media (forced-colors: active) {
+  .workshop-model,
+  .workshop-model__stage,
+  .workshop-model__controls button {
+    border: 1px solid CanvasText;
+  }
+  .workshop-model__controls button:focus-visible {
+    outline: 3px solid Highlight;
+  }
+}

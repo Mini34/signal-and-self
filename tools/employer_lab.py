@@ -3,50 +3,40 @@
 
 def home_content(featured, project_card):
     cards = ''.join(project_card(p, compact=True) for p in featured)
-    stations = [
-        ('pico', '01', 'Measure', 'Pico 2 W', 'Work with a measurement from a real bench prototype.', 'pages/project-pico-2w-ee-lab-tool.html'),
-        ('microgrid', '02', 'Dispatch', 'Microgrid', 'Balance limited sources against demand.', 'pages/project-microgrid-controller-sim.html'),
-        ('quality', '03', 'Diagnose', 'Power quality', 'Read a waveform and identify a condition.', 'pages/project-power-quality-lab.html'),
-        ('can', '04', 'Inspect', 'CAN network', 'Spot a suspicious pattern in synthetic traffic.', 'pages/project-can-bus-anomaly-lab.html'),
+    projects = [
+        ('pico', '01', 'Pico 2 W', 'Instrument', 'pages/project-pico-2w-ee-lab-tool.html', 21, 55, 'A Pico 2 W bench instrument for five kinds of measurements.', 'A Pico 2 W coordinates an INA219, ADC, display and Wi-Fi dashboard across five measurement modes.', 'Hardware prototype: calibrated voltage and independently checked shunt current; RC fits of 1.076–1.079 s. The latest source guard and replacement display driver still need hardware rechecks.', 'assets/images/pico-2w-physical-annotated.webp'),
+        ('microgrid', '02', 'Microgrid', 'Dispatch', 'pages/project-microgrid-controller-sim.html', 39, 36, 'What happens when demand meets limited supply?', 'A Python controller dispatches solar, battery and grid power within explicit constraints.', 'Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.', ''),
+        ('quality', '03', 'Power quality', 'Waveforms', 'pages/project-power-quality-lab.html', 58, 43, 'Turn sampled waveforms into useful measurements.', 'A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.', 'Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.', ''),
+        ('can', '04', 'CAN network', 'Signals', 'pages/project-can-bus-anomaly-lab.html', 76, 44, 'Find unusual patterns in network traffic.', 'A defensive rule engine examines synthetic CAN identifiers, timing, payloads and counters.', 'The public tests exercise explainable findings. The tests use synthetic frames and thresholds that need system-specific calibration for physical networks.', ''),
+        ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A compact robot built for a team challenge.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.', 'assets/images/aries/aries.jpg'),
+        ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.', ''),
     ]
-    panels = ''.join(f'''<article class="station-card station-{key}"><div class="station-top"><span>STATION / {number}</span><span aria-hidden="true">↗</span></div><p class="station-verb">{verb}</p><h3>{title}</h3><p>{desc}</p><div class="station-actions"><button type="button" data-lab-open="{key}" hidden>Open station <span aria-hidden="true">↗</span></button><a href="{href}">Case study <span aria-hidden="true">↗</span></a></div></article>''' for key, number, verb, title, desc, href in stations)
-    hotspots = ''.join(
-        f'<button type="button" class="lab-hotspot hotspot-{key}" data-lab-open="{key}" hidden>'
-        f'<span class="lab-hotspot-number" aria-hidden="true">{number}</span><span>{title}</span></button>'
-        for key, number, _verb, title, _description, _href in stations
-    )
-    return f'''<section class="employer-lab" id="lab" data-lab aria-labelledby="lab-heading">
-      <div class="lab-hero site-shell">
-        <div>
-          <p class="lab-kicker">Mina Soliman · University of Toronto</p>
-          <h1 id="lab-heading">Engineering,<br><em>tested.</em></h1>
-        </div>
-        <div class="lab-hero-info">
-          <p>Electrical Engineering BASc + PEY Co-op. I build measurement tools and simulations that make electrical systems easier to understand.</p>
-          <span class="lab-availability"><i aria-hidden="true"></i> Seeking Summer 2027 internships</span>
-          <div class="lab-hero-actions"><a href="#fieldbook">60-second overview <span aria-hidden="true">↓</span></a><a href="pages/resume.html">View résumé <span aria-hidden="true">↗</span></a></div>
-        </div>
-      </div>
-      <div class="lab-frame site-shell" id="workbench">
-        <div class="lab-toolbar">
-          <div><strong>The workbench</strong><span>Choose an instrument or run all four stations.</span></div>
-          <div class="lab-toolbar-actions">
-            <button class="lab-switch" type="button" data-lab-sound aria-pressed="false" hidden>Sound</button>
-            <button class="lab-switch" type="button" data-lab-motion aria-pressed="false" hidden>Pause motion</button>
-            <button class="lab-primary" type="button" data-lab-start hidden>Run a systems check <span aria-hidden="true">→</span></button>
-            <noscript><a class="lab-secondary" href="#station-index">Browse the stations ↓</a></noscript>
+    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence, image in projects)
+    briefs = ''.join(f'''<article class="room-brief" data-room-brief="{key}" hidden><p class="room-eyebrow">PROJECT {number} / {kind}</p><h2 tabindex="-1">{title}</h2><p class="room-brief-lede">{summary}</p><div class="room-brief-actions">{f'<button type="button" data-lab-open="{key}" hidden>Run the experiment</button>' if key in ('pico', 'microgrid', 'quality', 'can') else ''}<a href="{href}">Full case study</a><button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button></div>{f'<a href="{image}" class="room-evidence-photo"><img src="{image}" loading="lazy" alt="{title} project photograph"></a>' if image else ''}{f'<details class="room-model"><summary>Inspect an illustrative 3D model</summary><p>Illustrative model; see the project photograph and case study for the documented build.</p><div data-room-model="{key}"></div></details>' if key in ('pico', 'aries') else ''}<div class="room-brief-rule"><h3>The work</h3><p>{body}</p><h3>Evidence &amp; limits</h3><p>{evidence}</p></div></article>''' for key, number, title, kind, href, x, y, summary, body, evidence, image in projects)
+    index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence, image in projects)
+    return f'''<section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
+      <div class="workshop-stage" id="workbench">
+        <div class="room-window" data-room-window aria-label="Engineering workshop. Use the arrow keys to look around.">
+          <div class="room-world" data-room-world>
+            <picture>
+              <source media="(max-width: 760px)" type="image/avif" srcset="assets/images/workshop-room-small.avif">
+              <source media="(max-width: 760px)" type="image/webp" srcset="assets/images/workshop-room-small.webp">
+              <img src="assets/images/workshop-room.webp" width="1536" height="864" fetchpriority="high" alt="">
+            </picture>
+            <div class="room-hotspots" aria-label="Explore projects in the workbench">{hotspots}</div>
           </div>
         </div>
-        <div class="lab-scene">
-          <picture>
-            <source media="(max-width: 760px)" srcset="assets/images/employer-lab-small.webp">
-            <img src="assets/images/employer-lab.webp" width="1520" height="856" fetchpriority="high" alt="">
-          </picture>
-          <div class="lab-hotspots" aria-label="Workbench instruments">{hotspots}</div>
-        </div>
-        <div class="lab-progress-strip"><p data-lab-progress aria-live="polite"></p><a href="#station-index">Station index <span aria-hidden="true">↓</span></a></div>
+        <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div></div>
+        <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
+        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
+        <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>
+        <aside class="room-index" data-room-index hidden aria-label="Project index"><div class="room-index-head"><div><p class="room-eyebrow">THE WORKBENCH / INDEX</p><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
+          <nav aria-label="Project index">{index}</nav>
+          <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
+          <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
+          <p data-lab-progress class="room-progress" aria-live="polite"></p>
+        </aside>
       </div>
-      <div class="lab-stations site-shell" id="station-index"><div class="lab-section-heading"><div><h2>Explore the stations</h2></div><p>Try a small interactive challenge, or go straight to the case study. Each station is based on a documented project.</p></div><div class="station-grid">{panels}</div></div>
       <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
     </section>
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>

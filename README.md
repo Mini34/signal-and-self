@@ -3,13 +3,13 @@
 [![Live site](https://img.shields.io/badge/Live_site-Visit-3155e8)](https://mini34.github.io/signal-and-self/)
 [![Pages deployment](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml)
 
-Signal & Self is Mina Soliman’s employer portfolio. Its interactive workbench turns four electrical engineering projects into experiments. The project library and web résumé give visitors a direct route to the evidence.
+Signal & Self is Mina Soliman’s employer portfolio. Explore six projects through an illustrated engineering workshop, run four experiments, or go directly to the project library and web résumé.
 
 **Live site:** [mini34.github.io/signal-and-self](https://mini34.github.io/signal-and-self/)
 
 ## Explore the portfolio
 
-- **Workbench:** Try the Pico 2 W bench measurements, microgrid dispatch, power-quality diagnosis, and defensive CAN analysis. Each station links to its project evidence, accepts keyboard and touch input, and supports a guided tour. Progress stays in the open tab.
+- **Workshop:** Pan around the illustrated room and select an object to move into one of six project exhibits. Open Projects for the same exhibits in a list. Each exhibit supports a direct link, back-and-next navigation, and access to the full evidence. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.
 - **Archive:** The 15 initiatives include the historical projects. The fieldbook’s 20 field notes and 22 journey records retain their original URLs. The [Digital Citizen Reflection presentation site](https://mini34.github.io/digital-citizen-reflection/) has its own deployment and keeps the existing presentation links usable.
@@ -19,7 +19,7 @@ Signal & Self is Mina Soliman’s employer portfolio. Its interactive workbench 
 - `tools/build_site.py` generates the HTML, metadata, sitemap, and small optional data payloads.
 - `tools/employer_lab.py` supplies the workbench and résumé templates.
 - `assets/data/citizenship-records.json` holds project evidence and archive records.
-- `assets/scripts/employer-lab.mjs` supplies the station interactions. The original engineering demo URL remains available.
+- `assets/scripts/workshop-explorer.mjs` controls the camera and project navigation. `assets/scripts/employer-lab.mjs` runs experiments. The original engineering demo URL remains available.
 
 ## Preview locally
 
@@ -46,13 +46,19 @@ Development-only browser QA uses pinned Playwright, axe, and Lighthouse dependen
 
 ```powershell
 pnpm --dir tools/qa install --frozen-lockfile
-node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs
+node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs tools/qa/workshop-explorer.test.mjs
 node tools/qa/interactions.mjs
 node tools/qa/reflection-transition.mjs
 node tools/qa/audit.mjs final
 ```
 
 Start the local server first. The audit scripts use installed Google Chrome by default; set `QA_BROWSER=chromium` after `pnpm --dir tools/qa exec playwright install chromium` for CI. Run performance audits separately from other browser tests to avoid CPU contention. Screenshots and measured results live in `docs/qa/`; methodology and limitations are in `docs/ux-audit-baseline.md` and `docs/ux-audit-results.md`.
+
+To regenerate the two illustration meshes, run Blender against the project script.
+
+```powershell
+blender --background --factory-startup --python tools/build_workshop_models.py
+```
 
 ## Analytics, data, and privacy
 

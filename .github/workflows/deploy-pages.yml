@@ -30,7 +30,7 @@ jobs:
       - name: Check JavaScript syntax and privacy boundaries
         run: |
           for file in assets/scripts/*.js assets/scripts/*.mjs; do node --check "$file"; done
-          node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs
+          node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs tools/qa/workshop-explorer.test.mjs
 
   browser-checks:
     runs-on: ubuntu-latest

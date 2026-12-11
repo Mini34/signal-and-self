@@ -15,14 +15,14 @@ const check=(name,passed)=>{results.checks.push({name,passed});assert.ok(passed,
 page.on('pageerror',e=>results.errors.push(e.message));
 try {
  await page.goto(base,{waitUntil:'networkidle'});
- const hotspot = page.locator('.lab-hotspot').first();
- check('Four controls overlay the workbench',await page.locator('.lab-hotspot:visible').count()===4);
- check('Hotspots animate at the default motion setting',await hotspot.evaluate(n=>getComputedStyle(n).animationName!=='none'));
+ const roomWorld = page.locator('[data-room-world]');
+ check('Six controls overlay the workbench',await page.locator('.room-hotspot:visible').count()===6);
+ check('Camera transitions animate at the default motion setting',await roomWorld.evaluate(n=>getComputedStyle(n).transitionDuration!=='0s'));
  await page.getByRole('button',{name:'Pause motion',exact:true}).focus();
  await page.keyboard.press('Enter');
- check('Pause removes hotspot animation',await hotspot.evaluate(n=>getComputedStyle(n).animationName==='none'));
+ check('Pause removes camera transitions',await roomWorld.evaluate(n=>getComputedStyle(n).transitionDuration==='0s'));
  await page.keyboard.press('Enter');
- check('Keyboard restores hotspot animation',await hotspot.evaluate(n=>getComputedStyle(n).animationName!=='none'));
+ check('Keyboard restores camera transitions',await roomWorld.evaluate(n=>getComputedStyle(n).transitionDuration!=='0s'));
  for(const [width,height] of [[1440,1000],[1024,768],[768,1024],[390,844],[320,568]]) {
   await page.setViewportSize({width,height});await page.evaluate(()=>scrollTo(0,0));
   check(`No overflow at ${width}`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -41,8 +41,8 @@ try {
   check(`No axe violations in ${theme}`,scan.violations.length===0);
  }
  await page.emulateMedia({reducedMotion:'reduce'});
- check('Reduced motion removes hotspot animation',await hotspot.evaluate(n=>getComputedStyle(n).animationName==='none'));
- check('Reduced motion retains all four workbench controls',await page.locator('.lab-hotspot:visible').count()===4);
+ check('Reduced motion removes camera transitions',await roomWorld.evaluate(n=>getComputedStyle(n).transitionDuration==='0s'));
+ check('Reduced motion retains all six workbench controls',await page.locator('.room-hotspot:visible').count()===6);
  check('No console errors',results.errors.length===0);
  await page.close();
  for(const mode of ['mobile','desktop']) {

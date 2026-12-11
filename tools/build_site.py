@@ -28,7 +28,7 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'employer-lab-20261210'
+CAREER_CSS_VERSION = 'workshop-20261210b'
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -64,16 +64,24 @@ def hero(kicker, title, description, extra=''):
 
 def header(page, root):
     routes = [
-        ('home', 'Lab', 'index.html'),
+        ('home', 'Workshop', 'index.html'),
         ('initiatives', 'Projects', 'pages/initiatives.html'),
         ('resume', 'Résumé', 'pages/resume.html'),
         ('contact', 'Contact', 'index.html#contact'),
     ]
-    nav = ''.join(f'<a href="{url(path,root)}"'+(' aria-current="page"' if key==page else '')+f'>{label}</a>' for key,label,path in routes)
+    nav_items = []
+    for key, label, path in routes:
+        current = ' aria-current="page"' if key == page else ''
+        index_toggle = ' data-room-index-toggle' if page == 'home' and key == 'initiatives' else ''
+        nav_items.append(f'<a href="{url(path, root)}"{current}{index_toggle}>{label}</a>')
+    nav = ''.join(nav_items)
+    brand_title = 'Signal &amp; Self' if page == 'home' else 'Mina Soliman'
+    mobile_projects = '<a class="room-mobile-index" href="pages/initiatives.html" data-room-index-toggle>Projects</a>' if page == 'home' else ''
     return f'''<div class="site-header-wrap site-shell" id="site-header"><header class="site-header">
-      <a class="brand" href="{root}index.html" aria-label="S/S · Mina Soliman · Signal &amp; Self · Engineering portfolio home"><span class="brand-mark" aria-hidden="true">S/S</span><span class="brand-copy"><strong>Mina Soliman</strong><small>Signal &amp; Self · Engineering portfolio</small></span></a>
+      <a class="brand" href="{root}index.html" aria-label="S/S · Mina Soliman · Signal &amp; Self · Engineering portfolio home"><span class="brand-mark" aria-hidden="true">S/S</span><span class="brand-copy"><strong>{brand_title}</strong><small>Signal &amp; Self · Engineering portfolio</small></span></a>
       <nav class="site-nav" id="site-nav" aria-label="Primary navigation">{nav}</nav>
       <div class="header-actions">
+        {mobile_projects}
         <button class="icon-button search-control js-only" data-open-search type="button" aria-label="Search the portfolio" hidden><span aria-hidden="true">⌕</span><span class="header-label">Search</span></button>
         <button class="icon-button settings-control js-only" data-open-personalize type="button" hidden><span class="desktop-label">Settings</span><span class="mobile-label">Account / Settings</span></button>
         <button class="icon-button account-button js-only" data-open-account data-account-control type="button" hidden><span data-account-label>Sign in</span></button>
@@ -136,11 +144,26 @@ def page(path, key, title, description, content, module=None, schema=None):
         career_styles = f'<link rel="stylesheet" href="{root}assets/styles/employer-lab.css?v={CAREER_CSS_VERSION}">'
     else:
         career_styles = ''
-    career_script = f'<script type="module" src="{root}assets/scripts/employer-lab.mjs?v={CAREER_CSS_VERSION}"></script>' if key == 'home' else ''
+    career_script = ''
+    if key == 'home':
+        career_styles += ''.join(
+            f'<link rel="stylesheet" href="{root}assets/styles/{name}.css?v={CAREER_CSS_VERSION}">'
+            for name in ('workshop-explorer', 'workshop-model')
+        )
+        career_script = ''.join(
+            f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
+            for name in ('workshop-explorer', 'employer-lab')
+        )
     noindex = '<meta name="robots" content="noindex,follow">' if key in ARCHIVE_KEYS or key == 'not-found' else ''
     canonical = BASE + (path if path != 'index.html' else '')
-    social_art = 'employer-lab-social.webp' if (ROOT / 'assets/images/employer-lab-social.webp').is_file() else 'signal-and-self-og.png'
-    body_font = "" if key == "home" else f'<link rel="preload" href="{root}assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>'
+    social_art = 'workshop-room-social.webp' if (ROOT / 'assets/images/workshop-room-social.webp').is_file() else 'signal-and-self-og.png'
+    if key == 'home':
+        page_preloads = f'<link rel="preload" href="{root}assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">'
+    else:
+        page_preloads = ''.join(
+            f'<link rel="preload" href="{root}assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>'
+            for font in ('newsreader-600', 'manrope-400')
+        )
     theme_color = '#0b1417' if key == 'home' else '#f4f0e8'
     analytics = '' if key == 'reflection' else f'<script src="{root}assets/scripts/analytics.js?v=reflection-20261004" defer></script>'
     person={'@type':'Person','@id':BASE+'#mina','name':'Mina Soliman','url':BASE,'sameAs':[D['profile']['github'],D['profile']['linkedin']],'description':D['profile']['tagline']}
@@ -154,8 +177,7 @@ def page(path, key, title, description, content, module=None, schema=None):
 <link rel="canonical" href="{canonical}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}"><meta property="og:type" content="website"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{BASE}assets/images/{social_art}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(description)}">
 <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="{root}assets/fonts/newsreader-600.woff2" as="font" type="font/woff2" crossorigin>
-{body_font}
+{page_preloads}
 <link rel="stylesheet" href="{root}assets/styles/fonts.css">
 <link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">
 {career_styles}
@@ -210,7 +232,7 @@ def curated(root, count=3):
 def home():
     page(
         'index.html', 'home', 'Mina Soliman — Electrical Engineering Portfolio',
-        'University of Toronto Electrical Engineering student seeking Summer 2027 internships. Explore four playable labs, project evidence, and my résumé.',
+        'University of Toronto Electrical Engineering student seeking Summer 2027 internships. Explore my engineering workshop, project evidence, simulations, and résumé.',
         home_content(FEATURED, project_card),
     )
 
@@ -349,7 +371,7 @@ def generate():
     OUTPUT['404.html']=OUTPUT['404.html'].replace('data-root="."',f'data-root="{BASE_PATH}"')
     search = [
         {'title':'Aries · Spartan Apex Robotics', 'type':'Team project', 'terms':'FIRST Tech Challenge FTC 18444 robot intake chassis', 'href':'pages/project-spartan-apex-aries.html'},
-        {'title':'Engineering Lab', 'type':'Interactive portfolio', 'terms':'pico microgrid outage battery dispatch power waveform instrumentation testing CAN', 'href':'index.html#lab'},
+        {'title':'Engineering Workshop', 'type':'Interactive portfolio', 'terms':'pico microgrid outage battery dispatch power waveform instrumentation testing CAN Aries Trailhead', 'href':'index.html#workbench'},
         {'title':'Résumé', 'type':'Education and experience', 'terms':'mina soliman resume University of Toronto electrical engineering PEY internships skills contact', 'href':'pages/resume.html'},
     ]
     for project in ENGINEERING:

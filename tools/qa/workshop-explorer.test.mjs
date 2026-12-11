@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import {
+  centerRoomCamera,
+  centeredTransformPan,
+  clampRoomCamera,
+  coverDimensions,
+  focusRoomCamera,
+  moveRoomCamera,
+  parseRoomPercent,
+  stationFromHash,
+  stationFromHref,
+} from "../../assets/scripts/workshop-explorer.mjs";
+
+test("16:9 room dimensions cover wide and portrait viewports", () => {
+  for (const viewport of [{ width: 1440, height: 810 }, { width: 390, height: 700 }, { width: 1280, height: 720 }]) {
+    const world = coverDimensions(viewport.width, viewport.height);
+    assert.ok(world.width >= viewport.width);
+    assert.ok(world.height >= viewport.height);
+    assert.ok(Math.abs(world.width / world.height - 16 / 9) < 1e-12);
+  }
+  assert.deepEqual(coverDimensions(1440, 810), { width: 1440, height: 810 });
+});
+
+test("camera bounds clamp scale and prevent empty edges", () => {
+  const viewport = { width: 400, height: 225 };
+  const world = coverDimensions(viewport.width, viewport.height);
+  const camera = clampRoomCamera({ x: -999, y: 200, scale: 9 }, viewport, world);
+  assert.equal(camera.scale, 2.2);
+  assert.equal(camera.x, viewport.width - world.width * 2.2);
+  assert.equal(camera.y, 0);
+  const home = centerRoomCamera(viewport, world, 1.1);
+  assert.equal(home.scale, 1.1);
+  assert.ok(Math.abs(home.x + 20) < 1e-9);
+  assert.ok(Math.abs(home.y + 11.25) < 1e-9);
+});
+
+test("anchored refocus and pan stay inside the viewport bounds", () => {
+  const viewport = { width: 740, height: 416.25 };
+  const world = coverDimensions(viewport.width, viewport.height);
+  const focused = focusRoomCamera({ x: .72, y: .31 }, viewport, world, 1.55);
+  assert.equal(focused.scale, 1.55);
+  assert.ok(focused.x <= 0 && focused.x >= viewport.width - world.width * focused.scale);
+  assert.ok(focused.y <= 0 && focused.y >= viewport.height - world.height * focused.scale);
+  assert.deepEqual(moveRoomCamera(focused, -5000, 5000, viewport, world), {
+    ...focused,
+    x: viewport.width - world.width * focused.scale,
+    y: 0,
+  });
+});
+
+test("percentage coordinates and centered CSS transform conversion are deterministic", () => {
+  assert.equal(parseRoomPercent("27%"), .27);
+  assert.equal(parseRoomPercent(" 75 "), .75);
+  assert.equal(parseRoomPercent("bad", .4), .4);
+  assert.equal(parseRoomPercent("140%"), 1);
+  const viewport = { width: 400, height: 225 }, world = { width: 400, height: 225 };
+  const pan = centeredTransformPan({ x: -20, y: -11.25, scale: 1.1 }, viewport, world);
+  assert.ok(Math.abs(pan.x) < 1e-9);
+  assert.ok(Math.abs(pan.y) < 1e-9);
+});
+
+test("station fragments support all six projects and leave other anchors alone", () => {
+  for (const id of ["pico", "microgrid", "quality", "can", "aries", "trailhead"]) assert.equal(stationFromHash(`#station-${id}`), id);
+  for (const hash of ["", "#workbench", "#fieldbook", "#station-unknown", "#station-pico-more"]) assert.equal(stationFromHash(hash), null);
+});
+
+test("independent case-study fallback links map back to their room station", () => {
+  const pages = [
+    ["pico", "project-pico-2w-ee-lab-tool.html"],
+    ["microgrid", "project-microgrid-controller-sim.html"],
+    ["quality", "project-power-quality-lab.html"],
+    ["can", "project-can-bus-anomaly-lab.html"],
+    ["aries", "project-spartan-apex-aries.html"],
+    ["trailhead", "project-trailhead-support-api.html"],
+  ];
+  for (const [id, page] of pages) assert.equal(stationFromHref(`pages/${page}`), id);
+  assert.equal(stationFromHref("pages/profile.html"), null);
+});
+
+test("spatial controller supports navigation, focus, drag, and lazy in-pane models", async () => {
+  const source = await readFile(new URL("../../assets/scripts/workshop-explorer.mjs", import.meta.url), "utf8");
+  assert.match(source, /\[data-room-window\]/);
+  assert.match(source, /:scope > \[data-room-world\]/);
+  assert.match(source, /preventScroll:\s*true/);
+  assert.match(source, /setPointerCapture/);
+  assert.match(source, /addEventListener\("popstate"/);
+  assert.match(source, /addEventListener\("hashchange"/);
+  assert.match(source, /dataset\.roomActive/);
+  assert.match(source, /import\("\.\/workshop-model\.mjs"\)/);
+  assert.match(source, /addEventListener\("toggle", onIndexToggle, true\)/);
+  assert.match(source, /roomIndexOpen/);
+});
