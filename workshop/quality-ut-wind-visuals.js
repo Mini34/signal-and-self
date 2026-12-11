@@ -1,4 +1,5 @@
 import { drawWindScope, initialWindState, windSample } from './quality-ut-wind-study.js?v=wind-1';
+import { loadWorkshopModel } from './quality-model-loader.js?v=startup-1';
 
 const keys = {
   Wind_Key_Low: 'case:low',
@@ -9,7 +10,7 @@ const keys = {
 };
 
 export async function loadWindBench({ THREE, loader, model, renderer }) {
-  const { scene: station } = await loader.loadAsync('./models/ut-wind-converter-wide.glb?v=wind-1');
+  const { scene: station } = await loadWorkshopModel(loader, './models/ut-wind-converter-wide.glb?v=wind-1');
   station.name = 'UT Wind converter station';
   station.position.set(1.48, 0, 1.18);
   station.rotation.y = .10;

@@ -183,22 +183,11 @@
   pointer-events: auto;
 }
 
-.workbench:has(.workshop-static) > :is(.toolbar, .workspace-frame, .workshop-caption) {
+.workbench:has(.workshop-static) > :is(.toolbar, .workshop-caption) {
   display: none;
 }
 
 .workshop-static {
-  margin: 0;
-}
-
-.workshop-static img {
-  display: block;
-  width: 100%;
-  max-height: 75svh;
-  object-fit: cover;
-}
-
-.workshop-static figcaption {
   padding: .65rem .9rem;
 }
 

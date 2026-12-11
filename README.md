@@ -65,7 +65,7 @@ blender --background --factory-startup --python tools/build_walkable_room.py
 
 `python tools/build_workshop_evidence.py` regenerates the exhibit charts and diagrams with Matplotlib and Node.js. Standard site builds use the checked-in images and need neither tool.
 
-The 3D workshop loads the checked-in Three.js bundle and GLB when opened. The bundle uses Three.js 0.180.0 and esbuild 0.25.11. Install those packages in a temporary directory, copy `tools/workshop_vendor_entry.mjs` beside its `node_modules`, and run `esbuild workshop_vendor_entry.mjs --bundle --format=esm --minify --legal-comments=eof` with `--outfile` pointing to `assets/vendor/workshop-three.mjs`. The Three.js MIT license is alongside the bundle.
+The dedicated workshop displays a render of the live room before starting 3D, with the evidence and instrument controls available during loading. Recreate the lossless model downloads after an export with `python tools/pack_workshop_models.py`. Run the same command with `--check` to verify the raw GLB bytes. The earlier workshop loads its checked-in Three.js bundle and GLB when opened. The bundle uses Three.js 0.180.0 and esbuild 0.25.11. Install those packages in a temporary directory, copy `tools/workshop_vendor_entry.mjs` beside its `node_modules`, and run `esbuild workshop_vendor_entry.mjs --bundle --format=esm --minify --legal-comments=eof` with `--outfile` pointing to `assets/vendor/workshop-three.mjs`. The Three.js MIT license is alongside the bundle.
 
 ## Analytics, data, and privacy
 

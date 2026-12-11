@@ -14,7 +14,43 @@ import {
   stationFromHref,
 } from "../../assets/scripts/workshop-explorer.mjs";
 import { EQUIPMENT_BOUNDS, pickEquipment } from "../../assets/scripts/workshop-walkthrough.mjs";
+import { gzipSync } from "node:zlib";
+import { loadWorkshopModel } from "../../workshop/quality-model-loader.js";
 import { readWorkshopRoute, workshopRouteUrl } from "../../workshop/workshop-routes.js";
+
+test("workshop transport preserves model bytes and retries the raw file when necessary", async t => {
+  const url = "https://portfolio.invalid/workshop/model.glb?v=detail-3";
+  const originalLocation = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", { configurable: true, value: new URL(url) });
+  t.after(() => {
+    if (originalLocation) Object.defineProperty(globalThis, "location", originalLocation);
+    else delete globalThis.location;
+  });
+  const source = Buffer.from("glTF test payload");
+  let body = gzipSync(source);
+  const fetchMock = t.mock.method(globalThis, "fetch", async address => {
+    assert.equal(address.href, "https://portfolio.invalid/workshop/model.glb.gz?v=detail-3");
+    return new Response(body);
+  });
+  const loader = {
+    async parseAsync(bytes, base) {
+      assert.equal(base, "https://portfolio.invalid/workshop/");
+      assert.deepEqual(Buffer.from(bytes), source);
+      return "parsed";
+    },
+    async loadAsync(address) {
+      assert.equal(address, url);
+      return "original";
+    },
+  };
+
+  assert.equal(await loadWorkshopModel(loader, url), "parsed");
+  body = source;
+  assert.equal(await loadWorkshopModel(loader, url), "parsed");
+  body = Buffer.from("broken transfer");
+  assert.equal(await loadWorkshopModel(loader, url), "original");
+  assert.equal(fetchMock.mock.callCount(), 3);
+});
 
 test("the live workshop shares a bench and restores its optional tour", () => {
   const projects = { pico: {}, quality: {}, microgrid: {}, utwind: {}, can: {} };
