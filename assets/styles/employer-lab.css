@@ -197,6 +197,33 @@ body[data-page="home"] .site-footer :is(span, a) {
 .lab-project-grid .lead-project {
   grid-column: 1 / -1;
 }
+.lab-project-grid .project-photo {
+  margin: 0 0 1rem;
+}
+.lab-project-grid .project-photo > a {
+  display: block;
+}
+.lab-project-grid .project-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.lab-project-grid .project-photo figcaption {
+  margin-top: .55rem;
+  font-size: .8rem;
+}
+@media (min-width: 950px) {
+  .lab-project-grid .lead-project {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1rem, 3vw, 2rem);
+  }
+  .lab-project-grid .project-photo {
+    margin: 0;
+  }
+}
 .lab-project-grid :is(.tag, .status-badge) {
   color: #dfedcd;
   background: #253a32;
@@ -299,6 +326,13 @@ body[data-page="home"] .site-footer :is(span, a) {
 }
 .lab-console :is(.lab-task, .lab-results, .lab-status) {
   line-height: 1.55;
+}
+.lab-load-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: #e0edbc;
+  font-size: .8rem;
+  line-height: 1.45;
 }
 .lab-console :is(input, select, textarea) {
   max-width: 100%;

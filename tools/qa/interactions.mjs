@@ -23,6 +23,8 @@ try {
  check('Google library does not load before interaction',await page.locator('script[src*="accounts.google.com"]').count()===0);
  check('No Cloudflare beacon on local preview',await page.locator('script[src*="cloudflareinsights.com"]').count()===0);
  check('No monolithic records or search payload on initial load',await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>/citizenship-records|search.json|site.json/.test(r.name))));
+ check('The workshop starts with two stylesheets',await page.locator('head link[rel="stylesheet"]').count()===2);
+ check('The experiment engine and study-model assets wait for interaction',await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>/employer-lab\.mjs|workshop-model\.(css|mjs)/.test(r.name))));
  check('The two new experiments load their assets only on demand',await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>/workshop-(aries|trailhead)-experiment/.test(r.name))));
  for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,568]]) {
   await page.setViewportSize({width,height}); await shot(`home-${width}.png`);
@@ -127,6 +129,7 @@ try {
  await model.locator('canvas').waitFor();
  await model.locator('[data-mesh-source="blender"]').waitFor();
  check('The Aries project loads its Blender mesh on request',await model.locator('canvas').isVisible());
+ check('The study-model stylesheet loads with the illustrated model',await page.locator('head link[rel="stylesheet"][href*="workshop-model.css"]').count()===1);
  const modelBefore = await model.locator('canvas').evaluate(n=>n.toDataURL());
  await model.getByRole('button',{name:'Rotate right',exact:true}).click();
  check('Model rotation redraws the actual geometry',(await model.locator('canvas').evaluate(n=>n.toDataURL()))!==modelBefore);
@@ -176,6 +179,8 @@ try {
  await room.locator('[data-room-back]').click();
  await page.locator('#site-nav [data-room-index-toggle]').click();
  await page.locator('[data-lab-start]').click();
+ await page.locator('[data-lab-dialog][open]').waitFor();
+ check('The first experiment activation opens the dialog and loads the engine',await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/employer-lab\.mjs/.test(r.name)).length===1));
  await page.getByRole('button',{name:/modeled 1.10 s estimate is close/}).click();
  await page.locator('[data-lab-next]').click();
  const dispatchBefore = await page.locator('.lab-results').last().innerText();
@@ -330,6 +335,11 @@ try {
  await touchPage.getByRole('button',{name:'Feed a ball',exact:true}).tap();
  check('The robot experiment responds to a phone tap',await touchPage.locator('[data-aries-outcome="catch"]').isVisible());
  check('The mobile modal keeps Close and Next in the viewport',await touchPage.evaluate(()=>['[data-lab-close]','[data-lab-next]'].every(selector=>{const box=document.querySelector(selector).getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight;})));
+ await touchPage.locator('[data-lab-close]').tap();
+ const featuredPhoto=touchPage.locator('#featured-work .project-photo img');
+ await featuredPhoto.scrollIntoViewIfNeeded();
+ await touchPage.waitForFunction(()=>document.querySelector('#featured-work .project-photo img').complete);
+ check('Phone visitors load the smaller featured image with the full original one click away',await featuredPhoto.evaluate(img=>img.currentSrc.endsWith('/pico-2w-featured.webp')&&img.closest('a').href.endsWith('/pico-2w-physical-annotated.webp')));
  await touchContext.close();
  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const staticPage=await nojs.newPage();
@@ -340,8 +350,14 @@ try {
  await blockedPage.route('**/assets/data/**',r=>r.abort()); await blockedPage.goto(base+'/pages/initiatives.html');
  check('Data failure keeps principal projects readable',await blockedPage.locator('.project-card:visible').count()===4);
  const robotStyles='**/assets/styles/workshop-aries-experiment.css*';
+ const experimentEngine='**/assets/scripts/employer-lab.mjs*';
  await blockedPage.route(robotStyles,route=>route.abort());
+ await blockedPage.route(experimentEngine,route=>route.abort());
  await blockedPage.goto(base+'/#station-aries');
+ await blockedPage.locator('[data-lab-open="aries"]').click();
+ await blockedPage.getByText('The experiments could not load. Select the control again to retry.',{exact:true}).waitFor();
+ check('An engine failure keeps the exhibit visible and gives a retry message beside its controls',await blockedPage.locator('[data-room-brief="aries"] .lab-load-status').isVisible()&&!await blockedPage.locator('[data-lab-dialog]').isVisible());
+ await blockedPage.unroute(experimentEngine);
  await blockedPage.locator('[data-lab-open="aries"]').click();
  const retry=blockedPage.getByRole('button',{name:'Retry experiment'});
  await retry.waitFor();

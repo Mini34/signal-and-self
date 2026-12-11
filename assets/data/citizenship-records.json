@@ -1516,6 +1516,7 @@
       "caseStudyPath": "pages/project-pico-2w-ee-lab-tool.html",
       "evidenceCheckedAt": "2026-09-03",
       "image": "assets/images/pico-2w-physical-annotated.webp",
+      "imagePreview": "assets/images/pico-2w-featured.webp",
       "imageWidth": 2048,
       "imageHeight": 1152,
       "imageAlt": "Original Pico 2 W prototype photograph annotated with leader lines for the Pico controller, INA219 sensor, OLED, 1000 microfarad capacitor, and manual switch, with original close-ups of the capacitor and 10 ohm load resistor.",

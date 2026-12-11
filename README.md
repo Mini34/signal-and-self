@@ -17,7 +17,7 @@ Signal & Self is Mina Soliman’s employer portfolio. Explore six projects throu
 
 ## Project structure
 
-- `tools/build_site.py` generates the HTML, metadata, sitemap, and small optional data payloads.
+- `tools/build_site.py` generates the HTML, metadata, sitemap, workshop stylesheet bundle, and small optional data payloads. The experiment engine and study-model styles load when opened.
 - `tools/employer_lab.py` supplies the workbench and résumé templates.
 - `assets/data/citizenship-records.json` holds project evidence and archive records.
 - `assets/scripts/workshop-explorer.mjs` controls the camera and project navigation. `assets/scripts/employer-lab.mjs` runs experiments. The original engineering demo URL remains available.

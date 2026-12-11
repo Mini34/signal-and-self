@@ -626,7 +626,24 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
 
   let modelImport = null;
   function loadModels() {
-    if (!modelImport) modelImport = import("./workshop-model.mjs").then(module => module.initializeWorkshopModels()).catch(() => { modelImport = null; });
+    if (!modelImport) {
+      const css = new URL("../styles/workshop-model.css", import.meta.url);
+      css.search = new URL(import.meta.url).search;
+      const stylesheet = document.createElement("link");
+      stylesheet.rel = "stylesheet";
+      stylesheet.href = css.href;
+      const ready = new Promise((resolve, reject) => {
+        stylesheet.addEventListener("load", resolve, { once: true });
+        stylesheet.addEventListener("error", reject, { once: true });
+        document.head.append(stylesheet);
+      });
+      modelImport = Promise.all([import("./workshop-model.mjs"), ready]).then(([module]) => {
+        module.initializeWorkshopModels();
+      }).catch(() => {
+        stylesheet.remove();
+        modelImport = null;
+      });
+    }
     return modelImport;
   }
   function onPopState() { syncFromLocation(); }

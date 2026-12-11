@@ -28,7 +28,8 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workshop-20261210g'
+CAREER_CSS_VERSION = 'workshop-20261210h'
+WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour')
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -140,20 +141,19 @@ def page(path, key, title, description, content, module=None, schema=None):
         page_header = page_header.replace('Account / Settings', 'Settings')
         page_dialogs = re.sub(r'<button[^>]*data-open-account[^>]*>.*?</button>', '', page_dialogs, flags=re.S)
         page_dialogs = re.sub(r'<dialog class="dialog account-dialog".*?</dialog>', '', page_dialogs, flags=re.S)
-    if key in {'home', 'resume'}:
+    if key == 'home':
+        career_styles = f'<link rel="stylesheet" href="{root}assets/styles/workshop-home.css?v={CAREER_CSS_VERSION}">'
+    elif key == 'resume':
         career_styles = f'<link rel="stylesheet" href="{root}assets/styles/employer-lab.css?v={CAREER_CSS_VERSION}">'
     else:
         career_styles = ''
     career_script = ''
     if key == 'home':
-        career_styles += ''.join(
-            f'<link rel="stylesheet" href="{root}assets/styles/{name}.css?v={CAREER_CSS_VERSION}">'
-            for name in ('workshop-explorer', 'workshop-model', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour')
-        )
         career_script = ''.join(
             f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
-            for name in ('workshop-explorer', 'employer-lab', 'workshop-evidence')
+            for name in ('workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence')
         )
+    fonts = '' if key == 'home' else f'<link rel="stylesheet" href="{root}assets/styles/fonts.css">'
     noindex = '<meta name="robots" content="noindex,follow">' if key in ARCHIVE_KEYS or key == 'not-found' else ''
     canonical = BASE + (path if path != 'index.html' else '')
     social_art = 'workshop-room-social.webp' if (ROOT / 'assets/images/workshop-room-social.webp').is_file() else 'signal-and-self-og.png'
@@ -178,7 +178,7 @@ def page(path, key, title, description, content, module=None, schema=None):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(description)}">
 <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml">
 {page_preloads}
-<link rel="stylesheet" href="{root}assets/styles/fonts.css">
+{fonts}
 <link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">
 {career_styles}
 <script src="{root}assets/scripts/portfolio.js?v={CAREER_CSS_VERSION if key == 'home' else VERSION}" defer></script>
@@ -210,7 +210,10 @@ def project_card(p,root='',compact=False):
     action=link('Read case study',p['caseStudyPath'],root,'button button-quiet') if tested else ''
     image=''
     if compact and p.get('image'):
-        image=f'<figure class="project-photo"><a href="{url(p["image"],root)}" aria-label="View full annotated Pico 2 W prototype photograph"><img src="{url(p["image"],root)}" width="{p["imageWidth"]}" height="{p["imageHeight"]}" alt="{e(p["imageAlt"])}" loading="lazy"></a><figcaption>From circuit theory to the workbench · {link("View the annotated prototype",p["image"],root)}</figcaption></figure>'
+        original = url(p['image'], root)
+        preview = url(p['imagePreview'], root) if p.get('imagePreview') else None
+        sources = f' srcset="{preview} 960w, {original} {p["imageWidth"]}w" sizes="(max-width: 949px) 90vw, (max-width: 1240px) 45vw, 540px"' if preview else ''
+        image=f'<figure class="project-photo"><a href="{original}" aria-label="View full annotated Pico 2 W prototype photograph"><img src="{original}"{sources} width="{p["imageWidth"]}" height="{p["imageHeight"]}" alt="{e(p["imageAlt"])}" loading="lazy"></a><figcaption>{link("View the annotated prototype ↗",p["image"],root)}</figcaption></figure>'
     return f'''<article class="card project-card{' lead-project' if image else ''}" id="{e(p['id'])}" data-project-type="{e(p['type'])}" data-featured="{str(bool(p.get('featured'))).lower()}" data-status="{e(p['status'])}">{image}<div class="project-content">
     <div class="card-topline"><span class="status-badge" data-status="{e(p['status'])}">{e(badge)}</span>{save_button(p) if not compact else ''}</div>
     <p class="mono-label project-domain">{e(p.get('domain',TYPES[p['type']]))}{' · '+str(p['year']) if p.get('year') else ''}</p><h3>{e(p['title'])}</h3>{body}{details}{tags(p['skills'])}
@@ -363,6 +366,11 @@ def generate():
     if urlsplit(BASE).scheme != 'https' or not urlsplit(BASE).hostname or not BASE.endswith('/'):
         raise ValueError('Site base URL must be an HTTPS URL ending in /')
     if REFLECTION_SITE['mode'] not in {'portfolio','dedicated'}:raise ValueError('Unknown reflection site mode')
+    style_dir = ROOT / 'assets/styles'
+    OUTPUT['assets/styles/workshop-home.css'] = '/* Generated by tools/build_site.py. Edit the source stylesheets. */\n' + '\n'.join(
+        f'\n/* {name}.css */\n{(style_dir / f"{name}.css").read_text(encoding="utf-8").rstrip()}\n'
+        for name in WORKSHOP_STYLES
+    )
     home(); work(); resume(); about(); notes(); evidence(); journey(); privacy(); case_studies(); reflection()
     page('404.html','not-found','Page not found — Signal & Self','Return to Mina Soliman’s portfolio, engineering work, or résumé.',hero('404','This page is off the map.','The link may have moved. Your next useful path is still here.',f'<div class="button-row">{link("Home",BASE,cls="button button-primary")}{link("Engineering work",BASE+"pages/initiatives.html",cls="button button-quiet")}</div>'))
     # A project Pages 404 can be served at arbitrary path depth; asset URLs must be absolute.
