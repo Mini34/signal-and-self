@@ -1548,6 +1548,7 @@ body[data-page="home"] .brand-mark {
   background: #152820f5;
   color: #f7f6e9;
   font: 650 .7rem/1.3 system-ui, sans-serif;
+  pointer-events: auto;
 }
 .room-walk-step-help,
 .room-walkthrough[data-walk-motion-off="true"] .room-walk-hold-help {

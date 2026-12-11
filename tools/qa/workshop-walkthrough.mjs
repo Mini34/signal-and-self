@@ -177,6 +177,9 @@ try {
   const mobileStage = phone.locator(host);
   const phoneCanvas = await phone.locator('[data-walk-canvas]').boundingBox();
   const mobileSpawn = await mobileStage.getAttribute('data-walk-position');
+  await phone.locator('#walk-help').tap();
+  assert.equal(await mobileStage.getAttribute('data-walk-traveling'), null, 'Movement help does not receive a floor target');
+  assert.equal(await mobileStage.getAttribute('data-walk-position'), mobileSpawn);
   await phone.touchscreen.tap(phoneCanvas.x + phoneCanvas.width * 0.24, phoneCanvas.y + phoneCanvas.height * 0.76);
   await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, mobileSpawn);
   await phone.waitForFunction(() => !document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'));
