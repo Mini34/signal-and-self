@@ -50,6 +50,15 @@ try {
   assert.notEqual(await stage.getAttribute('data-walk-position'), spawn, 'The view turns when dragging a piece of equipment');
   await page.getByRole('button', { name: 'Reset view', exact: true }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), spawn);
+  const floorPoint = { x: equipmentBounds.x + equipmentBounds.width / 2, y: equipmentBounds.y + equipmentBounds.height * 0.8 };
+  await page.mouse.move(floorPoint.x, floorPoint.y);
+  assert.equal(await stage.getAttribute('data-walk-floor'), 'true', 'A valid floor ray is exposed while hovering');
+  await page.mouse.click(floorPoint.x, floorPoint.y);
+  const reducedFloorStep = await stage.getAttribute('data-walk-position');
+  assert.notEqual(reducedFloorStep, spawn, 'Reduced motion floor selection steps immediately');
+  assert.equal(await stage.getAttribute('data-walk-traveling'), null, 'Reduced motion floor selection does not interpolate');
+  await page.getByRole('button', { name: 'Reset view', exact: true }).click();
+  assert.equal(await stage.getAttribute('data-walk-position'), spawn, 'The reduced-motion floor check restores the spawn view');
   await page.mouse.click(screenX, screenY);
   await page.waitForURL('**/#station-microgrid');
   assert.equal(await stage.getAttribute('data-walk-station'), 'microgrid', 'Clicking the monitor works with labels hidden');
@@ -91,6 +100,66 @@ try {
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'A guided route preserves the walking viewpoint on return');
 
+  const moving = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const walkPage = await moving.newPage();
+  await walkPage.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await enter(walkPage);
+  const walkStage = walkPage.locator(host);
+  const walkCanvas = walkPage.locator('[data-walk-canvas]');
+  const walkBounds = await walkCanvas.boundingBox();
+  const walkFloor = { x: walkBounds.x + walkBounds.width / 2, y: walkBounds.y + walkBounds.height * 0.8 };
+  const initialPose = await walkStage.getAttribute('data-walk-position');
+  await walkPage.mouse.click(walkFloor.x, walkBounds.y + walkBounds.height * 0.26);
+  assert.equal(await walkStage.getAttribute('data-walk-position'), initialPose, 'Clicking the ceiling leaves the visitor in place');
+  await walkPage.mouse.move(walkFloor.x, walkFloor.y);
+  assert.equal(await walkStage.getAttribute('data-walk-floor'), 'true', 'The normal-motion floor target is available');
+  await walkPage.mouse.click(walkFloor.x, walkFloor.y);
+  await walkPage.waitForFunction(() => document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'));
+  await walkPage.waitForFunction((before) => {
+    const host = document.querySelector('[data-walk-host]');
+    return host?.hasAttribute('data-walk-traveling') && host.getAttribute('data-walk-position') !== before;
+  }, initialPose);
+  const inFlight = await walkStage.getAttribute('data-walk-position');
+  assert.notEqual(inFlight, initialPose, 'Floor travel starts interpolating');
+  await walkPage.waitForFunction(() => !document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'), null, { timeout: 4000 });
+  const arrived = await walkStage.getAttribute('data-walk-position');
+  assert.notEqual(arrived, inFlight, 'Floor travel continues beyond its first interpolated position');
+  assert.notEqual(arrived, initialPose, 'Floor travel reaches a new position');
+
+  await walkPage.getByRole('button', { name: 'Reset view', exact: true }).click();
+  await walkPage.mouse.click(walkFloor.x, walkFloor.y);
+  assert.equal(await walkStage.getAttribute('data-walk-traveling'), 'true');
+  await walkPage.keyboard.press('Escape');
+  assert.equal(await walkStage.getAttribute('data-walk-traveling'), null, 'Escape cancels the floor route');
+
+  const walkToggle = walkPage.getByRole('button', { name: 'Walk forward', exact: true });
+  const beforeHold = await walkStage.getAttribute('data-walk-position');
+  await walkToggle.hover();
+  await walkPage.mouse.down();
+  await walkPage.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, beforeHold);
+  const afterStep = await walkStage.getAttribute('data-walk-position');
+  await walkPage.waitForFunction((step) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== step, afterStep, { timeout: 2000 });
+  await walkPage.mouse.up();
+  const released = await walkStage.getAttribute('data-walk-position');
+  await walkPage.waitForTimeout(150);
+  assert.equal(await walkStage.getAttribute('data-walk-position'), released, 'Held direction input stops on release');
+  await walkPage.getByRole('button', { name: 'Reset view', exact: true }).click();
+  await walkCanvas.press('ArrowUp');
+  const keyTap = await walkStage.getAttribute('data-walk-position');
+  assert.notEqual(keyTap, released, 'Movement remains available after releasing a hold');
+  await walkPage.getByRole('button', { name: 'Reset view', exact: true }).click();
+  const beforeKeyHold = await walkStage.getAttribute('data-walk-position');
+  await walkCanvas.focus();
+  await walkPage.keyboard.down('ArrowUp');
+  await walkPage.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, beforeKeyHold);
+  const keyStep = await walkStage.getAttribute('data-walk-position');
+  await walkPage.waitForFunction((step) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== step, keyStep, { timeout: 2000 });
+  await walkPage.keyboard.up('ArrowUp');
+  const keyReleased = await walkStage.getAttribute('data-walk-position');
+  await walkPage.waitForTimeout(150);
+  assert.equal(await walkStage.getAttribute('data-walk-position'), keyReleased, 'Held keyboard movement stops on key release');
+  await moving.close();
+
   const accessible = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   assert.deepEqual(accessible.violations.map(item => ({ id: item.id, targets: item.nodes.map(node => node.target) })), []);
   await page.getByRole('button', { name: 'Return to illustrated view' }).click();
@@ -106,9 +175,31 @@ try {
   await phone.goto(`${base}/`);
   await enter(phone);
   const mobileStage = phone.locator(host);
+  const phoneCanvas = await phone.locator('[data-walk-canvas]').boundingBox();
+  const mobileSpawn = await mobileStage.getAttribute('data-walk-position');
+  await phone.touchscreen.tap(phoneCanvas.x + phoneCanvas.width * 0.24, phoneCanvas.y + phoneCanvas.height * 0.76);
+  await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, mobileSpawn);
+  await phone.waitForFunction(() => !document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'));
+  await phone.getByRole('button', { name: 'Reset view', exact: true }).click();
   const beforeTap = await mobileStage.getAttribute('data-walk-position');
   await phone.getByRole('button', { name: 'Walk forward', exact: true }).tap();
   assert.notEqual(await mobileStage.getAttribute('data-walk-position'), beforeTap);
+  await phone.getByRole('button', { name: 'Reset view', exact: true }).click();
+  const phoneForward = phone.getByRole('button', { name: 'Walk forward', exact: true });
+  const phoneForwardBounds = await phoneForward.boundingBox();
+  const touchX = phoneForwardBounds.x + phoneForwardBounds.width / 2;
+  const touchY = phoneForwardBounds.y + phoneForwardBounds.height / 2;
+  const cdp = await mobile.newCDPSession(phone);
+  const beforeTouchHold = await mobileStage.getAttribute('data-walk-position');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchX, y: touchY, id: 1, radiusX: 1, radiusY: 1, force: 1 }] });
+  await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, beforeTouchHold);
+  const touchStep = await mobileStage.getAttribute('data-walk-position');
+  await phone.waitForFunction((step) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== step, touchStep, { timeout: 2000 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const touchReleased = await mobileStage.getAttribute('data-walk-position');
+  await phone.waitForTimeout(150);
+  assert.equal(await mobileStage.getAttribute('data-walk-position'), touchReleased, 'Held touch movement stops on release');
+  await cdp.detach();
   const touchTargets = await mobileStage.locator('[data-walk-move]').evaluateAll(buttons => buttons.map(button => {
     const { width, height } = button.getBoundingClientRect();
     return Math.min(width, height);
@@ -131,7 +222,7 @@ try {
   await fallback.locator('.room-hotspot[data-room-open="pico"]').press('Enter');
   await fallback.waitForURL('**/#station-pico');
   await blocked.close();
-  console.log('Walkable workshop: local GLB, lazy loading, movement, turning, project entry and return, repeat activation, mobile controls, axe, and 2D fallback verified.');
+  console.log('Walkable workshop: floor clicks and taps, travel cancellation, held keyboard and touch controls, project entry and return, lazy loading, axe, and 2D fallback verified.');
 } finally {
   await browser.close();
 }

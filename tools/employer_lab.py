@@ -46,7 +46,10 @@ def home_content(featured, project_card):
             <canvas data-walk-canvas tabindex="0" aria-label="Walkable engineering workshop" aria-describedby="walk-help"></canvas>
             <div class="room-walk-anchors" data-walk-anchors role="group" aria-label="Projects in view">{walk_pins}</div>
             <div class="room-walk-controls" data-walk-controls role="group" aria-label="Walk controls">
-              <p id="walk-help">Select equipment. Drag to look. Use arrows to walk.</p>
+              <p id="walk-help">Click or tap the floor to move. Drag to look.<br>
+                <span class="room-walk-hold-help">Hold arrows or WASD to walk.</span>
+                <span class="room-walk-step-help">Use arrows or WASD to step.</span>
+              </p>
               <div class="room-walk-direction">
                 <button type="button" data-walk-move="forward" aria-label="Walk forward">↑</button>
                 <button type="button" data-walk-move="left" aria-label="Step left">←</button>

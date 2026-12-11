@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-20261210h">
-<script src="assets/scripts/portfolio.js?v=workshop-20261210h" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-20261210i">
+<script src="assets/scripts/portfolio.js?v=workshop-20261210i" defer></script>
 
-<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210h"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-20261210h"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210h"></script>
+<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210i"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-20261210i"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210i"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -40,7 +40,10 @@
             <canvas data-walk-canvas tabindex="0" aria-label="Walkable engineering workshop" aria-describedby="walk-help"></canvas>
             <div class="room-walk-anchors" data-walk-anchors role="group" aria-label="Projects in view"><a class="room-walk-pin" href="pages/project-pico-2w-ee-lab-tool.html" data-room-open="pico" aria-label="Pico 2 W" hidden><span aria-hidden="true">01</span>Pico 2 W</a><a class="room-walk-pin" href="pages/project-microgrid-controller-sim.html" data-room-open="microgrid" aria-label="Microgrid" hidden><span aria-hidden="true">02</span>Microgrid</a><a class="room-walk-pin" href="pages/project-power-quality-lab.html" data-room-open="quality" aria-label="Power quality" hidden><span aria-hidden="true">03</span>Power quality</a><a class="room-walk-pin" href="pages/project-can-bus-anomaly-lab.html" data-room-open="can" aria-label="CAN network" hidden><span aria-hidden="true">04</span>CAN network</a><a class="room-walk-pin" href="pages/project-spartan-apex-aries.html" data-room-open="aries" aria-label="Aries" hidden><span aria-hidden="true">05</span>Aries</a><a class="room-walk-pin" href="pages/project-trailhead-support-api.html" data-room-open="trailhead" aria-label="Trailhead API" hidden><span aria-hidden="true">06</span>Trailhead API</a></div>
             <div class="room-walk-controls" data-walk-controls role="group" aria-label="Walk controls">
-              <p id="walk-help">Select equipment. Drag to look. Use arrows to walk.</p>
+              <p id="walk-help">Click or tap the floor to move. Drag to look.<br>
+                <span class="room-walk-hold-help">Hold arrows or WASD to walk.</span>
+                <span class="room-walk-step-help">Use arrows or WASD to step.</span>
+              </p>
               <div class="room-walk-direction">
                 <button type="button" data-walk-move="forward" aria-label="Walk forward">↑</button>
                 <button type="button" data-walk-move="left" aria-label="Step left">←</button>
