@@ -1,5 +1,5 @@
 import { classifyVoltageRms, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
-import { changeWorkbenchScenario, readWorkbenchScenario } from "./workshop-instrument-state.mjs";
+import { changeWorkbenchScenario, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-pico";
 
 const SIGNALS = ["nominal", "sag", "swell"];
 const NOMINAL_TRACE = waveform("nominal");

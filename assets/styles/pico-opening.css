@@ -318,6 +318,12 @@ html:has(body[data-page="home"]) {
   font-size: 0.64em;
 }
 
+.pico-proof-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
 .pico-proof-copy a {
   display: inline-flex;
   min-height: 44px;

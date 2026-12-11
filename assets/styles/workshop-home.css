@@ -1541,6 +1541,38 @@ body[data-page="home"] .brand-mark {
   overflow-wrap: anywhere;
 }
 
+.pico-bench-face {
+  margin-top: .8rem;
+  padding: .75rem .8rem;
+  border: 1px solid #4f7162;
+  border-radius: 4px;
+  background: #0c211b;
+}
+.pico-bench .bench-readings {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+}
+.pico-bench .bench-readings strong {
+  color: #dcf6a5;
+  font: 700 clamp(.9rem, 2.8vw, 1.22rem)/1.4 ui-monospace, monospace;
+  white-space: nowrap;
+}
+.pico-bench[data-pico-off] .bench-readings strong { color: #d4ded5; }
+.pico-bench-meter {
+  display: block;
+  height: .28rem;
+  margin-top: .5rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, #cbe697 var(--pico-charge, 63.2%), #365044 var(--pico-charge, 63.2%));
+}
+.pico-bench :is([data-pico-next], [data-pico-next]:hover) { background: #d9ebac; color: #192b21; }
+.pico-bench .bench-options { margin-bottom: 0; }
+.pico-bench .bench-options button:disabled { opacity: .58; cursor: default; }
+@media (max-width: 360px) {
+  .pico-bench-face { padding-inline: .55rem; }
+  .pico-bench .bench-readings { gap: .45rem; }
+}
+
 
 /* workshop-walkthrough.css */
 .room-walkthrough {
@@ -2615,6 +2647,12 @@ html:has(body[data-page="home"]) {
 
 .pico-proof-measurement dd span {
   font-size: 0.64em;
+}
+
+.pico-proof-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
 }
 
 .pico-proof-copy a {

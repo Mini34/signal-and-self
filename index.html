@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high"><link rel="preload" href="assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-tours-20261211">
-<script src="assets/scripts/portfolio.js?v=workshop-tours-20261211" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-pico-live-20261211">
+<script src="assets/scripts/portfolio.js?v=workshop-pico-live-20261211" defer></script>
 
-<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-tours-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-tours-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-tours-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-tours-20261211"></script>
+<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-pico-live-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-pico-live-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-pico-live-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-pico-live-20261211"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -51,7 +51,7 @@
       <figcaption class="pico-opening-caption">
         <div class="pico-opening-caption-label"><strong>Pico 2 W bench instrument</strong><span>3D reconstruction of the prototype</span></div>
         <div class="pico-opening-readout" id="pico-opening-readout" role="status" aria-atomic="true">
-          <span class="pico-opening-readout-label">Capacitor charge model</span>
+          <span class="pico-opening-readout-label" data-opening-label>Capacitor charge model</span>
           <div class="pico-opening-readout-line"><strong data-opening-charge>63.2%</strong><span data-opening-time>1.076 s</span></div>
           <span class="pico-opening-meter" data-opening-meter aria-hidden="true"></span>
         </div>
@@ -70,7 +70,10 @@
         <dd>1.076–1.079 <span>s</span></dd>
       </dl>
       <p>I calibrated the voltage measurements and checked shunt current against a separate reading.</p>
-      <a href="pages/project-pico-2w-ee-lab-tool.html">Read the Pico case study <span aria-hidden="true">↗</span></a>
+      <div class="pico-proof-links">
+        <a href="pages/project-pico-2w-ee-lab-tool.html">Read the Pico case study <span aria-hidden="true">↗</span></a>
+        <a href="?workshop=3d#station-pico" data-walk-enter>Use the 3D instrument <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
     <figure class="pico-proof-figure">
       <img src="assets/images/pico-2w-featured.webp" width="960" height="540" loading="lazy" decoding="async" alt="Annotated photograph of the built Pico 2 W bench instrument, with close-ups of the capacitor and the load resistor.">
@@ -171,6 +174,23 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-pico">Leave tour</a>
           </div>
         </section>
+        <section class="bench-panel pico-bench" data-pico-bench aria-labelledby="pico-bench-title">
+  <h3 id="pico-bench-title">Capacitor charge model</h3>
+  <p class="bench-panel-intro">Sample the RC curve at each time constant. In 3D, click the OLED to sample and the switch to toggle power.</p>
+  <div class="pico-bench-face" role="status" aria-atomic="true">
+    <div class="bench-readings">
+      <div><span>Charge</span><strong data-pico-value="charge">63.2%</strong></div>
+      <div><span>Elapsed time</span><strong data-pico-value="time">1.076 s</strong></div>
+      <div><span>Power</span><strong data-pico-value="power">On</strong></div>
+    </div>
+    <span class="pico-bench-meter" aria-hidden="true"></span>
+  </div>
+  <div class="bench-options" role="group" aria-label="Capacitor model controls">
+    <button type="button" data-pico-next>Advance charge</button>
+    <button type="button" data-pico-power aria-pressed="true">Power switch</button>
+    <button type="button" data-pico-reset>Reset charge</button>
+  </div>
+</section>
         <section class="room-tour-experiment lab-console" data-lab-inline="pico"
         id="lab-tour-pico" aria-labelledby="lab-tour-pico-title" hidden>
       <header>
@@ -271,6 +291,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-microgrid">Leave tour</a>
           </div>
         </section>
+
         <section class="room-tour-experiment lab-console" data-lab-inline="microgrid"
         id="lab-tour-microgrid" aria-labelledby="lab-tour-microgrid-title" hidden>
       <header>
@@ -351,6 +372,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-quality">Leave tour</a>
           </div>
         </section>
+
         <section class="room-tour-experiment lab-console" data-lab-inline="quality"
         id="lab-tour-quality" aria-labelledby="lab-tour-quality-title" hidden>
       <header>
@@ -424,6 +446,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-can">Leave tour</a>
           </div>
         </section>
+
         <section class="room-tour-experiment lab-console" data-lab-inline="can"
         id="lab-tour-can" aria-labelledby="lab-tour-can-title" hidden>
       <header>
@@ -501,6 +524,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-aries">Leave tour</a>
           </div>
         </section>
+
         <section class="room-tour-experiment lab-console" data-lab-inline="aries"
         id="lab-tour-aries" aria-labelledby="lab-tour-aries-title" hidden>
       <header>
@@ -587,6 +611,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-trailhead">Leave tour</a>
           </div>
         </section>
+
         <section class="room-tour-experiment lab-console" data-lab-inline="trailhead"
         id="lab-tour-trailhead" aria-labelledby="lab-tour-trailhead-title" hidden>
       <header>

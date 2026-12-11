@@ -31,7 +31,7 @@ def pico_opening():
       <figcaption class="pico-opening-caption">
         <div class="pico-opening-caption-label"><strong>Pico 2 W bench instrument</strong><span>3D reconstruction of the prototype</span></div>
         <div class="pico-opening-readout" id="pico-opening-readout" role="status" aria-atomic="true">
-          <span class="pico-opening-readout-label">Capacitor charge model</span>
+          <span class="pico-opening-readout-label" data-opening-label>Capacitor charge model</span>
           <div class="pico-opening-readout-line"><strong data-opening-charge>63.2%</strong><span data-opening-time>1.076 s</span></div>
           <span class="pico-opening-meter" data-opening-meter aria-hidden="true"></span>
         </div>
@@ -53,7 +53,10 @@ def pico_evidence():
         <dd>1.076–1.079 <span>s</span></dd>
       </dl>
       <p>I calibrated the voltage measurements and checked shunt current against a separate reading.</p>
-      <a href="{CASE}">Read the Pico case study <span aria-hidden="true">↗</span></a>
+      <div class="pico-proof-links">
+        <a href="{CASE}">Read the Pico case study <span aria-hidden="true">↗</span></a>
+        <a href="?workshop=3d#station-pico" data-walk-enter>Use the 3D instrument <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
     <figure class="pico-proof-figure">
       <img src="assets/images/pico-2w-featured.webp" width="960" height="540" loading="lazy" decoding="async" alt="Annotated photograph of the built Pico 2 W bench instrument, with close-ups of the capacitor and the load resistor.">

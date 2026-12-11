@@ -19,6 +19,14 @@ async function enter(page) {
   await page.waitForFunction(() => document.querySelector('[data-workshop]').dataset.roomWalk === 'true');
 }
 
+function canvasAtHeader(page) {
+  return page.evaluate(() => {
+    const header = document.querySelector('.site-header-wrap').getBoundingClientRect();
+    const canvas = document.querySelector('[data-walk-canvas]').getBoundingClientRect();
+    return Math.abs(canvas.top - header.bottom) <= 1;
+  });
+}
+
 function glbNodeWorldPositions(file, wantedNames) {
   const jsonLength = file.readUInt32LE(12);
   const document = JSON.parse(file.toString('utf8', 20, 20 + jsonLength));
@@ -49,6 +57,8 @@ try {
   });
   const entry = page.getByRole('link', { name: 'Enter 3D workshop' });
   const openingBeforeEntry = await page.locator('[data-pico-opening]').elementHandle();
+  await page.locator('[data-opening-next]').click();
+  assert.equal(await page.locator('[data-opening-charge]').innerText(), '86.5%', 'The OLED reaches its two-τ state before workshop entry');
   await entry.click();
   await page.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#workbench');
   await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
@@ -146,6 +156,27 @@ try {
   await page.waitForURL('**/#station-pico');
   const picoInspector = page.locator('[data-pico-inspector]');
   assert.ok(await picoInspector.isVisible(), 'The 3D Pico station exposes its component inspector');
+  const picoBench = page.locator('[data-pico-bench]:visible').first();
+  assert.ok(await picoBench.isVisible(), 'The Pico station exposes its live measurement panel');
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '86.5%', 'The same-page hero measurement carries into the Pico station');
+  assert.equal(await picoBench.locator('[data-pico-value="time"]').innerText(), '2.152 s');
+  const picoPower = picoBench.locator('[data-pico-power]');
+  assert.equal(await picoPower.getAttribute('aria-pressed'), 'true', 'The Pico starts powered');
+  await picoBench.locator('[data-pico-reset]').click();
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '0.0%');
+  await picoBench.locator('[data-pico-next]').click();
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '63.2%', 'Next moves from zero to one τ');
+  assert.equal(await picoBench.locator('[data-pico-value="time"]').innerText(), '1.076 s');
+  await picoBench.locator('[data-pico-next]').click();
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '86.5%', 'Next advances to two τ');
+  await picoBench.locator('[data-pico-reset]').click();
+  assert.equal(await picoBench.locator('[data-pico-value="time"]').innerText(), '0.000 s', 'Reset clears the powered instrument');
+  await picoPower.click();
+  assert.equal(await picoPower.getAttribute('aria-pressed'), 'false', 'Power exposes its off state');
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '—', 'Power off clears the local readout');
+  await picoPower.click();
+  assert.equal(await picoPower.getAttribute('aria-pressed'), 'true', 'Power can be restored');
+  assert.equal(await picoBench.locator('[data-pico-value="time"]').innerText(), '0.000 s', 'Power on starts at zero');
   const picoPartButtons = picoInspector.locator('[data-pico-part]');
   assert.equal(await picoPartButtons.count(), 6);
   assert.equal(await picoInspector.locator('[data-pico-part="overview"]').getAttribute('aria-pressed'), 'true', 'Pico opens with Overview selected');
@@ -161,7 +192,7 @@ try {
 
   await picoInspector.locator('[data-pico-part="overview"]').click();
   assert.equal(await stage.getAttribute('data-walk-part'), 'overview');
-  const anchors = glbNodeWorldPositions(modelFile, ['Approach_pico', 'Focus_pico', 'PicoPart_controller']);
+  const anchors = glbNodeWorldPositions(modelFile, ['Approach_pico', 'Focus_pico', 'PicoPart_controller', 'Screen_pico', 'PicoPart_switch']);
   const picoBounds = await canvas.boundingBox();
   const picoCamera = new PerspectiveCamera(56, picoBounds.width / picoBounds.height, 0.08, 120);
   picoCamera.position.copy(anchors.get('Approach_pico'));
@@ -177,6 +208,19 @@ try {
   await page.mouse.click(controllerPoint.x, controllerPoint.y);
   assert.equal(await stage.getAttribute('data-walk-part'), 'controller', 'Clicking the projected controller selects it in the inspector');
   assert.ok(await picoInspector.locator('[data-pico-part-note="controller"]').isVisible());
+  await picoInspector.locator('[data-pico-part="overview"]').click();
+  const screen = anchors.get('Screen_pico').clone().project(picoCamera);
+  const screenPoint = { x: picoBounds.x + (screen.x * 0.5 + 0.5) * picoBounds.width, y: picoBounds.y + (-screen.y * 0.5 + 0.5) * picoBounds.height };
+  await page.mouse.click(screenPoint.x, screenPoint.y);
+  assert.equal(await stage.getAttribute('data-walk-part'), 'display', 'Clicking the projected OLED frames the screen');
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '63.2%', 'Clicking the projected OLED advances the live readout to one τ');
+  await picoInspector.locator('[data-pico-part="overview"]').click();
+  const physicalSwitch = anchors.get('PicoPart_switch').clone().project(picoCamera);
+  const switchPoint = { x: picoBounds.x + (physicalSwitch.x * 0.5 + 0.5) * picoBounds.width, y: picoBounds.y + (-physicalSwitch.y * 0.5 + 0.5) * picoBounds.height };
+  await page.mouse.click(switchPoint.x, switchPoint.y);
+  assert.equal(await picoPower.getAttribute('aria-pressed'), 'false', 'Clicking the projected physical slide switch powers the instrument off');
+  await picoPower.click();
+  await picoBench.locator('[data-pico-reset]').click();
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Leaving Pico restores the exact walking pose');
   assert.equal(await stage.getAttribute('data-walk-part'), null, 'Leaving Pico clears the selected component');
@@ -190,12 +234,19 @@ try {
   await casePage.locator(`${host}[data-walk-ready="true"]`).waitFor();
   assert.equal(await caseStage.getAttribute('data-walk-station'), 'pico', 'The direct Pico case link opens the exact 3D station');
   assert.ok(await casePage.locator('[data-pico-inspector]').isVisible(), 'The exact Pico station opens its inspector');
+  const illustratedBench = casePage.locator('[data-pico-bench]:visible');
+  await illustratedBench.locator('[data-pico-next]').click();
+  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '2.152 s');
   await casePage.locator('[data-walk-toggle-detail]').click();
   await casePage.waitForFunction(() => document.querySelector('[data-walk-host]').hidden);
   assert.equal(await casePage.locator('[data-room-brief="pico"]').isVisible(), true, 'The detail toggle returns to illustration while keeping Pico open');
   assert.equal(new URL(casePage.url()).hash, '#station-pico', 'Returning to illustration preserves the active project URL');
   assert.equal(new URL(casePage.url()).searchParams.get('workshop'), null);
   assert.equal(await casePage.locator('[data-workshop]').getAttribute('data-room-walk'), null);
+  assert.ok(await illustratedBench.isVisible(), 'The illustrated Pico variant exposes the same measurement panel');
+  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '2.152 s', 'Switching room views keeps the current charge sample');
+  await illustratedBench.locator('[data-pico-next]').click();
+  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '3.228 s', 'The fallback can advance the same model');
   await casePage.close();
 
   const canceled = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -424,14 +475,19 @@ try {
   await phone.evaluate(() => window.scrollBy(0, 240));
   await phoneInspector.locator('[data-pico-part="switch"]').click();
   assert.equal(await mobileStage.getAttribute('data-walk-part'), 'switch', 'The narrow panel selection stays synced with the viewed part');
-  const phoneSceneLayout = await phone.evaluate(() => ({
-    headerBottom: document.querySelector('.site-header-wrap').getBoundingClientRect().bottom,
-    canvasTop: document.querySelector('[data-walk-canvas]').getBoundingClientRect().top,
-  }));
-  assert.ok(
-    Math.abs(phoneSceneLayout.canvasTop - phoneSceneLayout.headerBottom) <= 1,
-    'Selecting a phone-panel part frames the scene immediately below the sticky header',
-  );
+  assert.ok(await canvasAtHeader(phone), 'Selecting a phone-panel part frames the scene immediately below the sticky header');
+  await phone.locator('.room-mobile-index').tap();
+  await phone.locator('[data-room-index-view="tours"]').tap();
+  await phone.getByRole('link', { name: 'Start Power & controls tour' }).tap();
+  await phone.getByRole('button', { name: 'Run Pico experiment' }).tap();
+  const phoneChart = phone.locator('[data-lab-inline="pico"]');
+  const phoneCursor = phoneChart.getByRole('slider', { name: 'RC sample cursor' });
+  await phoneCursor.waitFor();
+  for (let index = 0; index < 3; index += 1) await phone.keyboard.press('Tab');
+  assert.ok(await phoneCursor.evaluate(control => control === document.activeElement), 'Keyboard focus can move into the inline phone chart');
+  await phone.keyboard.press('End');
+  assert.equal(await phone.locator('[data-pico-value="time"]').innerText(), '3.228 s');
+  assert.ok(await canvasAtHeader(phone), 'Opening and sampling in the phone chart keeps the 3D scene below the header');
   await mobile.close();
 
   const blocked = await browser.newContext();
@@ -450,12 +506,14 @@ try {
   assert.ok(await fallback.locator(host).isHidden());
   assert.equal(await fallback.locator('[data-room-brief="pico"]').isVisible(), true, 'WebGL fallback preserves the exact Pico case view');
   assert.ok(await fallback.locator('[data-room-back]').isVisible(), 'The illustrated station retains its usable Back control');
+  await fallback.locator('[data-pico-next]').click();
+  assert.equal(await fallback.locator('[data-pico-value="time"]').innerText(), '2.152 s', 'The Pico model is usable without WebGL');
   await fallback.locator('[data-room-back]').click();
   await fallback.locator('[data-room-brief="pico"]').waitFor({ state: 'hidden' });
   assert.ok(await fallback.locator('.room-hotspot').first().isVisible(), 'The illustrated fallback remains navigable');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, Pico parts, phone framing, live instruments, inline tour synchronization, lazy loading, axe, and illustrated fallback verified.');
+  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico OLED and switch, phone framing, shared tour readouts, lazy loading, axe, and illustrated fallback verified.');
 } finally {
   await browser.close();
 }

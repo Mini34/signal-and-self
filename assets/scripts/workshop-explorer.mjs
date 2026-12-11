@@ -1,3 +1,5 @@
+import { initializePicoControls } from "./workshop-pico-controls.mjs";
+
 const PROJECTS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const PROJECT_SET = new Set(PROJECTS);
 const ASPECT = 16 / 9;
@@ -191,6 +193,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   const picoButtons = [...(picoInspector?.querySelectorAll("[data-pico-part]") ?? [])];
   const picoNotes = [...(picoInspector?.querySelectorAll("[data-pico-part-note]") ?? [])];
   if (!viewportNode || !worldNode || !panel || briefs.size === 0) return () => {};
+  const picoControls = initializePicoControls(root);
 
   for (const id of PROJECTS) {
     const brief = briefs.get(id);
@@ -286,6 +289,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     walkIsUrlRequested = false;
     const runtime = walkRuntime;
     walkRuntime = null;
+    picoControls?.setPainter(null);
     delete root.dataset.roomWalk;
     walkHost.hidden = true;
     runtime?.dispose();
@@ -333,8 +337,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       const moduleVersion = new URL(import.meta.url).search;
       const walkthroughModule = new URL("./workshop-walkthrough.mjs", import.meta.url);
       walkthroughModule.search = moduleVersion;
+      const benchModule = new URL("./workshop-bench-controls.mjs", import.meta.url);
+      benchModule.search = moduleVersion;
       const [{ createWalkthrough }, { initializeBenchControls }] = await Promise.all([
-        import(walkthroughModule.href), import("./workshop-bench-controls.mjs"),
+        import(walkthroughModule.href), import(benchModule.href),
       ]);
       if (token !== walkLoadToken || controller.signal.aborted) return;
       const runtime = await createWalkthrough(walkHost, {
@@ -345,9 +351,16 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
         },
         onInspect: choosePicoPart,
         onInstrument: id => benchControls?.advance(id),
+        onPicoControl: part => {
+          if (activeId !== "pico") return;
+          choosePicoPart(part);
+          if (part === "display") picoControls?.advance();
+          if (part === "switch") picoControls?.togglePower();
+        },
       });
       if (token !== walkLoadToken || controller.signal.aborted) { runtime?.dispose?.(); return; }
       walkRuntime = runtime;
+      picoControls?.setPainter(state => runtime.renderInstrument("pico", state));
       benchControls = initializeBenchControls(root, walkRuntime.instrumentNames, walkRuntime.renderInstrument);
       highlightEquipment(null);
       root.dataset.roomWalk = "true";
@@ -746,18 +759,19 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
       && (!enter3d.target || enter3d.target === "_self")) {
       const destination = new URL(enter3d.href, window.location.href);
+      const station = stationFromHash(destination.hash);
       if (destination.origin === window.location.origin && destination.pathname === window.location.pathname
-        && destination.hash === "#workbench") {
+        && (destination.hash === "#workbench" || briefs.has(station))) {
         event.preventDefault();
         destination.searchParams.set("workshop", "3d");
         destination.searchParams.delete("tour");
         if (destination.href !== window.location.href) {
           const state = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
-          window.history.pushState({ ...state, workshopStation: null }, "", destination);
+          window.history.pushState({ ...state, workshopStation: station }, "", destination);
         }
         if (root.dataset.roomIndexOpen === "true") toggleIndex(false, false);
         syncFromLocation({ restoreFocus: false });
-        if (walkRuntime) {
+        if (walkRuntime && !station) {
           root.scrollIntoView({ block: "start", behavior: "instant" });
           focusWithoutScroll(walkCanvas);
         }
@@ -963,6 +977,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     resizeObserver?.disconnect();
     if (resizeHandler) window.removeEventListener("resize", resizeHandler);
     document.removeEventListener("click", onClick);
+    picoControls?.dispose();
     viewportNode.removeEventListener("pointerleave", leaveRoomPointer);
     root.removeEventListener("keydown", onEscape, true);
     document.removeEventListener("toggle", onIndexToggle, true);

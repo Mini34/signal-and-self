@@ -58,6 +58,10 @@ def build_pico_exhibit(cube, cyl, bar, empty, materials):
     for x in [-3.47, -3.42, -3.37, -3.32]:
         cube("OLED header", (x, 4.105, 1.13), (.016, .017, .012), "pico_copper")
     empty("PicoPart_display", (-3.39, 4.01, 1.16))
+    # Local XY is the face of the display. The glTF axis conversion turns its
+    # normal upward and its local top toward the back of the workshop.
+    screen_anchor = empty("Screen_pico", (-3.39, 4.01, 1.137))
+    screen_anchor.rotation_euler.x = -math.pi / 2
 
     # Capacitor and small RC parts, keeping their topology illustrative.
     cyl("1000 uF capacitor", (-4.48, 4.35, 1.19), .032, .12, "black", verts=12)
@@ -71,7 +75,7 @@ def build_pico_exhibit(cube, cyl, bar, empty, materials):
 
     cube("manual switch PCB", (-3.33, 4.76, 1.09), (.37, .12, .024), "pcb", .015)
     cube("manual slide switch", (-3.33, 4.76, 1.115), (.10, .065, .035), "black", .005)
-    cube("manual switch slider", (-3.315, 4.76, 1.14), (.027, .027, .025), "steel")
+    cube("PicoSwitchLever", (-3.315, 4.76, 1.14), (.027, .027, .025), "steel")
     for x in [-3.47, -3.19]:
         cyl("switch contact", (x, 4.76, 1.11), .019, .012, "pico_copper", verts=10)
     empty("PicoPart_switch", (-3.33, 4.76, 1.17))

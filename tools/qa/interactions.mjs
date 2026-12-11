@@ -269,7 +269,9 @@ try {
  await guidedPicoSlider.waitFor({state:'visible'});
  check('Opening the guided Pico experiment exposes its inline controls',await picoTourOpen.getAttribute('aria-expanded')==='true'&&await picoInline.isVisible()&&await picoInline.locator('[data-lab-inline-close]').isVisible()&&await picoInline.locator('[data-room-tour-inline-next]').getAttribute('href')===await tourStep.getByRole('link',{name:/Next · Power quality/}).getAttribute('href'));
  await guidedPicoSlider.press('End');
- check('The guided Pico instrument input changes the actual RC cursor readout',await guidedPicoContent.locator('.lab-chart .lab-status').innerText().then(t=>t.includes('3.15 s')));
+ check('The guided Pico cursor has thirteen quarter-τ samples',await guidedPicoSlider.getAttribute('max')==='12'&&await guidedPicoSlider.getAttribute('step')==='1');
+ check('The guided Pico instrument ends at 3.228 seconds',await guidedPicoContent.locator('.lab-chart .lab-status').innerText().then(t=>t.includes('3.228 s')));
+ check('The same-visit station OLED follows the inline sample cursor',await room.locator('[data-pico-bench]:visible [data-pico-value="time"]').innerText()==='3.228 s');
  await guidedPicoContent.getByRole('button',{name:'The web model proves the prototype was retested today.',exact:true}).click();
  check('An incorrect Pico evidence choice gives feedback without recording completion',await guidedPicoContent.locator('[data-outcome="try-again"]').isVisible()&&await tourCount.innerText().then(t=>/0\s+of\s+3\s+completed/i.test(t))&&!(await tourStep.locator('[data-room-tour][data-room-open="pico"]').getAttribute('data-room-tour-complete')));
  await guidedPicoContent.getByRole('button',{name:'The modeled 1.10 s estimate is close to the recorded 1.076–1.079 s range.',exact:true}).click();

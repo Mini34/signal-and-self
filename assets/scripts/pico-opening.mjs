@@ -1,8 +1,5 @@
-const TAU_SECONDS = 1.076;
-const CHARGING_STEPS = [1, 2, 3, 0];
-
-const formatTime = seconds => `${seconds.toFixed(3)} s`;
-const formatCharge = percent => `${percent.toFixed(1)}%`;
+import { picoChargeAt } from "./pico-charge.mjs";
+import { advancePicoCharge, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-pico";
 
 /** Initialize the progressive charging-curve control for a Pico opening. */
 export function initializePicoOpening(root = document.querySelector("[data-pico-opening]")) {
@@ -13,21 +10,24 @@ export function initializePicoOpening(root = document.querySelector("[data-pico-
   const time = root.querySelector("[data-opening-time]");
   const charge = root.querySelector("[data-opening-charge]");
   const meter = root.querySelector("[data-opening-meter]");
+  const label = root.querySelector("[data-opening-label]");
   if (!stage || !next || !time || !charge || !meter) return false;
 
-  let stateIndex = 0;
+  const workshop = root.ownerDocument.querySelector("[data-workshop]") ?? root;
   const render = () => {
-    const step = CHARGING_STEPS[stateIndex];
-    const fraction = -Math.expm1(-step);
-    time.textContent = formatTime(step * TAU_SECONDS);
-    charge.textContent = formatCharge(fraction * 100);
-    meter.style.setProperty("--opening-charge", `${fraction * 100}%`);
-    next.style.setProperty("--opening-oled-glow", String(0.12 + fraction * 0.26));
+    const { step, powered } = readWorkbenchScenario(workshop, "pico");
+    const { seconds, percent } = picoChargeAt(step);
+    time.textContent = powered ? `${seconds.toFixed(3)} s` : "—";
+    charge.textContent = powered ? `${percent.toFixed(1)}%` : "—";
+    if (label) label.textContent = powered ? "Capacitor charge model" : "Charge model powered off";
+    next.setAttribute("aria-label", powered ? "Advance the simulated capacitor charge" : "Power on the simulated instrument");
+    meter.style.setProperty("--opening-charge", `${powered ? percent : 0}%`);
+    next.style.setProperty("--opening-oled-glow", String(powered ? 0.12 + percent * 0.0026 : 0));
   };
 
-  next.addEventListener("click", () => {
-    stateIndex = (stateIndex + 1) % CHARGING_STEPS.length;
-    render();
+  next.addEventListener("click", () => advancePicoCharge(workshop, { powerOnIfOff: true }));
+  workshop.addEventListener("workbenchscenario", (event) => {
+    if (event.detail.station === "pico") render();
   });
   render();
   next.hidden = false;

@@ -127,6 +127,7 @@ def empty(name, loc):
     o = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(o)
     o.location = loc
+    return o
 
 
 def pendant(x, y):
@@ -389,6 +390,7 @@ for material in M.values():
         o
         for o in bpy.context.scene.objects
         if o.type == "MESH"
+        and o.name != "PicoSwitchLever"
         and len(o.data.materials)
         and o.data.materials[0] == material
     ]

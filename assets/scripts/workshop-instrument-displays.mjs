@@ -35,6 +35,26 @@ function trace(ctx, samples, field, box, range, color, width) {
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
 }
 
+export function paintPico(ctx, state = {}) {
+  const w = 600, h = 400;
+  setup(ctx, w, h);
+  ctx.fillStyle = '#020807'; ctx.fillRect(0, 0, w, h);
+  if (state.powered) {
+    const percent = Math.max(0, Math.min(100, Number(state.percent) || 0));
+    const seconds = Math.max(0, Number(state.seconds) || 0);
+    text(ctx, 'RC CHARGE', 30, 39, 25, C.cyan, 700);
+    text(ctx, 'SIMULATED', 570, 39, 20, C.muted, 700, 'right');
+    text(ctx, `${number(percent, 1)}%`, 30, 150, 106, C.white, 750);
+    text(ctx, 'ELAPSED', 570, 118, 20, C.muted, 700, 'right');
+    text(ctx, `${number(seconds, 3)} s`, 570, 160, 38, C.cyan, 700, 'right');
+    ctx.fillStyle = '#17332d'; ctx.fillRect(30, 249, 540, 26);
+    ctx.fillStyle = C.cyan; ctx.fillRect(30, 249, 540 * percent / 100, 26);
+    text(ctx, '0%', 30, 315, 20, C.muted, 600);
+    text(ctx, '100%', 570, 315, 20, C.muted, 600, 'right');
+  }
+  ctx.restore();
+}
+
 export function paintScope(ctx, state = {}) {
   setup(ctx, 800, 480);
   const fault = state.scenario === 'sag' || state.scenario === 'swell';

@@ -1,5 +1,6 @@
 import { INTERVAL_HOURS, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
-import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs";
+import { picoChargeAt, PICO_LAST_STEP, PICO_TAU_SECONDS } from "./pico-charge.mjs";
+import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-pico";
 
 export { classifyVoltageRms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 export const projectCaseUrl = (file, moduleUrl = import.meta.url) => new URL(`../../pages/${file}`, moduleUrl).href;
@@ -117,13 +118,15 @@ function renderPico(content, context = {}) {
   const controls = el("div", { class: "lab-controls" });
   const mode = el("select", { "aria-label": "Pico recorded example" });
   mode.append(el("option", { value: "rc" }, "RC time-constant comparison"), el("option", { value: "power" }, "Power / energy recorded example"));
-  const samples = [0, .35, .7, 1.05, 1.4, 1.75, 2.1, 2.45, 2.8, 3.15];
+  const samples = inline
+    ? Array.from({ length: PICO_LAST_STEP + 1 }, (_, step) => picoChargeAt(step).seconds)
+    : [0, .35, .7, 1.05, 1.4, 1.75, 2.1, 2.45, 2.8, 3.15];
   const range = el("input", { type: "range", min: "0", max: String(samples.length - 1), step: "1", value: "0", "aria-label": "RC sample cursor" });
   controls.append(mode, range);
   const chart = el("div", { class: "lab-chart" });
   const plot = makePlot("Illustrative RC fitted curves"); addPlotAxes(plot);
   const legend = el("p", { class: "lab-chart-key" }, "Line key: recorded τ fit 1.076 s (solid); recorded τ fit 1.079 s (dashed); illustrative nominal fit τ 1.10 s (dotted). Curves are normalized to a unit step.");
-  for (const [tau, dash, color] of [[1.076, "", "#2166ac"], [1.079, "7 4", "#b24b18"], [1.10, "2 4", "#26734d"]]) {
+  for (const [tau, dash, color] of [[PICO_TAU_SECONDS, "", "#2166ac"], [1.079, "7 4", "#b24b18"], [1.10, "2 4", "#26734d"]]) {
     appendCurve(plot, samples.map(t => 1 - Math.exp(-t / tau)), { color, dash });
   }
   const cursor = el("p", { class: "lab-status", role: "status", "aria-live": "polite" });
@@ -142,15 +145,35 @@ function renderPico(content, context = {}) {
     if (isRC) {
       const index = Number(range.value);
       const t = samples[index];
-      cursor.textContent = `Cursor: ${t.toFixed(2)} s after the illustrative step. Fit values: τ=1.076 s → ${(1 - Math.exp(-t / 1.076)).toFixed(3)}; τ=1.079 s → ${(1 - Math.exp(-t / 1.079)).toFixed(3)}; assumed τ=1.10 s → ${(1 - Math.exp(-t / 1.10)).toFixed(3)}.`;
+      const charge = 1 - Math.exp(-t / PICO_TAU_SECONDS);
+      const powered = !inline || readWorkbenchScenario(context.instrumentRoot, "pico").powered;
+      const time = t.toFixed(inline ? 3 : 2);
+      range.disabled = !powered;
+      range.setAttribute("aria-valuetext", `${time} seconds, ${(charge * 100).toFixed(1)} percent modeled charge`);
+      cursor.textContent = !powered
+        ? "The model is powered off. Use the power switch to start a new charge."
+        : `Cursor: ${time} s after the illustrative step. Fit values: τ=1.076 s → ${charge.toFixed(3)}; τ=1.079 s → ${(1 - Math.exp(-t / 1.079)).toFixed(3)}; assumed τ=1.10 s → ${(1 - Math.exp(-t / 1.10)).toFixed(3)}.`;
       record.textContent = "Hardware evidence: RC τ 1.076–1.079 s and capacitance estimates 1076–1079 µF. Illustrative comparison assumes nominal τ = 1.10 s; it is not a measured third run.";
-      if (inline) markPlotSample(plot, index, samples.length, [[1 - Math.exp(-t / 1.076), "#2166ac"]]);
+      if (inline && powered) markPlotSample(plot, index, samples.length, [[charge, "#2166ac"]]);
+      else if (inline) plot.querySelector("[data-lab-sample-marker]")?.remove();
     } else {
       cursor.hidden = true;
       record.textContent = "Recorded hardware example from the project README: 2.996 V, 0.469 A, 1.404 W. These values are a documented example, not a live reading from this page.";
     }
   }
-  mode.addEventListener("change", update); range.addEventListener("input", update); update();
+  mode.addEventListener("change", update);
+  range.addEventListener("input", () => {
+    if (!inline || !changeWorkbenchScenario(context.instrumentRoot, "pico", { step: Number(range.value) })) update();
+  });
+  if (inline) {
+    range.value = String(readWorkbenchScenario(context.instrumentRoot, "pico").step);
+    context.instrumentRoot.addEventListener("workbenchscenario", (event) => {
+      if (event.detail.station !== "pico") return;
+      range.value = String(event.detail.state.step);
+      update();
+    }, { signal: context.signal });
+  }
+  update();
   if (inline) {
     const notes = el("details", { class: "lab-component" });
     notes.append(el("summary", {}, "Model and measurement notes"), task, legend, summary);
@@ -477,6 +500,23 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   function render(id, trigger = opener, guided = false) {
     open(id, trigger, guided);
   }
+  function focusInlineControl(control, alignStart = false) {
+    if (!control) return;
+    const panel = control.closest(".room-panel");
+    if (!panel || getComputedStyle(panel).overflowY === "visible") {
+      control.focus();
+      return;
+    }
+    if (alignStart && window.innerWidth <= 760 && root.dataset.roomWalk === "true") {
+      root.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    control.focus({ preventScroll: true });
+    const target = control.getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    if (alignStart || target.top < bounds.top || target.bottom > bounds.bottom) {
+      panel.scrollTop += target.top - bounds.top - 14;
+    }
+  }
   function mountInline(id, target) {
     if (inlineMounted.has(id) || inlineLoading.has(id)) return;
     const project = PROJECTS[id];
@@ -488,7 +528,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
       const reset = () => {
         controller.abort();
         resetWorkbenchScenario(root, id);
-        mount(renderer).focus();
+        focusInlineControl(mount(renderer));
       };
       const resetButton = mountRenderer(renderer, target, reset, context, true);
       inlineMounted.add(id);
@@ -515,8 +555,8 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     host.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
     heading.textContent = PROJECTS[id].title;
-    heading.focus();
     mountInline(id, target);
+    focusInlineControl(heading, true);
   }
   function showDebrief() {
     renderSequence += 1;
@@ -552,7 +592,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
       for (const trigger of tourLaunches) {
         if (trigger.dataset.labTourOpen === id) trigger.setAttribute("aria-expanded", "false");
       }
-      host.closest("[data-room-brief]")?.querySelector("[data-room-tour-step]:not([hidden]) [data-lab-tour-open]")?.focus();
+      focusInlineControl(host.closest("[data-room-brief]")?.querySelector("[data-room-tour-step]:not([hidden]) [data-lab-tour-open]"));
     });
     host.querySelector("[data-lab-inline-content]")?.addEventListener("labanswer", event => markCorrect(event.detail.correct, id));
   }

@@ -2,6 +2,24 @@
 
 
 def bench_controls(project_key):
+    if project_key == 'pico':
+        return '''<section class="bench-panel pico-bench" data-pico-bench aria-labelledby="pico-bench-title">
+  <h3 id="pico-bench-title">Capacitor charge model</h3>
+  <p class="bench-panel-intro">Sample the RC curve at each time constant. In 3D, click the OLED to sample and the switch to toggle power.</p>
+  <div class="pico-bench-face" role="status" aria-atomic="true">
+    <div class="bench-readings">
+      <div><span>Charge</span><strong data-pico-value="charge">63.2%</strong></div>
+      <div><span>Elapsed time</span><strong data-pico-value="time">1.076 s</strong></div>
+      <div><span>Power</span><strong data-pico-value="power">On</strong></div>
+    </div>
+    <span class="pico-bench-meter" aria-hidden="true"></span>
+  </div>
+  <div class="bench-options" role="group" aria-label="Capacitor model controls">
+    <button type="button" data-pico-next>Advance charge</button>
+    <button type="button" data-pico-power aria-pressed="true">Power switch</button>
+    <button type="button" data-pico-reset>Reset charge</button>
+  </div>
+</section>'''
     if project_key == 'quality':
         return '''<section class="bench-panel" data-bench-station="quality" aria-labelledby="bench-quality-title" hidden>
   <h3 id="bench-quality-title">Power quality instrument</h3>

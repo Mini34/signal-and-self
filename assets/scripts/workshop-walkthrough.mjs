@@ -18,7 +18,7 @@ import {
   ACESFilmicToneMapping,
   GLTFLoader,
 } from "../vendor/workshop-three.mjs";
-import { paintMicrogrid, paintScope } from "./workshop-instrument-displays.mjs";
+import { paintMicrogrid, paintPico, paintScope } from "./workshop-instrument-displays.mjs?v=20261211-pico";
 
 const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
@@ -26,6 +26,7 @@ const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
 const EYE_HEIGHT = 1.62;
 const SPAWN = { x: 0, z: 3.4, yaw: 0, pitch: 0 };
 const INSTRUMENT_SCREENS = {
+  pico: { width: 0.148, height: 0.098, pixels: [600, 400], paint: paintPico },
   quality: { width: 0.936, height: 0.55, pixels: [800, 480], paint: paintScope },
   microgrid: { width: 1.707, height: 0.953, pixels: [864, 488], paint: paintMicrogrid },
 };
@@ -93,7 +94,7 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 
 /** Attach the optional first-person room runtime to the host prepared by the room controller. */
 export async function createWalkthrough(host, {
-  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {}, signal,
+  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {}, onPicoControl = () => {}, signal,
 } = {}) {
   if (signal?.aborted) throw signal.reason;
   const canvas = host?.querySelector("[data-walk-canvas]");
@@ -171,6 +172,8 @@ export async function createWalkthrough(host, {
   let raf = 0;
   let resizeObserver;
   let sceneRoot = null;
+  let picoLever = null;
+  let picoLeverBase = null;
   const loader = new GLTFLoader();
 
   renderer.outputColorSpace = SRGBColorSpace;
@@ -541,7 +544,7 @@ export async function createWalkthrough(host, {
   function updateProjection() {
     if (!viewportWidth || !viewportHeight) return;
     camera.aspect = viewportWidth / viewportHeight;
-    if (instruments.has(currentStation)) {
+    if (currentStation !== "pico" && instruments.has(currentStation)) {
       // Keep the full screen in frame even when the exhibit pane is unusually tall.
       camera.fov = Math.min(88, MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 28 / 180) / Math.min(1, camera.aspect))));
     } else camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
@@ -564,6 +567,7 @@ export async function createWalkthrough(host, {
         new MeshBasicMaterial({ map: texture, toneMapped: false }),
       );
       anchor.getWorldPosition(mesh.position);
+      if (id === "pico") anchor.getWorldQuaternion(mesh.quaternion);
       mesh.visible = false;
       scene.add(mesh);
       instruments.set(id, { ...config, mesh, context, texture });
@@ -571,6 +575,10 @@ export async function createWalkthrough(host, {
   }
 
   function renderInstrument(id, state) {
+    if (id === "pico" && picoLever && picoLeverBase) {
+      picoLever.position.copy(picoLeverBase);
+      if (!state?.powered) picoLever.position.x -= 0.030;
+    }
     const screen = instruments.get(id);
     if (!screen || disposed) return;
     screen.paint(screen.context, state);
@@ -702,17 +710,23 @@ export async function createWalkthrough(host, {
       0.5,
     ).unproject(camera);
     const ray = point.sub(camera.position).normalize();
-    if (screen) {
-      if (!screen.mesh.visible || ray.z >= -0.0001) return null;
-      const center = screen.mesh.position;
-      const depth = (center.z - position.z) / ray.z;
-      const inside = Math.abs(position.x + ray.x * depth - center.x) <= screen.width / 2
-        && Math.abs(position.y + ray.y * depth - center.y) <= screen.height / 2;
-      return depth > 0 && inside ? { instrument: currentStation } : null;
+    if (screen?.mesh.visible) {
+      const normal = new Vector3(0, 0, 1).applyQuaternion(screen.mesh.quaternion);
+      const denominator = ray.dot(normal);
+      if (denominator < -0.0001) {
+        const depth = new Vector3().subVectors(screen.mesh.position, camera.position).dot(normal) / denominator;
+        const hit = camera.position.clone().addScaledVector(ray, depth);
+        screen.mesh.updateMatrixWorld();
+        screen.mesh.worldToLocal(hit);
+        if (depth > 0 && Math.abs(hit.x) <= screen.width / 2 && Math.abs(hit.y) <= screen.height / 2) {
+          return currentStation === "pico" ? { picoControl: "display" } : { instrument: currentStation };
+        }
+      }
+      if (currentStation !== "pico") return null;
     }
     if (currentStation === "pico") {
       const part = picoPartAt(ray);
-      return part ? { part } : null;
+      return part === "switch" && picoLever ? { picoControl: "switch" } : part ? { part } : null;
     }
     const equipment = pickEquipment(camera.position.toArray(), ray.toArray());
     if (equipment) return { equipment };
@@ -735,7 +749,7 @@ export async function createWalkthrough(host, {
     if (event.button !== 0 || drag) return;
     stopArrival();
     const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
-    if (currentStation && !hit?.part && !hit?.instrument) return;
+    if (currentStation && !hit?.part && !hit?.instrument && !hit?.picoControl) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
     canvas.setPointerCapture?.(event.pointerId);
     canvas.focus({ preventScroll: true });
@@ -745,7 +759,7 @@ export async function createWalkthrough(host, {
       if (event.pointerType !== "touch" && !heldMoves.size && !targetPose) {
         const target = targetAt(event.clientX, event.clientY);
         setHover(target?.equipment || target?.instrument || null);
-        setPartHover(target?.part || null);
+        setPartHover(target?.part || target?.picoControl || null);
         previewFloor(target?.floor || null);
       }
       return;
@@ -767,6 +781,7 @@ export async function createWalkthrough(host, {
     if (active.moved || !active.hit || Math.hypot(event.clientX - active.x, event.clientY - active.y) > dragThreshold) return;
     const hit = targetAt(event.clientX, event.clientY);
     if (hit?.equipment && hit.equipment === active.hit.equipment) onPick(hit.equipment);
+    else if (hit?.picoControl && hit.picoControl === active.hit.picoControl) onPicoControl(hit.picoControl);
     else if (hit?.part && hit.part === active.hit.part) onInspect(hit.part);
     else if (hit?.instrument && hit.instrument === active.hit.instrument) onInstrument(hit.instrument);
     else if (hit?.floor && active.hit.floor) walkTo(hit.floor);
@@ -840,6 +855,8 @@ export async function createWalkthrough(host, {
     });
     renderer.shadowMap.needsUpdate = true;
     sceneRoot.updateMatrixWorld(true);
+    picoLever = sceneRoot.getObjectByName("PicoSwitchLever");
+    picoLeverBase = picoLever?.position.clone() || null;
     mountInstrumentScreens();
     for (const [name, config] of Object.entries(PICO_PARTS)) {
       const marker = sceneRoot.getObjectByName(`PicoPart_${name}`);
@@ -875,6 +892,8 @@ export async function createWalkthrough(host, {
       node.style.removeProperty("top");
     }
     disposeTree(sceneRoot);
+    picoLever = null;
+    picoLeverBase = null;
     for (const { mesh } of instruments.values()) disposeTree(mesh);
     disposeTree(floorMarker);
     disposeTree(partMarker);

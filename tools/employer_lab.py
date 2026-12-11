@@ -135,6 +135,7 @@ def home_content(featured, project_card):
 
 
 def project_brief(key, number, title, kind, href, summary, body, evidence, guided_steps):
+    bench = bench_controls(key)
     inspector = '''<section class="pico-inspector" data-pico-inspector aria-labelledby="pico-inspector-heading" hidden>
           <h3 id="pico-inspector-heading">Inspect the prototype</h3>
           <p class="pico-inspector-intro">Select a part in the 3D view or below.</p>
@@ -165,9 +166,10 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         <h2 tabindex="-1">{title}</h2>
         <p class="room-brief-lede">{summary}</p>
         {guided_steps}
+        {bench if key == 'pico' else ''}
         {tour_experiment(key, title, href)}
         {inspector}
-        {bench_controls(key)}
+        {bench if key != 'pico' else ''}
         <div class="room-brief-actions">
           <button type="button" data-lab-open="{key}" hidden>Run the experiment</button>
           <a href="{href}">Full case study</a>
