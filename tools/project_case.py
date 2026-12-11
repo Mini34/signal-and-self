@@ -147,7 +147,7 @@ def project_case(project, related, checked_date):
         {source_links(project, station)}
       </section>
       <nav class="case-project-links" aria-label="Continue exploring projects">
-        <a href="../index.html?workshop=3d#station-{station}">Explore this exhibit in 3D <span aria-hidden="true">↗</span></a>
+        <a href="../workshop/?bench={station}">Explore this exhibit in 3D <span aria-hidden="true">↗</span></a>
         <a href="{escape(related_page)}"><span>Related project</span><strong>{escape(related['title'])} <span aria-hidden="true">→</span></strong></a>
       </nav>
     </div>

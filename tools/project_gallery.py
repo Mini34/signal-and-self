@@ -27,7 +27,7 @@ def _featured_panel(project, presentation):
           </div>
           <div class="featured-actions">
             <a class="featured-case" href="{escape(project['caseStudyPath'])}">Read case study <span aria-hidden="true">↗</span></a>
-            <a class="featured-exhibit" href="?workshop=3d#station-{station}" data-walk-enter>Try in 3D <span aria-hidden="true">↗</span></a>
+            <a class="featured-exhibit" href="workshop/?bench={station}">Try in 3D <span aria-hidden="true">↗</span></a>
           </div>
           <details class="featured-scope">
             <summary>Build and limits</summary>
@@ -63,7 +63,7 @@ def featured_projects(featured, presentation, workshop_titles):
           <p>Team 18444 adapted the chassis and intake to collect and carry up to three game balls.</p>
           <div class="featured-team-links">
             <a href="pages/project-spartan-apex-aries.html">Read the team case study</a>
-            <a href="?workshop=3d#station-aries" data-walk-enter>Test the intake in 3D <span aria-hidden="true">↗</span></a>
+            <a href="workshop/?bench=aries">Test the intake in 3D <span aria-hidden="true">↗</span></a>
           </div>
         </div>
       </article>

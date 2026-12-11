@@ -58,6 +58,26 @@ body[data-page="home"] .brand-mark {
     display: none;
   }
 }
+.workshop-archive-summary {
+  min-height: 44px;
+  padding-block: .9rem;
+  color: #e1ede2;
+  font-weight: 650;
+  cursor: pointer;
+}
+.workshop-archive {
+  background: #182824;
+}
+.workshop-archive-summary::marker {
+  color: #aaccb5;
+}
+.workshop-archive-summary:focus-visible {
+  outline: 2px solid #efdc9e;
+  outline-offset: -2px;
+}
+.workshop-archive[open] .workshop-archive-summary {
+  margin-bottom: 1rem;
+}
 .workshop {
   --room-width: 1536px;
   --room-height: 864px;
@@ -573,7 +593,7 @@ body[data-page="home"] .brand-mark {
 }
 .workshop[data-room-active]
   .room-toolbar
-  :is([data-room-reset], [data-room-labels], [data-room-motion], a) {
+  :is([data-room-reset], [data-room-labels], [data-room-motion], a[href="#fieldbook"]) {
   display: none;
 }
 .room-toolbar :is(button, a),

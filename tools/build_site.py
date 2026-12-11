@@ -29,8 +29,8 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workbench-input-20261211'
-WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening', 'project-gallery')
+CAREER_CSS_VERSION = 'kinetic-cover-20261211'
+WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening', 'project-gallery', 'kinetic-cover')
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -66,23 +66,22 @@ def hero(kicker, title, description, extra=''):
 
 def header(page, root):
     routes = [
-        ('home', 'Workshop', 'index.html#workbench'),
-        ('initiatives', 'Projects', 'pages/initiatives.html'),
+        ('workshop', 'Workshop', 'workshop/'),
+        ('initiatives', 'Projects', '#featured-work' if page == 'home' else 'pages/initiatives.html'),
         ('resume', 'Résumé', 'pages/resume.html'),
         ('contact', 'Contact', 'index.html#contact'),
     ]
     nav_items = []
     for key, label, path in routes:
         current = ' aria-current="page"' if key == page and key != 'home' else ''
-        index_toggle = ' data-room-index-toggle' if page == 'home' and key == 'initiatives' else ''
-        nav_items.append(f'<a href="{url(path, root)}"{current}{index_toggle}>{label}</a>')
+        nav_items.append(f'<a href="{url(path, root)}"{current}>{label}</a>')
     nav = ''.join(nav_items)
     brand_title = 'Signal &amp; Self' if page == 'home' else 'Mina Soliman'
     mobile_links = ''
     if page in {'home', 'case-study'}:
-        index_toggle = ' data-room-index-toggle' if page == 'home' else ''
+        projects_path = '#featured-work' if page == 'home' else url('pages/initiatives.html', root)
         mobile_links = (
-            f'<a class="room-mobile-index" href="{root}pages/initiatives.html"{index_toggle}>Projects</a>'
+            f'<a class="room-mobile-index" href="{projects_path}">Projects</a>'
             f'<a class="portfolio-mobile-resume" href="{root}pages/resume.html">Résumé</a>'
         )
     return f'''<div class="site-header-wrap site-shell" id="site-header"><header class="site-header">
@@ -159,7 +158,7 @@ def page(path, key, title, description, content, module=None, schema=None, socia
     else:
         career_styles = ''
     career_modules = {
-        'home': ('pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence', 'project-gallery'),
+        'home': ('kinetic-cover', 'pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence', 'project-gallery'),
         'case-study': ('workshop-experiment-launcher', 'workshop-evidence'),
     }
     career_script = ''.join(
@@ -174,10 +173,7 @@ def page(path, key, title, description, content, module=None, schema=None, socia
     og_type = 'article' if key == 'case-study' else 'website'
     if key == 'home':
         social_art = 'pico-opening-hero.webp'
-        page_preloads = (
-            f'<link rel="preload" href="{root}assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high">'
-            f'<link rel="preload" href="{root}assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">'
-        )
+        page_preloads = f'<link rel="preload" href="{root}assets/images/kinetic-cover-orb.webp" as="image" fetchpriority="high">'
     else:
         page_preloads = ''.join(
             f'<link rel="preload" href="{root}assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>'
@@ -385,12 +381,12 @@ def generate():
     home(); work(); resume(); about(); notes(); evidence(); journey(); privacy(); case_studies(); reflection()
     page('404.html','not-found','Page not found — Signal & Self','Return to Mina Soliman’s portfolio, engineering work, or résumé.',hero('404','This page is off the map.','The link may have moved. Your next useful path is still here.',f'<div class="button-row">{link("Home",BASE,cls="button button-primary")}{link("Engineering work",BASE+"pages/initiatives.html",cls="button button-quiet")}</div>'))
     # A project Pages 404 can be served at arbitrary path depth; asset URLs must be absolute.
-    for path in ('assets/','index.html','pages/'):
+    for path in ('assets/', 'index.html', 'pages/', 'workshop/'):
         OUTPUT['404.html']=OUTPUT['404.html'].replace(f'="{path}',f'="{BASE_PATH}{path}')
     OUTPUT['404.html']=OUTPUT['404.html'].replace('data-root="."',f'data-root="{BASE_PATH}"')
     search = [
         {'title':'Aries · Spartan Apex Robotics', 'type':'Team project', 'terms':'FIRST Tech Challenge FTC 18444 robot intake chassis', 'href':'pages/project-spartan-apex-aries.html'},
-        {'title':'Engineering Workshop', 'type':'Interactive portfolio', 'terms':'pico microgrid outage battery dispatch power waveform instrumentation testing CAN Aries Trailhead', 'href':'index.html#workbench'},
+        {'title':'Engineering Workshop', 'type':'Interactive portfolio', 'terms':'pico microgrid outage battery dispatch power waveform instrumentation testing CAN Aries Trailhead', 'href':'workshop/'},
         {'title':'Résumé', 'type':'Education and experience', 'terms':'mina soliman resume University of Toronto electrical engineering PEY internships skills contact', 'href':'pages/resume.html'},
     ]
     for project in ENGINEERING:
@@ -405,6 +401,7 @@ def generate():
     paths=[path for path in OUTPUT if path.endswith('.html') and path!='404.html' and path not in ARCHIVE_PAGES]
     portfolio_urls=''.join(f'<url><loc>{BASE+(path if path!="index.html" else "")}</loc><lastmod>{D["site"]["lastUpdated"]}</lastmod></url>' for path in paths)
     portfolio_urls += ''.join(f'<url><loc>{BASE}{path}</loc></url>' for path in STANDALONE_PAGES)
+    portfolio_urls += f'<url><loc>{BASE}workshop/</loc></url>'
     OUTPUT['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+portfolio_urls+'</urlset>\n'
     OUTPUT['robots.txt']=f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     OUTPUT['assets/data/collection-counts.json']=json.dumps({'projects':len(PROJECTS),'featuredProjects':len(FEATURED),'engineeringProjects':len(ENGINEERING),'notes':len(NOTES),'updates':len(UPDATES)},indent=2)+'\n'

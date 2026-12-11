@@ -14,7 +14,13 @@ const visited = new Set();
 const host = '[data-walk-host]';
 const toggle = '[data-walk-toggle]';
 
+async function openArchive(page) {
+  const archive = page.locator('[data-workshop-archive]');
+  if (await archive.getAttribute('open') === null) await archive.locator('summary').first().click();
+}
+
 async function enter(page) {
+  await openArchive(page);
   await page.locator(toggle).click();
   await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
   await page.waitForFunction(() => document.querySelector('[data-workshop]').dataset.roomWalk === 'true');
@@ -96,27 +102,28 @@ try {
     return url.origin === new URL(base).origin
       && url.pathname === `${new URL(base).pathname.replace(/\/$/, '')}/assets/models/workshop.glb`;
   });
-  const entry = page.getByRole('link', { name: 'Enter 3D workshop' });
+  const entry = page.getByRole('link', { name: 'Enter the earlier 3D workshop' });
+  await page.locator('[data-pico-demo] summary').click();
   const openingBeforeEntry = await page.locator('[data-pico-opening]').elementHandle();
   await page.locator('[data-opening-next]').click();
   assert.equal(await page.locator('[data-opening-charge]').innerText(), '86.5%', 'The OLED reaches its two-τ state before workshop entry');
   await entry.click();
   await page.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#workbench');
   await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
-  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'The hero link opens the 3D workshop');
-  assert.ok(await openingBeforeEntry.evaluate(node => node.isConnected), 'Hero entry keeps the same document');
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'The reconstruction link opens the earlier 3D workshop');
+  assert.ok(await openingBeforeEntry.evaluate(node => node.isConnected), 'Earlier room entry keeps the same document');
   await openingBeforeEntry.dispose();
   await page.goBack();
   await page.waitForURL(url => url.searchParams.get('workshop') !== '3d' && url.hash !== '#workbench');
   await page.locator(`${host}[data-walk-ready="true"]`).waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), null, 'Back releases the hero-scoped 3D view');
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), null, 'Back releases the URL-requested 3D view');
   await page.goForward();
   await page.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#workbench');
   await page.locator(`${host}[data-walk-ready="true"]`).waitFor();
-  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'Forward reopens the hero-scoped 3D view');
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'Forward reopens the URL-requested 3D view');
   await page.getByRole('button', { name: 'Return to illustrated view' }).click();
   await page.waitForURL(url => url.searchParams.get('workshop') !== '3d');
-  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), null, 'Exiting the requested hero view clears its URL scope');
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), null, 'Exiting the requested earlier view clears its URL scope');
   await enter(page);
   const model = await modelPromise;
   assert.equal(model.status(), 200);
@@ -195,7 +202,7 @@ try {
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Leaving an exhibit restores the walking pose');
   const workbenchPose = await stage.getAttribute('data-walk-position');
-  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.locator('[data-room-archive-index]').click();
   await page.getByRole('link', { name: 'Open Aries on map' }).click();
   await page.waitForURL('**/#station-aries');
   const ariesPitch = Number((await stage.getAttribute('data-walk-position')).split(',')[3]);
@@ -260,14 +267,14 @@ try {
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'A guided route preserves the walking viewpoint on return');
 
-  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.locator('[data-room-archive-index]').click();
   await page.getByRole('link', { name: 'Open Pico 2 W on map' }).click();
   await page.waitForURL('**/#station-pico');
   const picoInspector = page.locator('[data-pico-inspector]');
   assert.ok(await picoInspector.isVisible(), 'The 3D Pico station exposes its component inspector');
   const picoBench = page.locator('[data-pico-bench]:visible').first();
   assert.ok(await picoBench.isVisible(), 'The Pico station exposes its live measurement panel');
-  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '86.5%', 'The same-page hero measurement carries into the Pico station');
+  assert.equal(await picoBench.locator('[data-pico-value="charge"]').innerText(), '86.5%', 'The same-page reconstruction measurement carries into the Pico station');
   assert.equal(await picoBench.locator('[data-pico-value="time"]').innerText(), '2.152 s');
   const picoPower = picoBench.locator('[data-pico-power]');
   assert.equal(await picoPower.getAttribute('aria-pressed'), 'true', 'The Pico starts powered');
@@ -345,6 +352,7 @@ try {
     try { await route.continue(); } catch { /* The browser may cancel the request with the walkthrough. */ }
   });
   await canceledPage.goto(`${base}/`, { waitUntil: 'networkidle' });
+  await openArchive(canceledPage);
   const modelRequested = canceledPage.waitForRequest(modelPath);
   await canceledPage.locator(toggle).click();
   const pendingModel = await modelRequested;
@@ -359,7 +367,7 @@ try {
   assert.ok(await canceledPage.locator(host).isHidden(), 'The canceled walkthrough remains unmounted');
   await canceled.close();
 
-  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.locator('[data-room-archive-index]').click();
   await page.getByRole('link', { name: 'Open Power quality on map' }).click();
   await page.waitForURL('**/#station-quality');
   const qualityBench = page.locator('[data-bench-station="quality"]');
@@ -389,7 +397,7 @@ try {
   assert.ok(await qualityBench.isHidden(), 'Back hides the quality instrument');
   assert.equal(await stage.getAttribute('data-walk-position'), workbenchPose, 'Back restores the walking pose after the quality exhibit');
 
-  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.locator('[data-room-archive-index]').click();
   await page.getByRole('link', { name: 'Open Microgrid on map' }).click();
   await page.waitForURL('**/#station-microgrid');
   const microgridBench = page.locator('[data-bench-station="microgrid"]');
@@ -604,7 +612,12 @@ try {
   });
   await casePage.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`, { waitUntil: 'networkidle' });
   await casePage.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
-  await casePage.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#station-pico');
+  await casePage.waitForURL(url => url.pathname.endsWith('/workshop/') && url.searchParams.get('bench') === 'pico');
+  await casePage.locator('.stage[data-live] canvas').waitFor();
+  assert.equal(await casePage.locator('#exhibit-title').innerText(), 'Pico 2 W Bench Tool', 'The public case opens the matching live exhibit');
+  const casePath = new URL(casePage.url());
+  const legacyBase = new URL('../', casePath);
+  await casePage.goto(new URL('?workshop=3d#station-pico', legacyBase).href);
   const caseStage = casePage.locator(host);
   try {
     await casePage.locator(`${host}[data-walk-ready="true"]`).waitFor();
@@ -617,7 +630,7 @@ try {
     }));
     throw new Error(`The Pico case did not open its 3D exhibit: ${JSON.stringify({ state, caseErrors })}`, { cause: error });
   }
-  assert.equal(await caseStage.getAttribute('data-walk-station'), 'pico', 'The direct Pico case link opens the exact 3D station');
+  assert.equal(await caseStage.getAttribute('data-walk-station'), 'pico', 'The earlier direct link opens the exact archived 3D station');
   assert.ok(await casePage.locator('[data-pico-inspector]').isVisible(), 'The exact Pico station opens its inspector');
   const illustratedBench = casePage.locator('[data-pico-bench]:visible');
   await illustratedBench.locator('[data-pico-next]').click();
@@ -688,7 +701,7 @@ try {
     return Math.min(width, height);
   }));
   assert.deepEqual(touchTargets, [44, 44, 44, 44]);
-  await phone.locator('.room-mobile-index').click();
+  await phone.locator('[data-room-archive-index]').click();
   await phone.getByRole('link', { name: 'Open Pico 2 W on map' }).click();
   await phone.waitForURL('**/#station-pico');
   const phoneInspector = phone.locator('[data-pico-inspector]');
@@ -708,7 +721,7 @@ try {
   await phoneSwitch.click();
   assert.equal(await mobileStage.getAttribute('data-walk-part'), 'switch', 'The narrow panel selection stays synced with the viewed part');
   assert.ok(await phone.evaluate(before => scrollY >= before - 2, beforePart), 'The part control does not rewind document scroll');
-  await phone.locator('.room-mobile-index').tap();
+  await phone.locator('[data-room-archive-index]').tap();
   await phone.locator('[data-room-index-view="tours"]').tap();
   await phone.getByRole('link', { name: 'Start Power & controls tour' }).tap();
   await phone.getByRole('button', { name: 'Run Pico experiment' }).tap();
@@ -742,9 +755,12 @@ try {
     };
   });
   const fallback = await blocked.newPage();
-  await fallback.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`);
-  await fallback.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
-  await fallback.waitForURL(url => url.hash === '#station-pico');
+  await fallback.goto(`${base}/`);
+  const fallbackCover = fallback.locator('[data-kinetic-cover]');
+  await fallbackCover.locator('img').waitFor();
+  assert.equal(await fallbackCover.getAttribute('data-kinetic-motion'), 'off', 'WebGL failure switches off sphere motion');
+  assert.ok(await fallbackCover.locator('canvas').isHidden(), 'WebGL failure leaves the authored sphere visible');
+  await fallback.goto(`${base}/?workshop=3d#station-pico`);
   await fallback.getByText('The 3D workshop couldn’t open.', { exact: false }).waitFor();
   assert.equal(new URL(fallback.url()).searchParams.get('workshop'), null, 'The fallback URL matches the illustrated view');
   assert.ok(await fallback.locator(host).isHidden());

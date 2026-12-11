@@ -3,13 +3,13 @@
 [![Live site](https://img.shields.io/badge/Live_site-Visit-3155e8)](https://mini34.github.io/signal-and-self/)
 [![Pages deployment](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml)
 
-Signal & Self is Mina Soliman’s employer portfolio. The homepage opens on a lit reconstruction of the Pico 2 W bench instrument, followed by photographs and measurements from the prototype. The workshop follows the prototype evidence, with six exhibits in a dusk-lit studio. The Blender city extends through three depths beyond the windows. The desktop view frames the instrument bench and the phone view starts at the oscilloscope. The view shifts gently with the mouse, and equipment lights up when pointed at or selected with the keyboard. Walk through the scene, use an exhibit, or open its case study through Projects. The illustrated room provides the same project evidence and experiments. The CAN analyzer and the Trailhead laptop keep a visitor’s chosen frame or support case when they switch views or open the full replay.
+Signal & Self is Mina Soliman’s employer portfolio. The cover pairs a short engineering introduction with an emerald sphere that responds to the cursor, touch, and keyboard. Visitors can open the live 3D workshop or go straight to selected projects. The Pico 2 W section pairs the built prototype and recorded RC measurements with an interactive reconstruction.
 
 **Live site:** [mini34.github.io/signal-and-self](https://mini34.github.io/signal-and-self/)
 
 ## Explore the portfolio
 
-- **Workshop:** Pan around the illustration or choose **Walk in 3D** for first-person exploration. Drag to look around and select the equipment itself to open its exhibit. Use the on-screen arrows, or Tab into the scene to walk with arrow keys or WASD. On phones, swipe up or down to scroll the page. Open Projects for a map and list of all six exhibits. Each exhibit supports a direct link, an evidence gallery with zoom, and a hands-on experiment. Pico and Aries include orbitable study models. The six-experiment sequence keeps progress in the open tab.
+- **Workshop:** Explore nine live exhibits, including UT Wind, from the cover or use the exhibit list to go directly to a bench. Project files and evidence are available from the exhibits. Choose **Earlier workshop and experiments** on the homepage to open the preserved six-exhibit room, maps, and guided routes. Its live view retains the original instruments, selection highlights, and six-experiment sequence.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Switch among the featured builds on the homepage. Each pairs an annotated photo or a test figure with the result, build scope, source code, and direct links to the case study and 3D exhibit. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Guided tours:** Follow three exhibits for embedded systems, power and controls, or technical operations. Each stop explains what to look for in the project evidence. Tour stop links restore the same route and project.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.
@@ -54,7 +54,7 @@ node tools/qa/reflection-transition.mjs
 node tools/qa/audit.mjs final
 ```
 
-Start the local server first. The audit scripts use installed Google Chrome by default; set `QA_BROWSER=chromium` after `pnpm --dir tools/qa exec playwright install chromium` for CI. Run performance audits separately from other browser tests to avoid CPU contention. Screenshots and measured results live in `docs/qa/`; methodology and limitations are in `docs/ux-audit-baseline.md` and `docs/ux-audit-results.md`.
+Start the local server first. In the cover, move the pointer across the sphere or Tab to it and use the arrow keys. Open **Explore the workshop**, then choose an exhibit. On a phone, swipe sideways over the sphere and swipe up to reach the evidence. The audit scripts use installed Google Chrome by default; set `QA_BROWSER=chromium` after `pnpm --dir tools/qa exec playwright install chromium` for CI. Run performance audits separately from other browser tests to avoid CPU contention. Screenshots and measured results live in `docs/qa/`; methodology and limitations are in `docs/ux-audit-baseline.md` and `docs/ux-audit-results.md`.
 
 To regenerate the two study models or the walkable room, run Blender against the corresponding project script.
 

@@ -3,110 +3,45 @@ html:has(body[data-page="home"]) {
   scroll-behavior: auto;
 }
 
+.pico-proof-demo {
+  grid-column: 1 / -1;
+  border: 1px solid #a3b0a2;
+  border-radius: 7px;
+  background: #f5f5eb;
+}
+
+.pico-proof-demo summary {
+  min-height: 44px;
+  padding: .85rem 1rem;
+  color: #283c30;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .pico-opening {
-  position: relative;
-  isolation: isolate;
   overflow: clip;
-  background: #111c19;
+  padding: .6rem clamp(1rem, 4vw, 2.4rem) 1.25rem;
+  border-radius: 0 0 6px 6px;
+  background: radial-gradient(ellipse at 50% 33%, #30473f, #131f1b 74%);
   color: #f4f4e9;
-}
-
-.pico-opening::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse at 75% 46%, #30413d 0%, transparent 59%),
-    radial-gradient(ellipse at 94% 4%, #34424a 0%, transparent 54%),
-    linear-gradient(120deg, #101c18, #14201e 54%, #172322);
-  content: "";
-  pointer-events: none;
-}
-
-.pico-opening-inner {
-  display: grid;
-  grid-template-columns: minmax(18rem, 0.83fr) minmax(0, 1.6fr);
-  align-items: center;
-  gap: clamp(1rem, 2.4vw, 2.6rem);
-  width: min(100%, 1500px);
-  min-height: min(760px, calc(100svh - 58px));
-  margin-inline: auto;
-  padding: clamp(1rem, 3vh, 2.3rem) clamp(1.25rem, 4.4vw, 4.5rem);
-}
-
-.pico-opening-role {
-  margin: 0 0 0.85rem;
-  color: #cedbcf;
-  font-size: 0.91rem;
-  font-weight: 650;
-}
-
-.pico-opening h1 {
-  max-width: 6em;
-  margin: 0;
-  font: 710 clamp(3.6rem, 6.8vw, 6.4rem)/0.94 system-ui, sans-serif;
-  letter-spacing: -0.075em;
-}
-
-.pico-opening-lede {
-  max-width: 29ch;
-  margin: 1.5rem 0 0;
-  color: #e2e9df;
-  font-size: clamp(1.1rem, 1.7vw, 1.45rem);
-  line-height: 1.38;
-  letter-spacing: -0.025em;
-}
-
-.pico-opening-availability {
-  margin: 1rem 0 0;
-  color: #c0cec3;
-  font-size: 0.87rem;
-}
-
-.pico-opening-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem 1.05rem;
-  margin-top: 1.6rem;
-}
-
-.pico-opening-links a {
-  display: inline-flex;
-  min-height: 45px;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  font-size: 0.87rem;
-  font-weight: 730;
-  text-underline-offset: 0.25em;
-}
-
-.pico-opening-links .pico-opening-primary {
-  padding: 0.55rem 1rem;
-  border: 1px solid #d2e3a1;
-  border-radius: 6px;
-  background: #d7e9aa;
-  color: #152418;
-  text-decoration: none;
-}
-
-.pico-opening-primary:hover {
-  background: #e6f4c6;
-}
-
-.pico-opening-links .pico-opening-secondary {
-  color: #e3ebe1;
-  text-decoration-color: #879d90;
-}
-
-.pico-opening-secondary:hover {
-  text-decoration-color: currentColor;
 }
 
 .pico-opening-figure {
   min-width: 0;
-  margin: 0;
+  width: min(100%, 45rem);
+  margin-inline: auto;
+}
+
+.pico-opening-archive {
+  width: min(100%, 42rem);
+  margin: .8rem auto 0;
+  text-align: end;
+}
+
+.pico-opening-archive a {
+  color: #dbe9d6;
+  font-size: .82rem;
+  text-underline-offset: .2em;
 }
 
 .pico-opening-stage {
@@ -359,38 +294,7 @@ html:has(body[data-page="home"]) {
   font-size: 0.84rem;
 }
 
-.pico-proof + .workshop {
-  margin-top: clamp(2.9rem, 7vw, 6rem);
-}
-
 @media (max-width: 760px) {
-  .pico-opening-inner {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-    gap: 0.6rem;
-    min-height: min(720px, calc(100svh - 58px));
-    padding-block: 2rem;
-  }
-
-  .pico-opening h1 {
-    max-width: none;
-    font-size: clamp(2.8rem, 12.5vw, 4.4rem);
-  }
-
-  .pico-opening-lede {
-    max-width: 33ch;
-    margin-top: 0.95rem;
-  }
-
-  .pico-opening-links {
-    margin-top: 1rem;
-  }
-
-  .pico-opening-figure {
-    width: min(100%, 540px);
-    margin-inline: auto;
-  }
-
   .pico-opening-caption {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.65rem;
@@ -462,36 +366,6 @@ html:has(body[data-page="home"]) {
 
   body[data-page="home"] .menu-button {
     padding-inline: 0.45rem;
-  }
-
-  .pico-opening-inner {
-    padding: 1.4rem 1rem;
-  }
-
-  .pico-opening-role {
-    margin-bottom: 0.6rem;
-    font-size: 0.82rem;
-  }
-
-  .pico-opening-lede {
-    font-size: 1rem;
-  }
-
-  .pico-opening-availability {
-    margin-top: 0.7rem;
-    font-size: 0.8rem;
-  }
-
-  .pico-opening-links {
-    gap: 0.6rem;
-  }
-
-  .pico-opening-links a {
-    font-size: 0.81rem;
-  }
-
-  .pico-opening-links .pico-opening-primary {
-    padding-inline: 0.7rem;
   }
 }
 

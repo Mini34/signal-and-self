@@ -11,7 +11,7 @@ def main():
     DEST.mkdir()
     for name in ['index.html', '404.html', 'robots.txt', 'sitemap.xml', '.nojekyll']:
         copy2(ROOT / name, DEST / name)
-    for name in ['pages', 'assets']:
+    for name in ['pages', 'assets', 'workshop']:
         copytree(ROOT / name, DEST / name)
     print('Public site packaged in .site-dist; development tooling and reports excluded.')
 

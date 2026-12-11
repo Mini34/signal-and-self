@@ -1,6 +1,7 @@
 """Employer-focused landing page and readable web résumé."""
 
-from pico_opening import pico_evidence, pico_opening
+from kinetic_cover import kinetic_cover
+from pico_opening import pico_evidence
 from project_gallery import featured_projects
 from workshop_evidence import EVIDENCE_DIALOG, exhibit_gallery
 from workshop_bench import bench_controls
@@ -56,8 +57,8 @@ def home_content(featured, presentation):
         for key, _, title, _, href, *_ in walk_projects
     )
     index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
-    return f'''{pico_opening()}
-    {pico_evidence()}
+    archive = f'''<details class="workshop-archive" data-workshop-archive>
+    <summary class="workshop-archive-summary site-shell">Earlier workshop and experiments</summary>
     <section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
       {station_targets}
       <div class="workshop-stage" id="workbench" tabindex="-1">
@@ -93,7 +94,7 @@ def home_content(featured, presentation):
         </div>
         <p class="room-walk-status" data-walk-status role="status"></p>
         <p class="room-hint">Choose an object or drag to look around.</p>
-        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" class="room-view-toggle" data-walk-toggle-detail hidden>Walk in 3D</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook" aria-label="Recruiter overview">Overview</a></div>
+        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" class="room-view-toggle" data-walk-toggle-detail hidden>Walk in 3D</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="pages/initiatives.html" data-room-index-toggle data-room-archive-index>Project map</a><a href="#fieldbook" aria-label="Recruiter overview">Overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>
         <aside class="room-index" id="workshop-index" data-room-index hidden aria-label="Project index">
           <div class="room-index-head"><div><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
@@ -113,9 +114,12 @@ def home_content(featured, presentation):
       </div>
       {experiment_dialog()}
     </section>
+    </details>'''
+    return f'''{kinetic_cover()}
+    {pico_evidence()}
     {featured_projects(featured, presentation, project_titles)}
     {EVIDENCE_DIALOG}
-    <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
+    <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-skills site-shell" id="skills"><span id="now" class="lab-anchor"></span>
       <div><h2>Skills in practice</h2><p>Roles I’m interested in and how my projects relate to the work.</p></div>
       <div class="lab-skill-list">
@@ -125,6 +129,7 @@ def home_content(featured, presentation):
         <article><div><h3>Technical sales and applications</h3><p>I’m interested in explaining how a product works, when it fits, and which limits a customer should know. My instrumentation work shows how I document those details.</p><a href="pages/project-pico-2w-ee-lab-tool.html">Instrumentation evidence</a></div></article>
       </div>
     </section>
+    {archive}
     <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2 tabindex="-1">Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section>'''
 
 

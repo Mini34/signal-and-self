@@ -155,6 +155,7 @@ function eventId(element) {
 export function initializeWorkshopExplorer(root = document.querySelector("[data-workshop]")) {
   if (!root || root.dataset.roomReady === "true") return () => {};
   const stage = root.querySelector("#workbench") ?? root;
+  const archive = root.closest("[data-workshop-archive]");
   const viewportNode = root.querySelector("[data-room-window]");
   const worldNode = viewportNode?.querySelector(":scope > [data-room-world]");
   const equipmentHighlight = worldNode?.querySelector("[data-room-equipment-highlight]");
@@ -659,6 +660,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function syncFromLocation({ restoreFocus = true } = {}) {
     const id = stationFromHash(window.location.hash);
     const wantsWalkthrough = canWalk && requestedWalkthroughUrl();
+    if (archive && (id || window.location.hash === "#workbench")) archive.open = true;
     if (id) {
       const tour = routeAtLocation(id);
       if (activeId === null) {
@@ -986,15 +988,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (indexSurface?.id) toggle.setAttribute("aria-controls", indexSurface.id);
   }
   for (const node of [reset, labels, motion]) if (node) node.hidden = false;
-  const initialStation = stationFromHash(window.location.hash);
-  if (initialStation && briefs.has(initialStation)) {
-    preDetailCamera = { ...camera }; originHash = "#workbench";
-    opener = roomObjects.find(node => node.getAttribute("data-room-open") === initialStation) ?? viewportNode;
-    setPanel(initialStation, true, routeAtLocation(initialStation));
-    reframe(initialStation);
-    root.scrollIntoView({ block: "start", behavior: "instant" });
-  }
-  if (canWalk && requestedWalkthroughUrl()) switchWalkthrough({ requested: true, align: true });
+  syncFromLocation({ restoreFocus: false });
 
   return () => {
     if (walkRuntime || walkAbortController) exitWalkthrough("", false);
