@@ -1,0 +1,24 @@
+{
+  "name": "signal-and-self-traffic",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": {
+    "PORTFOLIO_ORIGINS": "https://mini34.github.io",
+    "RECORD_IP": "true"
+  },
+  "d1_databases": [
+    {
+      "binding": "TRAFFIC",
+      "database_name": "signal-and-self-traffic",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "ratelimits": [
+    { "name": "TRAFFIC_LIMIT", "namespace_id": "21548017", "simple": { "limit": 90, "period": 60 } }
+  ],
+  "triggers": { "crons": ["23 * * * *"] }
+}

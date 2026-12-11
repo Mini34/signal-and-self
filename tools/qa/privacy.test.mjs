@@ -66,3 +66,39 @@ test('Private reflection page never loads a production analytics beacon',()=>{
  vm.runInNewContext(analytics,{window:{location:{hostname:'mini34.github.io',pathname:'/signal-and-self/pages/digital-citizen-reflection.html'}},document:{head:{append(node){appended.push(node);}},createElement(){return {dataset:{}};}}});
  assert.equal(appended.length,0);
 });
+
+function publicTraffic(navigator = {}) {
+ const sent=[], listeners=new Map();
+ const window={
+  location:new URL('https://portfolio.example/workshop/?from=LinkedIn&bench=utwind&name=private'),
+  navigator,
+  fetch(url,options){sent.push({url:url.href,options,body:JSON.parse(options.body)});return Promise.resolve();},
+  addEventListener(name,fn){listeners.set(name,fn);},
+ };
+ const document={
+  referrer:'https://www.linkedin.com/in/visitor?unshared=private',
+  currentScript:{dataset:{endpoint:'https://traffic.example/v1/event'}},
+  addEventListener(name,fn){listeners.set(name,fn);},
+ };
+ for(const key of ['google','sessionStorage','localStorage']) Object.defineProperty(window,key,{get(){throw Error('Analytics accessed private state');}});
+ vm.runInNewContext(analytics,{window,document,URL,URLSearchParams});
+ return {sent,listeners};
+}
+
+test('Portfolio measurements only send known details and the referrer hostname',()=>{
+ const {sent,listeners}=publicTraffic();
+ listeners.get('portfolio:engagement')({detail:{action:'exhibit',exhibit:'utwind'}});
+ assert.equal(sent.length,2);
+ assert.deepEqual(sent[0].body,{action:'pageview',path:'/workshop/',campaign:'linkedin',referrer:'www.linkedin.com',internal:false,exhibit:null});
+ assert.equal(sent[1].body.exhibit,'utwind');
+ for(const hit of sent) {
+  assert.equal(hit.options.credentials,'omit');
+  assert.equal(hit.options.referrerPolicy,'no-referrer');
+  assert.doesNotMatch(hit.options.body,/private|\/in\//);
+ }
+});
+
+test('Portfolio measurements respect browser privacy signals',()=>{
+ assert.equal(publicTraffic({globalPrivacyControl:true}).sent.length,0);
+ assert.equal(publicTraffic({doNotTrack:'1'}).sent.length,0);
+});

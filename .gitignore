@@ -20,4 +20,5 @@ Thumbs.db
 docs/qa/raw/
 tools/qa/evidence/
 .site-dist/
+analytics/.wrangler/
 tools/qa/font-tools/
