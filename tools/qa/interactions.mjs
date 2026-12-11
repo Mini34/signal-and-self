@@ -13,6 +13,7 @@ page.on('pageerror',err=>errors.push(err.message));
 const routes=['/','/pages/initiatives.html','/pages/profile.html','/pages/field-notes.html','/pages/insights.html','/pages/journey.html','/pages/privacy.html','/pages/project-pico-2w-ee-lab-tool.html','/pages/project-power-quality-lab.html','/pages/project-microgrid-controller-sim.html','/pages/project-can-bus-anomaly-lab.html','/pages/project-trailhead-support-api.html','/404.html'];
 const check=(name,value)=>{checks.push({name,passed:Boolean(value)});assert.ok(value,name);};
 const reflectionSite=JSON.parse(await fs.readFile(new URL('../../reflection-site.json',import.meta.url),'utf8'));
+routes.push('/pages/project-spartan-apex-aries.html');
 if(reflectionSite.mode==='portfolio')routes.push('/pages/digital-citizen-reflection.html');
 const shot=async(name,fullPage=false)=>page.screenshot({path:new URL(name,output).pathname.replace(/^\/(\w:)/,'$1'),fullPage});
 try {
@@ -23,6 +24,12 @@ try {
  check('Google library does not load before interaction',await page.locator('script[src*="accounts.google.com"]').count()===0);
  check('No Cloudflare beacon on local preview',await page.locator('script[src*="cloudflareinsights.com"]').count()===0);
  check('No monolithic records or search payload on initial load',await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>/citizenship-records|search.json|site.json/.test(r.name))));
+ const stations = page.getByRole('navigation',{name:'Workbench projects'}).getByRole('link');
+ check('Workbench offers four project stations',await stations.count()===4);
+ await page.getByRole('link',{name:/^Aries robot/}).press('Enter');
+ await page.waitForURL('**/project-spartan-apex-aries.html');
+ check('Aries is a team case study with five inspectable images',await page.locator('main figure a > img[alt]').count()===5&&await page.getByText('FIRST Tech Challenge',{exact:true}).isVisible());
+ await page.goto(base,{waitUntil:'networkidle'});
  for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,568]]) {
   await page.setViewportSize({width,height}); await shot(`home-${width}.png`);
  }

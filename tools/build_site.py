@@ -119,7 +119,7 @@ def page(path, key, title, description, content, module=None, schema=None):
 <link rel="preload" href="{root}assets/fonts/newsreader-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{root}assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/styles/fonts.css">
-<link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">{chr(10)+f'<link rel="stylesheet" href="{root}assets/styles/home.css?v=career-20260904">' if key=='home' else ''}
+<link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">{chr(10)+f'<link rel="stylesheet" href="{root}assets/styles/home.css?v=workbench-20261210">' if key=='home' else ''}
 <script src="{root}assets/scripts/portfolio.js?v={VERSION}" defer></script>
 {auth_scripts}
 {f'<script src="{root}assets/scripts/{module}.js?v={VERSION}" defer></script>' if module else ''}
@@ -167,9 +167,37 @@ def curated(root, count=3):
     selected=[n for n in NOTES if n.get('startHere')][:count]
     return '<div class="card-grid">'+''.join(f'<article class="card"><p class="card-date">{dt(n["date"])} · {e(n["readTime"])}</p><h3>{link(n["title"],"pages/field-notes.html#"+n["id"],root)}</h3><p>{e(n["takeaway"])}</p></article>' for n in selected)+'</div>'
 
+def workbench():
+    stations = (
+        ('aries', 'Aries robot', 'Team 18444', 'pages/project-spartan-apex-aries.html'),
+        ('pico', 'Pico 2 W lab tool', 'Bench measurements', 'pages/project-pico-2w-ee-lab-tool.html'),
+        ('microgrid', 'Microgrid simulator', 'Try an outage', 'pages/engineering-demo.html?focus=power#simulator'),
+        ('quality', 'Power Quality Lab', 'Waveform analysis', 'pages/project-power-quality-lab.html'),
+    )
+    links = ''.join(
+        f'<a class="station station-{station}" href="{e(path)}"><span class="station-marker" aria-hidden="true"></span><span><strong>{e(title)}</strong> <small>{e(detail)}</small></span></a>'
+        for station, title, detail, path in stations
+    )
+    return f'''<section class="workbench site-shell" id="workbench" aria-labelledby="workbench-title">
+      <div class="workbench-scene">
+        <img class="workbench-image" src="assets/images/engineering-workbench.webp" width="1672" height="941" alt="" fetchpriority="high">
+        <div class="workbench-intro">
+          <p class="eyebrow">Electrical Engineering · University of Toronto</p>
+          <h1 id="workbench-title">Mina Soliman</h1>
+          <p>Select a station to explore my engineering projects.</p>
+        </div>
+        <nav class="workbench-stations" aria-label="Workbench projects">{links}</nav>
+      </div>
+      <div class="workbench-footer">
+        <span>Illustrated workbench</span>
+        <div class="workbench-actions"><a href="pages/engineering-demo.html">Try the engineering demo</a><a href="#featured-work">Browse featured projects</a>
+        <button class="motion-toggle js-only" type="button" data-toggle-motion hidden>Pause animation</button></div>
+      </div>
+    </section>'''
+
 def home():
     compass='''<div class="hero-visual" role="img" aria-label="Digital citizenship compass: verify, protect, build, and reflect. Skill plus care creates trust."><div class="orbit-stage" aria-hidden="true"><div class="orbit-core"><strong>Skill + care = trust</strong></div><span class="orbit-label">Verify</span><span class="orbit-label">Protect</span><span class="orbit-label">Build</span><span class="orbit-label">Reflect</span><span class="orbit-note">Current question → How can the safer choice become the easier default?</span></div></div>'''
-    intro=f'''<div class="reading-progress" aria-hidden="true"></div><section class="home-hero site-shell"><div class="hero-copy"><p class="eyebrow live-dot">{e(D["profile"]["opportunity"])}</p><h1>Mina Soliman.<br><span class="serif-italic">Engineering, tested.</span></h1><p class="hero-lede">{e(D['profile']['hero'])}</p><div class="button-row"><a class="button button-primary" href="pages/engineering-demo.html">Try the engineering demo</a><a class="button button-quiet" href="#featured-work">View engineering projects</a></div><div class="professional-links">{link('GitHub',D['profile']['github'])} {link('LinkedIn',D['profile']['linkedin'])} {link('About Mina','pages/profile.html')}<span>Updated {date.fromisoformat(D['site']['lastUpdated']).strftime('%B %Y')}</span></div><nav class="hero-meta" aria-label="Portfolio summary">{link(str(len(FEATURED))+" featured projects","pages/initiatives.html")}{link("Skills in practice","#skills")}{link("Responsible technology","#fieldbook")}</nav></div>{compass}<div class="hero-motion-tools"><a class="scroll-cue" href="#featured-work"><span>Follow the build</span><span class="scroll-cue-track" aria-hidden="true"><span class="scroll-cue-pulse"></span></span></a><button class="motion-toggle js-only" type="button" data-toggle-motion hidden>Pause animation</button></div></section>'''
+    intro='<div class="reading-progress" aria-hidden="true"></div>'+workbench()
     phrases=D['site']['movingBar']
     strip=''.join(f'<span>{e(text)}</span>' for text in phrases)
     intro+=f'<div class="signal-strip" tabindex="0" role="region" aria-label="Engineering interests; focus to pause"><div class="signal-strip-track"><div class="signal-strip-group">{strip}</div><div class="signal-strip-group" aria-hidden="true">{strip}</div></div></div>'
@@ -182,7 +210,7 @@ def home():
     skill_cards='<div class="card-grid">'+''.join(f'<article class="card"><p class="mono-label">{e(stack)}</p><h3>{e(title)}</h3><p>{e(proof)}</p>{link(label,path,cls="button button-quiet")}</article>' for title,stack,proof,label,path in skills)+'</div>'
     intro+=section('02 / Skills in practice','What I can bring to an engineering team.',skill_cards,'Skills demonstrated in the projects above, with code and case studies to inspect.','skills')
     intro+=section('03 / Let’s connect','Have a Summer 2027 opportunity?',f'<p class="contact-copy">I’m looking for an engineering internship where I can contribute to embedded systems, electrical testing, power and energy, or technical software. Reach me on LinkedIn to discuss a role and request a tailored résumé.</p><div class="button-row">{link("Connect on LinkedIn",D["profile"]["linkedin"],cls="button button-primary")}{link("Review my GitHub",D["profile"]["github"],cls="button button-quiet")}{link("More about me","pages/profile.html",cls="button button-quiet")}</div>','University of Toronto · Electrical Engineering · First year, 2026–27','contact')
-    framework='''<div class="fieldbook-intro"><div><p class="eyebrow">04 / Why Signal &amp; Self exists</p><h2>Skill matters.<br><span class="serif-italic">So does judgment.</span></h2></div><div><p>Engineering work raises human questions: what can I verify, who should I protect, what can I build, and what should change after reflection?</p><p>This fieldbook keeps those questions beside the code.</p><a class="button button-quiet" href="pages/profile.html#framework">Explore the framework</a></div></div>'''
+    framework=f'''<div class="fieldbook-intro"><div><p class="eyebrow">04 / Why Signal &amp; Self exists</p><h2>Skill matters.<br><span class="serif-italic">So does judgment.</span></h2><p>Engineering work raises human questions: what can I verify, who should I protect, what can I build, and what should change after reflection?</p><p>This fieldbook keeps those questions beside the code.</p><a class="button button-quiet" href="pages/profile.html#framework">Explore the framework</a></div>{compass}</div>'''
     activity_link = '<p>Try the Digital Citizen Reflection activity: examine one habit, read the evidence, and choose a change.</p>'+link('Start your reflection','pages/digital-citizen-reflection.html',cls='button button-primary') if REFLECTION_ACTIVE else ''
     intro+=f'<section class="section site-shell" id="fieldbook">{framework}{activity_link}</section>'
     intro+=f'<nav class="proof-strip site-shell" aria-label="Evidence collections">{link(str(len(FEATURED))+" featured projects","pages/initiatives.html")}{link(str(len(PROJECTS))+" initiatives","pages/initiatives.html#all-work")}{link(str(len(NOTES))+" field notes","pages/field-notes.html")}<span>Updated {date.fromisoformat(D["site"]["lastUpdated"]).strftime("%B %Y")}</span></nav>'
@@ -194,6 +222,7 @@ def home():
 
 def work():
     content=hero('Work · public evidence','Engineering, with the decisions left in.',f'{len(FEATURED)} featured engineering builds lead a collection of {len(PROJECTS)} initiatives. Smaller tools and explorations have their own place.')
+    content+='<div class="site-shell">'+link('Aries · Spartan Apex Robotics','project-spartan-apex-aries.html',cls='button button-quiet')+'</div>'
     controls='''<div class="filter-toolbar js-only" hidden><label class="form-field" for="project-search">Search projects or skills<input type="search" id="project-search"></label><label class="form-field" for="project-type">Project type<select id="project-type"><option value="featured">Featured projects</option><option value="engineering-build">All engineering builds</option><option value="all">All types</option><option value="responsible-tech-tool">Responsible-tech tools</option><option value="exploration">Explorations & plans</option></select></label><label class="form-field" for="project-status">Status<select id="project-status"><option value="all">All statuses</option><option>Completed</option><option>Ongoing</option><option>Planned</option></select></label><label class="saved-filter"><input id="project-saved" type="checkbox"> Saved only</label></div>'''
     content+=f'<section class="section site-shell" id="all-work">{controls}<p id="project-result-count" role="status">{len(PROJECTS)} initiatives</p>'
     for type,label in TYPES.items():
@@ -306,6 +335,7 @@ def generate():
     OUTPUT['404.html']=OUTPUT['404.html'].replace('data-root="."','data-root="/signal-and-self/"')
     search=[]
     search.append({'title':'Engineering Demo','type':'Interactive project','terms':'microgrid outage battery dispatch power portfolio', 'href':'pages/engineering-demo.html'})
+    search.append({'title':'Aries | Spartan Apex Robotics','type':'Team project','terms':'FIRST Tech Challenge FTC 18444 robot intake CAD', 'href':'pages/project-spartan-apex-aries.html'})
     if REFLECTION_ACTIVE: search.append({'title':'Digital Citizen Reflection','type':'Guided activity','terms':'Observe evaluate identify act screen time attention social media privacy news information AI action plan','href':'pages/digital-citizen-reflection.html'})
     for n in NOTES:
         search.append({'title':n['title'],'type':'Field note','terms':' '.join([n['title'],n['category'],*n['tags'],*n['content']]),'href':'pages/field-notes.html#'+n['id']})
@@ -318,7 +348,9 @@ def generate():
     OUTPUT['assets/data/evidence.json']=json.dumps({'periods':D['dashboard']['periods'],'adoption':D['dashboard']['digitalAdoption'],'regions':REGIONS},ensure_ascii=False,separators=(',',':'))+'\n'
     paths=[path for path in OUTPUT if path.endswith('.html') and path!='404.html' and (REFLECTION_ACTIVE or path!='pages/digital-citizen-reflection.html')]
     portfolio_urls=''.join(f'<url><loc>{BASE+(path if path!="index.html" else "")}</loc><lastmod>{D["site"]["lastUpdated"]}</lastmod></url>' for path in paths)
-    OUTPUT['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+portfolio_urls+f'<url><loc>{BASE}pages/engineering-demo.html</loc></url></urlset>\n'
+    standalone_pages = ('pages/engineering-demo.html', 'pages/project-spartan-apex-aries.html')
+    portfolio_urls += ''.join(f'<url><loc>{BASE}{path}</loc></url>' for path in standalone_pages)
+    OUTPUT['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+portfolio_urls+'</urlset>\n'
     OUTPUT['robots.txt']=f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     OUTPUT['assets/data/collection-counts.json']=json.dumps({'projects':len(PROJECTS),'featuredProjects':len(FEATURED),'engineeringProjects':len(ENGINEERING),'notes':len(NOTES),'updates':len(UPDATES)},indent=2)+'\n'
     return OUTPUT

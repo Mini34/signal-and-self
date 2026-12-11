@@ -14,7 +14,7 @@ const check=(name,passed)=>{results.checks.push({name,passed});assert.ok(passed,
 page.on('pageerror',e=>results.errors.push(e.message));
 try {
  await page.goto('http://127.0.0.1:8000',{waitUntil:'networkidle'});
- check('Compass is restored inside the hero',await page.locator('.home-hero .orbit-stage').count()===1);
+ check('The fieldbook includes the citizenship compass',await page.locator('#fieldbook .orbit-stage').count()===1);
  const transform=await page.locator('.orbit-stage').evaluate(n=>getComputedStyle(n,'::before').transform);
  await page.waitForTimeout(200);
  check('Compass animation advances',await page.locator('.orbit-stage').evaluate(n=>getComputedStyle(n,'::before').transform)!==transform);
