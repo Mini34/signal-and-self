@@ -22,7 +22,7 @@
 .room-walkthrough[data-walk-floor] canvas {
   cursor: crosshair;
 }
-.room-walkthrough:is([data-walk-hover], [data-walk-part-hover]) canvas {
+.room-walkthrough:is([data-walk-hover], [data-walk-part-hover], [data-walk-aries-feed]) canvas {
   cursor: pointer;
 }
 .room-walkthrough canvas:active {

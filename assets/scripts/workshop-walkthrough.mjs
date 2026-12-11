@@ -18,6 +18,7 @@ import {
   ACESFilmicToneMapping,
   GLTFLoader,
 } from "../vendor/workshop-three.mjs";
+import { ARIES_CAPACITY } from "./aries-intake.mjs";
 import { paintMicrogrid, paintPico, paintScope } from "./workshop-instrument-displays.mjs?v=20261211-pico";
 
 const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
@@ -94,7 +95,7 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 
 /** Attach the optional first-person room runtime to the host prepared by the room controller. */
 export async function createWalkthrough(host, {
-  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {}, onPicoControl = () => {}, signal,
+  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {}, onPicoControl = () => {}, onAriesFeed = () => {}, signal,
 } = {}) {
   if (signal?.aborted) throw signal.reason;
   const canvas = host?.querySelector("[data-walk-canvas]");
@@ -174,6 +175,8 @@ export async function createWalkthrough(host, {
   let sceneRoot = null;
   let picoLever = null;
   let picoLeverBase = null;
+  let aries = null;
+  let ariesAnimation = null;
   const loader = new GLTFLoader();
 
   renderer.outputColorSpace = SRGBColorSpace;
@@ -346,6 +349,7 @@ export async function createWalkthrough(host, {
   function frame(now) {
     raf = 0;
     if (disposed || contextLost || document.hidden) return;
+    updateAriesFrame(now);
     if (targetPose && !motionOff) {
       const t = clamp((now - targetPose.started) / targetPose.duration, 0, 1);
       const eased = t * t * (3 - 2 * t);
@@ -372,7 +376,7 @@ export async function createWalkthrough(host, {
       renderer.render(scene, camera);
       renderPending = false;
     }
-    if ((targetPose || (!motionOff && heldMoves.size)) && !raf) raf = requestAnimationFrame(frame);
+    if ((targetPose || ariesAnimation || (!motionOff && heldMoves.size)) && !raf) raf = requestAnimationFrame(frame);
   }
 
   function interpolateAngle(from, to, t) {
@@ -443,6 +447,7 @@ export async function createWalkthrough(host, {
     const id = STATION_SET.has(idOrNull) ? idOrNull : null;
     if (id === currentStation) return;
     clearHeldMoves();
+    if (currentStation === "aries" && id !== "aries") applyAriesFinal();
     stopFloorTravel();
     targetPose = null;
     picoPart = id === "pico" ? "overview" : null;
@@ -502,6 +507,7 @@ export async function createWalkthrough(host, {
 
   function reset() {
     clearHeldMoves();
+    applyAriesFinal();
     stopFloorTravel();
     currentStation = null;
     previousPose = null;
@@ -525,6 +531,7 @@ export async function createWalkthrough(host, {
       syncFloorMarker();
     }
     if (motionOff) clearHeldMoves();
+    if (motionOff) applyAriesFinal();
     host.dataset.walkMotionOff = String(motionOff);
     requestRender();
   }
@@ -587,6 +594,97 @@ export async function createWalkthrough(host, {
     requestRender();
   }
 
+  function mountAries() {
+    const early = sceneRoot.getObjectByName("AriesIntakeEarly"), revised = sceneRoot.getObjectByName("AriesIntakeRevised");
+    const ball = sceneRoot.getObjectByName("AriesGameBall");
+    const names = ["AriesFeed", "AriesCatch", "AriesRampEntry", "AriesRampExit", "AriesCarry0", "AriesCarry1", "AriesCarry2"];
+    const anchors = Object.fromEntries(names.map(name => [name, sceneRoot.getObjectByName(name)?.getWorldPosition(new Vector3()) || null]));
+    const pivots = ["AriesEarlyLower", "AriesEarlyUpper", "AriesRevisedLower", "AriesRevisedUpper"].map(name => sceneRoot.getObjectByName(name));
+    if (!early || !revised || !ball || pivots.some(p => !p) || Object.values(anchors).some(p => !p)) return;
+    // The room bakes its shadow map, so these parts use the static chassis shadows while moving.
+    for (const group of [early, revised, ball]) group.traverse((part) => { part.castShadow = false; });
+    const movingBall = ball.clone(true);
+    movingBall.name = "AriesMovingBall";
+    sceneRoot.add(movingBall);
+    movingBall.visible = false;
+    early.visible = false; revised.visible = false; ball.visible = false;
+    aries = { early, revised, ball, anchors, pivots, movingBall, carriers: [], state: null, ballRotationX: movingBall.rotation.x };
+  }
+
+  function applyAriesFinal(state = aries?.state) {
+    if (!aries) return;
+    ariesAnimation = null;
+    aries.pivots.forEach((pivot) => { pivot.rotation.x = 0; });
+    if (state?.outcome === "catch") {
+      aries.pivots[0].rotation.x = 0.72;
+      aries.pivots[1].rotation.x = -0.72;
+    }
+    if (!state) { aries.movingBall.visible = false; return; }
+    const occupied = state.occupied;
+    aries.ball.visible = state.outcome !== "catch";
+    aries.movingBall.visible = state.outcome === "catch";
+    if (aries.movingBall.visible) aries.movingBall.position.copy(aries.anchors.AriesCatch);
+    aries.carriers.forEach((copy, index) => {
+      copy.visible = index < occupied;
+      if (copy.visible) copy.position.copy(aries.anchors[`AriesCarry${index}`]);
+    });
+    requestRender();
+  }
+
+  function renderAriesIntake(state, { animate = false } = {}) {
+    if (!aries || !state) return;
+    const occupied = clamp(Number(state.occupied) || 0, 0, ARIES_CAPACITY);
+    aries.state = { ...state, occupied };
+    aries.early.visible = state.revision === "early";
+    aries.revised.visible = state.revision !== "early";
+    while (aries.carriers.length < occupied) {
+      const copy = aries.ball.clone(true);
+      copy.name = `AriesCarrier${aries.carriers.length}`;
+      sceneRoot.add(copy);
+      aries.carriers.push(copy);
+    }
+    host.dataset.walkAriesOutcome = state.outcome || "ready";
+    host.dataset.walkAriesCarrier = String(occupied);
+    applyAriesFinal(aries.state);
+    if (animate && currentStation === "aries" && !motionOff && ["catch", "fed"].includes(state.outcome)) {
+      const slot = Math.max(0, occupied - 1);
+      const points = state.outcome === "catch"
+        ? [aries.anchors.AriesFeed, aries.anchors.AriesCatch]
+        : [aries.anchors.AriesFeed, aries.anchors.AriesCatch, aries.anchors.AriesRampEntry, aries.anchors.AriesRampExit, aries.anchors[`AriesCarry${slot}`]];
+      const pivotOffset = state.revision === "early" ? 0 : 2;
+      aries.pivots[pivotOffset].rotation.x = 0;
+      aries.pivots[pivotOffset + 1].rotation.x = 0;
+      aries.ball.visible = false;
+      aries.movingBall.visible = true;
+      aries.movingBall.position.copy(points[0]);
+      aries.movingBall.rotation.x = aries.ballRotationX;
+      aries.carriers.forEach((copy, index) => {
+        copy.visible = index < occupied && !(state.outcome === "fed" && index === slot);
+        if (copy.visible) copy.position.copy(aries.anchors[`AriesCarry${index}`]);
+      });
+      const segmentLengths = points.slice(1).map((point, index) => point.distanceTo(points[index]));
+      ariesAnimation = { points, segmentLengths, totalLength: segmentLengths.reduce((sum, length) => sum + length, 0), started: performance.now(), duration: state.revision === "early" ? 1050 : 1850, outcome: state.outcome, revision: state.revision, slot, startRotationX: aries.ballRotationX };
+    }
+    requestRender();
+  }
+
+  function updateAriesFrame(now) {
+    if (!ariesAnimation || !aries) return;
+    const t = clamp((now - ariesAnimation.started) / ariesAnimation.duration, 0, 1);
+    const segment = t * (ariesAnimation.points.length - 1), index = Math.min(ariesAnimation.points.length - 2, Math.floor(segment));
+    const eased = (segment - index) ** 2 * (3 - 2 * (segment - index));
+    aries.movingBall.position.lerpVectors(ariesAnimation.points[index], ariesAnimation.points[index + 1], eased);
+    const pivotOffset = ariesAnimation.revision === "early" ? 0 : 2;
+    const angle = (ariesAnimation.revision === "early" ? 0.72 : Math.PI * 2) * t;
+    aries.pivots[pivotOffset].rotation.x = angle;
+    aries.pivots[pivotOffset + 1].rotation.x = -angle;
+    let distance = ariesAnimation.segmentLengths[index] * (segment - index);
+    for (let i = 0; i < index; i++) distance += ariesAnimation.segmentLengths[i];
+    aries.movingBall.rotation.x = ariesAnimation.startRotationX + distance / 0.105;
+    renderPending = true;
+    if (t >= 1) applyAriesFinal();
+  }
+
   const onContextLost = (event) => {
     event.preventDefault();
     contextLost = true;
@@ -630,6 +728,7 @@ export async function createWalkthrough(host, {
   function stopInput() {
     drag = null;
     clearHeldMoves();
+    setAriesHover(false);
     stopFloorTravel();
     setHover(null);
     setPartHover(null);
@@ -701,7 +800,8 @@ export async function createWalkthrough(host, {
 
   function targetAt(clientX, clientY) {
     const screen = instruments.get(currentStation);
-    if (!sceneRoot || (currentStation && currentStation !== "pico" && !screen) || (targetPose && !targetPose.floor) || contextLost) return null;
+    if (currentStation === "aries" && !aries) return null;
+    if (!sceneRoot || (currentStation && currentStation !== "pico" && currentStation !== "aries" && !screen) || (targetPose && !targetPose.floor) || contextLost) return null;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
     const point = new Vector3(
@@ -710,6 +810,13 @@ export async function createWalkthrough(host, {
       0.5,
     ).unproject(camera);
     const ray = point.sub(camera.position).normalize();
+    if (currentStation === "aries" && aries) {
+      if (aries.ball.visible && rayHitsSphere(camera.position, ray, aries.ball.getWorldPosition(new Vector3()), 0.18)) return { ariesFeed: true };
+      if (aries.movingBall.visible && rayHitsSphere(camera.position, ray, aries.movingBall.getWorldPosition(new Vector3()), 0.2)) return { ariesFeed: true };
+      const intake = aries.early.visible ? aries.pivots.slice(0, 2) : aries.pivots.slice(2);
+      if (intake.some(pivot => rayHitsSphere(camera.position, ray, pivot.getWorldPosition(new Vector3()), 0.48))) return { ariesFeed: true };
+      return null;
+    }
     if (screen?.mesh.visible) {
       const normal = new Vector3(0, 0, 1).applyQuaternion(screen.mesh.quaternion);
       const denominator = ray.dot(normal);
@@ -737,6 +844,12 @@ export async function createWalkthrough(host, {
     if (x < WALK_BOUNDS.minX || x > WALK_BOUNDS.maxX || z < WALK_BOUNDS.minZ || z > WALK_BOUNDS.maxZ) return null;
     return { floor: { x, z } };
   }
+  function rayHitsSphere(origin, direction, center, radius) {
+    const ox = center.x - origin.x, oy = center.y - origin.y, oz = center.z - origin.z;
+    const along = ox * direction.x + oy * direction.y + oz * direction.z;
+    if (along < 0) return false;
+    return ox * ox + oy * oy + oz * oz - along * along <= radius * radius;
+  }
   function setHover(id) {
     if ((host.dataset.walkHover || null) === id) return;
     if (id) host.dataset.walkHover = id;
@@ -745,11 +858,15 @@ export async function createWalkthrough(host, {
       anchor.toggleAttribute("data-room-pointed", Boolean(id && anchor.dataset.roomOpen === id));
     }
   }
+  function setAriesHover(active) {
+    if (active) host.dataset.walkAriesFeed = "true";
+    else delete host.dataset.walkAriesFeed;
+  }
   const onPointerDown = (event) => {
     if (event.button !== 0 || drag) return;
     stopArrival();
     const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
-    if (currentStation && !hit?.part && !hit?.instrument && !hit?.picoControl) return;
+    if (currentStation && !hit?.part && !hit?.instrument && !hit?.picoControl && !hit?.ariesFeed) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
     canvas.setPointerCapture?.(event.pointerId);
     canvas.focus({ preventScroll: true });
@@ -758,6 +875,7 @@ export async function createWalkthrough(host, {
     if (!drag) {
       if (event.pointerType !== "touch" && !heldMoves.size && !targetPose) {
         const target = targetAt(event.clientX, event.clientY);
+        setAriesHover(Boolean(target?.ariesFeed));
         setHover(target?.equipment || target?.instrument || null);
         setPartHover(target?.part || target?.picoControl || null);
         previewFloor(target?.floor || null);
@@ -784,17 +902,20 @@ export async function createWalkthrough(host, {
     else if (hit?.picoControl && hit.picoControl === active.hit.picoControl) onPicoControl(hit.picoControl);
     else if (hit?.part && hit.part === active.hit.part) onInspect(hit.part);
     else if (hit?.instrument && hit.instrument === active.hit.instrument) onInstrument(hit.instrument);
+    else if (hit?.ariesFeed && active.hit.ariesFeed) onAriesFeed();
     else if (hit?.floor && active.hit.floor) walkTo(hit.floor);
   };
   const cancelDrag = (event) => {
     if (drag?.id !== event.pointerId) return;
     drag = null;
+    setAriesHover(false);
     setHover(null);
     setPartHover(null);
     previewFloor(null);
   };
   const onPointerLeave = () => {
     if (!drag) {
+      setAriesHover(false);
       setHover(null);
       setPartHover(null);
       previewFloor(null);
@@ -858,6 +979,7 @@ export async function createWalkthrough(host, {
     picoLever = sceneRoot.getObjectByName("PicoSwitchLever");
     picoLeverBase = picoLever?.position.clone() || null;
     mountInstrumentScreens();
+    mountAries();
     for (const [name, config] of Object.entries(PICO_PARTS)) {
       const marker = sceneRoot.getObjectByName(`PicoPart_${name}`);
       if (marker) picoParts.set(name, { ...config, center: marker.getWorldPosition(new Vector3()) });
@@ -877,6 +999,7 @@ export async function createWalkthrough(host, {
 
   function dispose() {
     if (disposed) return;
+    applyAriesFinal();
     disposed = true;
     signal?.removeEventListener("abort", onAbort);
     if (raf) cancelAnimationFrame(raf);
@@ -903,6 +1026,9 @@ export async function createWalkthrough(host, {
     delete host.dataset.walkPosition;
     delete host.dataset.walkStation;
     delete host.dataset.walkPart;
+    delete host.dataset.walkAriesFeed;
+    delete host.dataset.walkAriesOutcome;
+    delete host.dataset.walkAriesCarrier;
   }
 
   host.dataset.walkMotionOff = String(motionOff);
@@ -910,18 +1036,20 @@ export async function createWalkthrough(host, {
   const canInspectPico = picoParts.size === Object.keys(PICO_PARTS).length;
   return {
     setStation, setMotionOff, playArrival, canInspectPico, inspectPicoPart, reset, dispose,
-    instrumentNames: [...instruments.keys()], renderInstrument,
+    instrumentNames: [...instruments.keys()], renderInstrument, renderAriesIntake,
   };
 }
 
 function disposeTree(root) {
+  const resources = new Set();
   root?.traverse?.((object) => {
-    object.geometry?.dispose?.();
+    if (object.geometry) resources.add(object.geometry);
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
       if (!material) continue;
-      for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
-      material.dispose?.();
+      for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+      resources.add(material);
     }
   });
+  for (const resource of resources) resource.dispose?.();
 }

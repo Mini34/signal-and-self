@@ -3,7 +3,7 @@
 [![Live site](https://img.shields.io/badge/Live_site-Visit-3155e8)](https://mini34.github.io/signal-and-self/)
 [![Pages deployment](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml)
 
-Signal & Self is Mina Soliman’s employer portfolio. Explore six projects through an illustrated engineering workshop, run an experiment in each exhibit, or go directly to the project library and web résumé.
+Signal & Self is Mina Soliman’s employer portfolio. The homepage opens on a lit reconstruction of the Pico 2 W bench instrument, followed by photographs and measurements from the prototype. Employers can go directly to the project library and résumé or explore six exhibits in a dusk-lit 3D workshop. The illustrated room keeps the same project evidence and experiments within reach.
 
 **Live site:** [mini34.github.io/signal-and-self](https://mini34.github.io/signal-and-self/)
 

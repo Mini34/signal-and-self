@@ -383,7 +383,31 @@ empty("Screen_microgrid", (-1.50, 4.612, 1.68))
 
 bpy.context.view_layer.update()
 apply_workshop_surface_materials(M, bpy.context.scene.objects, sky)
+# Batch only within each independently animated pivot, preserving its parent
+# transform and material boundaries. Never join across moving assemblies.
+for pivot_name in ("AriesEarlyLower", "AriesEarlyUpper", "AriesRevisedLower", "AriesRevisedUpper", "AriesGameBall"):
+    pivot = bpy.data.objects.get(pivot_name)
+    if pivot is None:
+        raise RuntimeError("Missing animated assembly: " + pivot_name)
+    for material in M.values():
+        parts = [o for o in pivot.children if o.type == "MESH" and o.data.materials and o.data.materials[0] == material]
+        if not parts:
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        for part in parts:
+            part.select_set(True)
+        bpy.context.view_layer.objects.active = parts[0]
+        if len(parts) > 1:
+            bpy.ops.object.join()
+        parts[0].name = pivot_name + "_" + material.name
+        parts[0].select_set(False)
+
 # merge mesh objects by material into one drawable each, preserving empties
+def _parents(obj):
+    while obj:
+        yield obj
+        obj = obj.parent
+
 bpy.ops.object.select_all(action="DESELECT")
 for material in M.values():
     objs = [
@@ -391,6 +415,7 @@ for material in M.values():
         for o in bpy.context.scene.objects
         if o.type == "MESH"
         and o.name != "PicoSwitchLever"
+        and not any(a.name.startswith("AriesIntake") or a.name == "AriesGameBall" for a in _parents(o))
         and len(o.data.materials)
         and o.data.materials[0] == material
     ]

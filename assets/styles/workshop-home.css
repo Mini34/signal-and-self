@@ -1573,6 +1573,58 @@ body[data-page="home"] .brand-mark {
   .pico-bench .bench-readings { gap: .45rem; }
 }
 
+.aries-bench-readout {
+  padding: .7rem .8rem;
+  border: 1px solid #4f7162;
+  border-radius: 4px;
+  background: #0c211b;
+}
+.aries-bench-capacity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem .7rem;
+  color: #d5e1d4;
+  font: 650 .8rem/1.4 system-ui, sans-serif;
+}
+.aries-bench-capacity strong {
+  margin-inline-start: .25rem;
+  color: #eddbff;
+  font-variant-numeric: tabular-nums;
+}
+.aries-bench-slots { display: flex; gap: .3rem; }
+.aries-bench-slots i {
+  width: .83rem;
+  height: .83rem;
+  border: 1px solid #99919f;
+  border-radius: 50%;
+}
+.aries-bench-slots [data-filled] {
+  border-color: #ddbcff;
+  background: #ad72e6;
+  box-shadow: inset .12rem .12rem #ffffff25;
+}
+.aries-bench-readout p {
+  margin: .5rem 0 0;
+  color: #d9e3da;
+  font: 400 .83rem/1.45 system-ui, sans-serif;
+}
+.aries-bench:is([data-aries-outcome="catch"], [data-aries-outcome="full"]) .aries-bench-readout {
+  border-color: #bb986b;
+}
+.aries-bench :is([data-aries-action="feed"], [data-aries-action="feed"]:hover) {
+  background: #d9ebac;
+  color: #192b21;
+}
+.room-brief[data-room-brief="aries"] .room-brief-actions [data-lab-open] {
+  background: transparent;
+  color: #e7efe4;
+}
+.room-brief[data-room-brief="aries"] .room-brief-actions [data-lab-open]:hover {
+  background: #2a4738;
+}
+
 
 /* workshop-walkthrough.css */
 .room-walkthrough {
@@ -1599,7 +1651,7 @@ body[data-page="home"] .brand-mark {
 .room-walkthrough[data-walk-floor] canvas {
   cursor: crosshair;
 }
-.room-walkthrough:is([data-walk-hover], [data-walk-part-hover]) canvas {
+.room-walkthrough:is([data-walk-hover], [data-walk-part-hover], [data-walk-aries-feed]) canvas {
   cursor: pointer;
 }
 .room-walkthrough canvas:active {

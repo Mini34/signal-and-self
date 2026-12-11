@@ -20,6 +20,28 @@ def bench_controls(project_key):
     <button type="button" data-pico-reset>Reset charge</button>
   </div>
 </section>'''
+    if project_key == 'aries':
+        return '''<section class="bench-panel aries-bench" data-aries-bench data-aries-outcome="ready" aria-labelledby="bench-aries-title">
+  <h3 id="bench-aries-title">Test the intake</h3>
+  <p class="bench-panel-intro">Use Feed ball or select the purple ball or rollers in 3D.</p>
+  <div class="bench-options" role="group" aria-label="Roller design">
+    <button type="button" data-aries-action="early" aria-pressed="true">Early wheels</button>
+    <button type="button" data-aries-action="revised" aria-pressed="false">Revised wheels</button>
+  </div>
+  <div class="bench-options" role="group" aria-label="Intake controls">
+    <button type="button" data-aries-action="feed">Feed ball</button>
+    <button type="button" data-aries-action="empty">Empty carrier</button>
+  </div>
+  <div class="aries-bench-readout" role="status" aria-atomic="true">
+    <div class="aries-bench-capacity">
+      <span>Carrier <strong data-aries-bench-count>0 of 3</strong></span>
+      <span class="aries-bench-slots" aria-hidden="true">
+        <i data-aries-carrier-slot></i><i data-aries-carrier-slot></i><i data-aries-carrier-slot></i>
+      </span>
+    </div>
+    <p data-aries-bench-status>Feed a ball to see where the early wheels catch.</p>
+  </div>
+</section>'''
     if project_key == 'quality':
         return '''<section class="bench-panel" data-bench-station="quality" aria-labelledby="bench-quality-title" hidden>
   <h3 id="bench-quality-title">Power quality instrument</h3>

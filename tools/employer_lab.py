@@ -31,7 +31,7 @@ def home_content(featured, project_card):
         ('microgrid', '02', 'Microgrid', 'Dispatch', 'pages/project-microgrid-controller-sim.html', 39, 36, 'What happens when demand meets limited supply?', 'A Python controller dispatches solar, battery and grid power within explicit constraints.', 'Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.'),
         ('quality', '03', 'Power quality', 'Waveforms', 'pages/project-power-quality-lab.html', 58, 43, 'Turn sampled waveforms into useful measurements.', 'A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.', 'Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.'),
         ('can', '04', 'CAN network', 'Signals', 'pages/project-can-bus-anomaly-lab.html', 76, 44, 'Find unusual patterns in network traffic.', 'A defensive rule engine examines synthetic CAN identifiers, timing, payloads and counters.', 'The public tests exercise explainable findings. The tests use synthetic frames and thresholds that need system-specific calibration for physical networks.'),
-        ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A compact robot built for a team challenge.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.'),
+        ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A competition robot that gathers and carries up to three game balls.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.'),
         ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.'),
     ]
     hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" draggable="false" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
@@ -136,6 +136,7 @@ def home_content(featured, project_card):
 
 def project_brief(key, number, title, kind, href, summary, body, evidence, guided_steps):
     bench = bench_controls(key)
+    playable_bench_first = key in ('pico', 'aries')
     inspector = '''<section class="pico-inspector" data-pico-inspector aria-labelledby="pico-inspector-heading" hidden>
           <h3 id="pico-inspector-heading">Inspect the prototype</h3>
           <p class="pico-inspector-intro">Select a part in the 3D view or below.</p>
@@ -166,10 +167,10 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         <h2 tabindex="-1">{title}</h2>
         <p class="room-brief-lede">{summary}</p>
         {guided_steps}
-        {bench if key == 'pico' else ''}
+        {bench if playable_bench_first else ''}
         {tour_experiment(key, title, href)}
         {inspector}
-        {bench if key != 'pico' else ''}
+        {bench if not playable_bench_first else ''}
         <div class="room-brief-actions">
           <button type="button" data-lab-open="{key}" hidden>Run the experiment</button>
           <a href="{href}">Full case study</a>

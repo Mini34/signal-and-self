@@ -139,8 +139,57 @@ try {
   await page.waitForURL('**/#station-aries');
   const ariesPitch = Number((await stage.getAttribute('data-walk-position')).split(',')[3]);
   assert.ok(ariesPitch < -.2, 'The camera looks down at the floor-level Aries robot');
+  const ariesBench = page.locator('[data-aries-bench]:visible').first();
+  await ariesBench.waitFor();
+  const ariesCount = ariesBench.locator('[data-aries-bench-count]');
+  const ariesStatus = ariesBench.locator('[data-aries-bench-status]');
+  assert.equal(await ariesCount.innerText(), '0 of 3', 'The live Aries carrier starts empty');
+  const ariesAnchors = glbNodeWorldPositions(modelFile, ['Approach_aries', 'Station_aries', 'AriesFeed']);
+  const ariesBounds = await canvas.boundingBox();
+  const ariesCamera = new PerspectiveCamera(56, ariesBounds.width / ariesBounds.height, 0.08, 120);
+  ariesCamera.position.copy(ariesAnchors.get('Approach_aries'));
+  ariesCamera.lookAt(ariesAnchors.get('Station_aries'));
+  ariesCamera.updateMatrixWorld();
+  const stagedBallScreen = ariesAnchors.get('AriesFeed').clone().project(ariesCamera);
+  await page.mouse.click(
+    ariesBounds.x + (stagedBallScreen.x * 0.5 + 0.5) * ariesBounds.width,
+    ariesBounds.y + (-stagedBallScreen.y * 0.5 + 0.5) * ariesBounds.height,
+  );
+  assert.equal(await stage.getAttribute('data-walk-aries-outcome'), 'catch', 'Clicking the projected staged ball runs the live early intake catch');
+  assert.equal(await ariesStatus.innerText(), 'The early intake catches in a hole in the ball and holds it at the rollers.');
+  await ariesBench.locator('[data-aries-action="revised"]').click();
+  await ariesBench.locator('[data-aries-action="feed"]').click();
+  assert.equal(await ariesCount.innerText(), '1 of 3', 'The revised intake places its first ball in the carrier');
+  await ariesBench.locator('[data-aries-action="feed"]').click();
+  assert.equal(await ariesCount.innerText(), '2 of 3');
+  await ariesBench.locator('[data-aries-action="feed"]').click();
+  assert.equal(await ariesCount.innerText(), '3 of 3', 'The revised intake fills the three-ball carrier');
+  await ariesBench.locator('[data-aries-action="feed"]').click();
+  assert.equal(await stage.getAttribute('data-walk-aries-outcome'), 'full');
+  assert.match(await ariesStatus.innerText(), /Carrier full/);
+  await ariesBench.locator('[data-aries-action="empty"]').click();
+  assert.equal(await ariesCount.innerText(), '0 of 3', 'Empty resets the live carrier');
+  assert.equal(await stage.getAttribute('data-walk-aries-carrier'), '0');
+  assert.match(await ariesStatus.innerText(), /Carrier emptied/);
+  await ariesBench.locator('[data-aries-action="feed"]').click();
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Back restores the full viewpoint');
+
+  await page.locator('.room-identity [data-room-tour-picker-toggle]').click();
+  await page.getByRole('link', { name: 'Start Embedded systems tour' }).click();
+  await page.locator('[data-room-tour-step]:visible').getByRole('link', { name: 'Aries', exact: true }).click();
+  await page.getByRole('button', { name: 'Run intake experiment' }).click();
+  const ariesGuide = page.locator('[data-lab-inline="aries"]');
+  const guideFeed = ariesGuide.getByRole('button', { name: 'Feed a ball', exact: true });
+  await guideFeed.waitFor();
+  assert.match(await ariesGuide.locator('[data-aries-status]').innerText(), /Carrier: 1 \/ 3/);
+  await guideFeed.click();
+  assert.equal(await ariesCount.innerText(), '2 of 3', 'The inline schematic feeds the same three-dimensional carrier');
+  assert.equal(await stage.getAttribute('data-walk-aries-carrier'), '2');
+  await ariesGuide.getByRole('button', { name: 'Empty carrier', exact: true }).click();
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.equal(await stage.getAttribute('data-walk-position'), looked);
+
   await page.locator('.room-identity [data-room-tour-picker-toggle]').click();
   await page.getByRole('link', { name: 'Start Technical operations tour' }).click();
   await page.waitForURL('**/?tour=operations#station-trailhead');
@@ -513,7 +562,7 @@ try {
   assert.ok(await fallback.locator('.room-hotspot').first().isVisible(), 'The illustrated fallback remains navigable');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico OLED and switch, phone framing, shared tour readouts, lazy loading, axe, and illustrated fallback verified.');
+  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico and Aries controls, shared tour state, phone framing, lazy loading, axe, and illustrated fallback verified.');
 } finally {
   await browser.close();
 }

@@ -1,6 +1,9 @@
-export function renderAries(content, { el, button, makeChoice }) {
-  let revision = "early";
-  let occupancy = 0;
+import { ARIES_CAPACITY, INITIAL_ARIES_STATE, ariesIntakeMessage, runAriesIntake } from "./aries-intake.mjs";
+import { operateAriesIntake, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
+
+export function renderAries(content, { el, button, makeChoice, instrumentRoot, signal }) {
+  const shared = Boolean(instrumentRoot && signal);
+  let state = shared ? readWorkbenchScenario(instrumentRoot, "aries") : INITIAL_ARIES_STATE;
   let travel;
   const section = el("section", {
     class: "aries-experiment",
@@ -20,12 +23,12 @@ export function renderAries(content, { el, button, makeChoice }) {
   });
   const early = button(
     "Early intake",
-    () => select("early"),
+    () => operate("early"),
     "lab-choice aries-mode",
   );
   const revised = button(
     "Revised intake",
-    () => select("revised"),
+    () => operate("revised"),
     "lab-choice aries-mode",
   );
   early.dataset.ariesMode = "early";
@@ -56,14 +59,11 @@ export function renderAries(content, { el, button, makeChoice }) {
   const ball = path.querySelector(".aries-travel-ball");
   board.append(stages, machine);
   const actions = el("div", { class: "aries-actions" });
-  const feed = button("Feed a ball", feedBall, "lab-choice aries-feed");
+  const feed = button("Feed a ball", () => operate("feed"), "lab-choice aries-feed");
   feed.dataset.ariesFeed = "";
   const empty = button(
     "Empty carrier",
-    () => {
-      occupancy = 0;
-      update("Carrier emptied. Try another ball.");
-    },
+    () => operate("empty"),
     "lab-choice aries-empty",
   );
   empty.dataset.ariesEmpty = "";
@@ -103,32 +103,27 @@ export function renderAries(content, { el, button, makeChoice }) {
     ],
     () => {},
   );
-  function select(value) {
-    revision = value;
-    update(
-      value === "early"
-        ? "Early intake selected. Feed a ball to inspect the illustrated catching problem."
-        : "Revised intake selected. Feed a ball to explore the flexible roller concept.",
-    );
+  function operate(command) {
+    if (shared) operateAriesIntake(instrumentRoot, command);
+    else update(runAriesIntake(state, command), command === "feed");
   }
-  function feedBall() {
-    if (occupancy >= 3) {
-      update("Carrier full. Empty it before feeding another.", "full");
-      return;
-    }
-    if (revision === "early") {
-      update(
-        "The early intake catches in a hole in the ball, holding it at the rollers.",
-        "catch",
-      );
-      return;
-    }
-    occupancy += 1;
-    update(
-      "The revised intake guides a ball up the ramp and into the carrier.",
-      "fed",
-    );
+
+  function update(next, animate = false) {
+    state = next;
+    const { revision, outcome, occupied } = state;
+    travel?.cancel();
+    section.dataset.ariesRevision = revision;
+    section.dataset.ariesOutcome = outcome;
+    early.setAttribute("aria-pressed", String(revision === "early"));
+    revised.setAttribute("aria-pressed", String(revision === "revised"));
+    caption.textContent =
+      revision === "early"
+        ? "Early wheels · catching in the ball’s holes was a problem."
+        : "Revised wheels · wider wheels and thinner spokes flex around the ball.";
+    board.querySelectorAll(".aries-slots i").forEach((slot, index) => slot.classList.toggle("is-filled", index < occupied));
+    status.textContent = `${ariesIntakeMessage(state)} Carrier: ${occupied} / ${ARIES_CAPACITY}.`;
     if (
+      animate && outcome === "fed" && section.getClientRects().length &&
       !section.closest('[data-room-motion-off="true"]') &&
       !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     ) {
@@ -142,22 +137,10 @@ export function renderAries(content, { el, button, makeChoice }) {
       );
     }
   }
-  function update(message, outcome = "idle") {
-    travel?.cancel();
-    section.dataset.ariesRevision = revision;
-    section.dataset.ariesOutcome = outcome;
-    early.setAttribute("aria-pressed", String(revision === "early"));
-    revised.setAttribute("aria-pressed", String(revision === "revised"));
-    caption.textContent =
-      revision === "early"
-        ? "Early wheels · catching in the ball’s holes was a problem."
-        : "Revised wheels · wider wheels and thinner spokes flex around the ball.";
-    board
-      .querySelectorAll(".aries-slots i")
-      .forEach((slot, index) =>
-        slot.classList.toggle("is-filled", index < occupancy),
-      );
-    status.textContent = `${message} Carrier: ${occupancy} / 3.`;
+  if (shared) {
+    instrumentRoot.addEventListener("workbenchscenario", (event) => {
+      if (event.detail.station === "aries") update(event.detail.state, true);
+    }, { signal });
   }
-  update("Select an intake version and feed a ball.");
+  update(state);
 }

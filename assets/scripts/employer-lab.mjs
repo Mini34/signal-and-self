@@ -1,6 +1,6 @@
 import { INTERVAL_HOURS, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 import { picoChargeAt, PICO_LAST_STEP, PICO_TAU_SECONDS } from "./pico-charge.mjs";
-import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-pico";
+import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
 
 export { classifyVoltageRms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 export const projectCaseUrl = (file, moduleUrl = import.meta.url) => new URL(`../../pages/${file}`, moduleUrl).href;
@@ -35,7 +35,7 @@ const PROJECTS = {
   quality: { title: "Power quality", href: CASE_URL("project-power-quality-lab.html"), render: renderQuality },
   can: { title: "CAN anomaly monitor", href: CASE_URL("project-can-bus-anomaly-lab.html"), render: renderCan },
   aries: { title: "Aries ball intake", href: CASE_URL("project-spartan-apex-aries.html"),
-    load: loadExperiment("aries", () => import("./workshop-aries-experiment.mjs").then(module => module.renderAries)) },
+    load: loadExperiment("aries", () => import("./workshop-aries-experiment.mjs?v=20261211-aries").then(module => module.renderAries)) },
   trailhead: { title: "Trailhead support replay", href: CASE_URL("project-trailhead-support-api.html"),
     load: loadExperiment("trailhead", () => import("./workshop-trailhead-experiment.mjs").then(module => module.renderTrailhead)) },
 };

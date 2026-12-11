@@ -75,17 +75,90 @@ def build_aries_exhibit(cube, cyl, bar, materials):
     bpy.context.view_layer.objects.active = label
     bpy.ops.object.convert(target="MESH")
 
-    # Paired green intake rollers carry a cage of criss-crossed elastic bands.
-    for y, z in ((.24, .52), (.48, .88)):
-        for x in (-4.98, -4.32):
-            cyl("Aries green intake end", (x, y, z), .115, .045, "leaf", axis="X", verts=12)
-            cyl("Aries intake axle cap", (x + .026, y, z), .025, .012, alloy, axis="X", verts=10)
-        for i in range(8):
-            theta = math.tau * i / 8
-            y0, z0 = y + .10 * math.cos(theta), z + .10 * math.sin(theta)
-            y1, z1 = y + .10 * math.cos(theta + math.pi / 2), z + .10 * math.sin(theta + math.pi / 2)
-            bar((-4.98, y0, z0), (-4.32, y1, z1), .007, elastic).name = "Aries intake elastic lacing"
-        beam("Aries intake axle", (-5.05, y, z), (-4.25, y, z), .025, .025, "steel")
+    # Interchangeable roller studies share the same physical axes. Their named
+    # pivot empties let the runtime switch designs and spin each assembly.
+    def node(name, loc, parent=None):
+        obj = bpy.data.objects.new(name, None)
+        bpy.context.collection.objects.link(obj)
+        obj.location = loc
+        if parent:
+            obj.parent = parent
+        return obj
+
+    def attach(obj, parent):
+        # Primitive helpers set rotation immediately before this call. Force
+        # evaluation so matrix_world includes those authored rotations.
+        bpy.context.view_layer.update()
+        world = obj.matrix_world.copy()
+        obj.parent = parent
+        obj.matrix_world = world
+        return obj
+
+    for variant in ("Early", "Revised"):
+        group = node("AriesIntake" + variant, (0, 0, 0))
+        for label, y, z in (("Lower", .24, .52), ("Upper", .48, .88)):
+            pivot = node("Aries" + variant + label, (-4.65, y, z), group)
+            for x in (-4.98, -4.32):
+                # Rubber wheel face, thin radial metal spokes and green hub.
+                width = .045 if variant == "Early" else .085
+                radius = .106 if variant == "Early" else .125
+                for xx in (x - width / 2, x + width / 2):
+                    bpy.ops.mesh.primitive_torus_add(major_segments=20, minor_segments=8, location=(xx, y, z), major_radius=radius - .012, minor_radius=.012)
+                    rim = bpy.context.object
+                    rim.name = "Aries " + variant + " rubber rim"
+                    rim.rotation_euler[1] = math.pi / 2
+                    rim.data.materials.append(materials["black"])
+                    attach(rim, pivot)
+                attach(cyl("Aries " + variant + " green hub", (x, y, z), .035, width + .02, "leaf", axis="X", verts=12), pivot)
+                for i in range(6):
+                    t = math.tau * i / 6
+                    for xx in (x - width / 2, x + width / 2):
+                        spoke = bar((xx, y, z), (xx, y + radius * .9 * math.cos(t), z + radius * .9 * math.sin(t)), .013 if variant == "Early" else .006, alloy)
+                        spoke.name = "Aries " + variant + " wheel spoke"
+                        attach(spoke, pivot)
+            for i in range(8):
+                theta = math.tau * i / 8
+                y0, z0 = y + .10 * math.cos(theta), z + .10 * math.sin(theta)
+                y1, z1 = y + .10 * math.cos(theta + math.pi / 2), z + .10 * math.sin(theta + math.pi / 2)
+                attach(bar((-4.98, y0, z0), (-4.32, y1, z1), .007, elastic), pivot)
+            attach(beam("Aries intake axle", (-5.05, y, z), (-4.25, y, z), .025, .025, "steel"), pivot)
+
+    # A small open shell makes the perforations actual holes, not painted dots.
+    ball = node("AriesGameBall", (-4.65, -.23, .122))
+    radius, rings, segments = .105, 18, 36
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segments):
+            theta = math.tau * i / segments
+            verts.append((radius * math.sin(phi) * math.cos(theta), radius * math.sin(phi) * math.sin(theta), radius * math.cos(phi)))
+    faces = []
+    for j in range(rings):
+        for i in range(segments):
+            # Repeating staggered rectangular apertures on the spherical shell.
+            hole = 2 <= j <= 15 and j % 4 in (1, 2) and (i + (3 if (j // 4) % 2 else 0)) % 9 in (3, 4)
+            if not hole:
+                faces.append((j*segments+i, j*segments+(i+1)%segments, (j+1)*segments+(i+1)%segments, (j+1)*segments+i))
+    mesh = bpy.data.meshes.new("Aries perforated ball shell")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    shell = bpy.data.objects.new("Aries purple perforated shell", mesh)
+    bpy.context.collection.objects.link(shell)
+    shell.parent = ball
+    shell.data.materials.append(materials["pico_violet"])
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    # Empty route markers remain in world coordinates for use by the runtime.
+    for name, loc in {
+        "AriesFeed": (-4.65, -.23, .122),
+        "AriesCatch": (-4.65, .18, .35),
+        "AriesRampEntry": (-4.65, .38, .38),
+        "AriesRampExit": (-4.65, .75, .51),
+        "AriesCarry0": (-4.65, 1.07, .60),
+        "AriesCarry1": (-4.65, .85, .55),
+        "AriesCarry2": (-4.65, .63, .47),
+    }.items():
+        node(name, loc)
 
     # The inclined feed ramp is flanked by rails, with small drivetrain details.
     ramp = cube("Aries inclined aluminum ramp", (-4.65, .73, .35), (.52, .83, .035), alloy)

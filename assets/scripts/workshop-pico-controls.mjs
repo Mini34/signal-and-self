@@ -1,5 +1,5 @@
 import { picoChargeAt } from "./pico-charge.mjs";
-import { advancePicoCharge, changeWorkbenchScenario, readWorkbenchScenario, togglePicoPower } from "./workshop-instrument-state.mjs?v=20261211-pico";
+import { advancePicoCharge, changeWorkbenchScenario, readWorkbenchScenario, togglePicoPower } from "./workshop-instrument-state.mjs?v=20261211-aries";
 
 export function initializePicoControls(workshop) {
   const panel = workshop.querySelector("[data-pico-bench]");

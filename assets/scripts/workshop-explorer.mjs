@@ -1,4 +1,5 @@
-import { initializePicoControls } from "./workshop-pico-controls.mjs";
+import { initializeAriesControls } from "./workshop-aries-controls.mjs";
+import { initializePicoControls } from "./workshop-pico-controls.mjs?v=20261211-aries";
 
 const PROJECTS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const PROJECT_SET = new Set(PROJECTS);
@@ -194,6 +195,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   const picoNotes = [...(picoInspector?.querySelectorAll("[data-pico-part-note]") ?? [])];
   if (!viewportNode || !worldNode || !panel || briefs.size === 0) return () => {};
   const picoControls = initializePicoControls(root);
+  const ariesControls = initializeAriesControls(root);
 
   for (const id of PROJECTS) {
     const brief = briefs.get(id);
@@ -290,6 +292,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     const runtime = walkRuntime;
     walkRuntime = null;
     picoControls?.setPainter(null);
+    ariesControls?.setPainter(null);
     delete root.dataset.roomWalk;
     walkHost.hidden = true;
     runtime?.dispose();
@@ -357,10 +360,14 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
           if (part === "display") picoControls?.advance();
           if (part === "switch") picoControls?.togglePower();
         },
+        onAriesFeed: () => {
+          if (activeId === "aries") ariesControls?.feed();
+        },
       });
       if (token !== walkLoadToken || controller.signal.aborted) { runtime?.dispose?.(); return; }
       walkRuntime = runtime;
       picoControls?.setPainter(state => runtime.renderInstrument("pico", state));
+      ariesControls?.setPainter(runtime.renderAriesIntake);
       benchControls = initializeBenchControls(root, walkRuntime.instrumentNames, walkRuntime.renderInstrument);
       highlightEquipment(null);
       root.dataset.roomWalk = "true";
@@ -978,6 +985,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (resizeHandler) window.removeEventListener("resize", resizeHandler);
     document.removeEventListener("click", onClick);
     picoControls?.dispose();
+    ariesControls?.dispose();
     viewportNode.removeEventListener("pointerleave", leaveRoomPointer);
     root.removeEventListener("keydown", onEscape, true);
     document.removeEventListener("toggle", onIndexToggle, true);

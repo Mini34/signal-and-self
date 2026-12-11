@@ -1,5 +1,5 @@
 import { picoChargeAt } from "./pico-charge.mjs";
-import { advancePicoCharge, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-pico";
+import { advancePicoCharge, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
 
 /** Initialize the progressive charging-curve control for a Pico opening. */
 export function initializePicoOpening(root = document.querySelector("[data-pico-opening]")) {

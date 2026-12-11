@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high"><link rel="preload" href="assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-pico-live-20261211">
-<script src="assets/scripts/portfolio.js?v=workshop-pico-live-20261211" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-aries-live-20261211">
+<script src="assets/scripts/portfolio.js?v=workshop-aries-live-20261211" defer></script>
 
-<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-pico-live-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-pico-live-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-pico-live-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-pico-live-20261211"></script>
+<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-aries-live-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-aries-live-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-aries-live-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-aries-live-20261211"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -490,7 +490,7 @@
       </article><article class="room-brief" data-room-brief="aries" hidden>
         <p class="room-eyebrow">PROJECT 05 / Robotics</p>
         <h2 tabindex="-1">Aries</h2>
-        <p class="room-brief-lede">A compact robot built for a team challenge.</p>
+        <p class="room-brief-lede">A competition robot that gathers and carries up to three game balls.</p>
         <section class="room-tour-step" data-room-tour-step="embedded"
           data-room-tour-order="3" aria-label="Embedded systems tour" hidden>
           <div class="room-tour-step-head">
@@ -524,7 +524,27 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-aries">Leave tour</a>
           </div>
         </section>
-
+        <section class="bench-panel aries-bench" data-aries-bench data-aries-outcome="ready" aria-labelledby="bench-aries-title">
+  <h3 id="bench-aries-title">Test the intake</h3>
+  <p class="bench-panel-intro">Use Feed ball or select the purple ball or rollers in 3D.</p>
+  <div class="bench-options" role="group" aria-label="Roller design">
+    <button type="button" data-aries-action="early" aria-pressed="true">Early wheels</button>
+    <button type="button" data-aries-action="revised" aria-pressed="false">Revised wheels</button>
+  </div>
+  <div class="bench-options" role="group" aria-label="Intake controls">
+    <button type="button" data-aries-action="feed">Feed ball</button>
+    <button type="button" data-aries-action="empty">Empty carrier</button>
+  </div>
+  <div class="aries-bench-readout" role="status" aria-atomic="true">
+    <div class="aries-bench-capacity">
+      <span>Carrier <strong data-aries-bench-count>0 of 3</strong></span>
+      <span class="aries-bench-slots" aria-hidden="true">
+        <i data-aries-carrier-slot></i><i data-aries-carrier-slot></i><i data-aries-carrier-slot></i>
+      </span>
+    </div>
+    <p data-aries-bench-status>Feed a ball to see where the early wheels catch.</p>
+  </div>
+</section>
         <section class="room-tour-experiment lab-console" data-lab-inline="aries"
         id="lab-tour-aries" aria-labelledby="lab-tour-aries-title" hidden>
       <header>
