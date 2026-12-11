@@ -128,7 +128,7 @@ try {
  check('Pico evidence retains measured hardware and prototype photo',await page.locator('#pico-evidence h2').innerText()==='Measured on hardware.'&&await page.locator('#pico-evidence').innerText().then(t=>t.includes('1.076–1.079')&&t.includes('five measurement modes'))&&await page.locator('#pico-evidence img[alt*="Annotated photograph"]').count()===1);
  await cover.getByRole('link',{name:'Explore the workshop',exact:true}).click();
  await page.waitForURL('**/workshop/');
- check('The main workshop link opens the nine-exhibit room',await page.getByRole('heading',{name:'Inside the workshop.'}).isVisible()&&await page.locator('.studio-index summary').innerText().then(text=>text.includes('All 9 exhibits')));
+ check('The main workshop link opens the nine-exhibit room',await page.getByRole('heading',{name:'Inside the workshop.'}).isVisible()&&await page.locator('.studio-index summary').getAttribute('aria-label')==='All 9 exhibits');
  await page.goto(base+'/',{waitUntil:'networkidle'});
  await page.setViewportSize({width:1440,height:900});
  check('Four featured projects',await page.locator('#featured-work .project-card').count()===4);
