@@ -325,29 +325,6 @@ try {
   assert.equal(await stage.getAttribute('data-walk-part'), null, 'Leaving Pico clears the selected component');
   assert.ok(await picoInspector.isHidden(), 'The component inspector closes after leaving Pico');
 
-  const casePage = await desktop.newPage();
-  await casePage.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`, { waitUntil: 'networkidle' });
-  await casePage.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
-  await casePage.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#station-pico');
-  const caseStage = casePage.locator(host);
-  await casePage.locator(`${host}[data-walk-ready="true"]`).waitFor();
-  assert.equal(await caseStage.getAttribute('data-walk-station'), 'pico', 'The direct Pico case link opens the exact 3D station');
-  assert.ok(await casePage.locator('[data-pico-inspector]').isVisible(), 'The exact Pico station opens its inspector');
-  const illustratedBench = casePage.locator('[data-pico-bench]:visible');
-  await illustratedBench.locator('[data-pico-next]').click();
-  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '2.152 s');
-  await casePage.locator('[data-walk-toggle-detail]').click();
-  await casePage.waitForFunction(() => document.querySelector('[data-walk-host]').hidden);
-  assert.equal(await casePage.locator('[data-room-brief="pico"]').isVisible(), true, 'The detail toggle returns to illustration while keeping Pico open');
-  assert.equal(new URL(casePage.url()).hash, '#station-pico', 'Returning to illustration preserves the active project URL');
-  assert.equal(new URL(casePage.url()).searchParams.get('workshop'), null);
-  assert.equal(await casePage.locator('[data-workshop]').getAttribute('data-room-walk'), null);
-  assert.ok(await illustratedBench.isVisible(), 'The illustrated Pico variant exposes the same measurement panel');
-  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '2.152 s', 'Switching room views keeps the current charge sample');
-  await illustratedBench.locator('[data-pico-next]').click();
-  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '3.228 s', 'The fallback can advance the same model');
-  await casePage.close();
-
   const canceled = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const canceledPage = await canceled.newPage();
   let releaseModel;
@@ -607,6 +584,45 @@ try {
   await trailDialog.locator('[data-lab-close]').click();
   assert.equal(await decision.innerText(), 'Escalation indicated', 'The full Trailhead replay updates the illustrated exhibit');
   await desktop.close();
+
+  const caseReview = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  const casePage = await caseReview.newPage();
+  const caseErrors = [];
+  casePage.on('pageerror', error => caseErrors.push(error.message));
+  casePage.on('console', message => {
+    if (['error', 'warning'].includes(message.type())) caseErrors.push(message.text());
+  });
+  await casePage.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`, { waitUntil: 'networkidle' });
+  await casePage.getByRole('link', { name: 'Explore this exhibit in 3D' }).click();
+  await casePage.waitForURL(url => url.searchParams.get('workshop') === '3d' && url.hash === '#station-pico');
+  const caseStage = casePage.locator(host);
+  try {
+    await casePage.locator(`${host}[data-walk-ready="true"]`).waitFor();
+  } catch (error) {
+    const state = await casePage.evaluate(() => ({
+      url: location.href,
+      status: document.querySelector('[data-walk-status]')?.textContent.trim(),
+      workshop: { ...document.querySelector('[data-workshop]')?.dataset },
+      renderer: { ...document.querySelector('[data-walk-host]')?.dataset },
+    }));
+    throw new Error(`The Pico case did not open its 3D exhibit: ${JSON.stringify({ state, caseErrors })}`, { cause: error });
+  }
+  assert.equal(await caseStage.getAttribute('data-walk-station'), 'pico', 'The direct Pico case link opens the exact 3D station');
+  assert.ok(await casePage.locator('[data-pico-inspector]').isVisible(), 'The exact Pico station opens its inspector');
+  const illustratedBench = casePage.locator('[data-pico-bench]:visible');
+  await illustratedBench.locator('[data-pico-next]').click();
+  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '2.152 s');
+  await casePage.locator('[data-walk-toggle-detail]').click();
+  await casePage.waitForFunction(() => document.querySelector('[data-walk-host]').hidden);
+  assert.equal(await casePage.locator('[data-room-brief="pico"]').isVisible(), true, 'The detail toggle returns to illustration while keeping Pico open');
+  assert.equal(new URL(casePage.url()).hash, '#station-pico', 'Returning to illustration preserves the active project URL');
+  assert.equal(new URL(casePage.url()).searchParams.get('workshop'), null);
+  assert.equal(await casePage.locator('[data-workshop]').getAttribute('data-room-walk'), null);
+  assert.ok(await illustratedBench.isVisible(), 'The illustrated Pico variant exposes the same measurement panel');
+  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '2.152 s', 'Switching room views keeps the current charge sample');
+  await illustratedBench.locator('[data-pico-next]').click();
+  assert.equal(await illustratedBench.locator('[data-pico-value="time"]').innerText(), '3.228 s', 'The fallback can advance the same model');
+  await caseReview.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const phone = await mobile.newPage();
