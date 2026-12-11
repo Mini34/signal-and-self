@@ -1,3 +1,4 @@
+import { frameMobileWorkshop } from "./workshop-frame.mjs";
 import { INTERVAL_HOURS, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 import { picoChargeAt, PICO_LAST_STEP, PICO_TAU_SECONDS } from "./pico-charge.mjs";
 import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
@@ -507,9 +508,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
       control.focus();
       return;
     }
-    if (alignStart && window.innerWidth <= 760 && root.dataset.roomWalk === "true") {
-      root.scrollIntoView({ block: "start", behavior: "instant" });
-    }
+    if (alignStart) frameMobileWorkshop(root);
     control.focus({ preventScroll: true });
     const target = control.getBoundingClientRect();
     const bounds = panel.getBoundingClientRect();

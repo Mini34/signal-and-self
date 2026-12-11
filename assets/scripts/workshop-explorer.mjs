@@ -1,3 +1,4 @@
+import { frameMobileWorkshop } from "./workshop-frame.mjs";
 import { initializeAriesControls } from "./workshop-aries-controls.mjs";
 import { initializePicoControls } from "./workshop-pico-controls.mjs?v=20261211-aries";
 
@@ -280,7 +281,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function choosePicoPart(part) {
     if (picoInspector?.hidden !== false || !walkRuntime?.inspectPicoPart(part)) return;
     showPicoPart(part);
-    if (window.innerWidth <= 760) root.scrollIntoView?.({ block: "start", behavior: "instant" });
+    frameMobileWorkshop(root);
   }
 
   function exitWalkthrough(message = "", restoreFocus = true) {

@@ -1,3 +1,4 @@
+import { frameMobileWorkshop } from "./workshop-frame.mjs";
 import { classifyVoltageRms, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 import { changeWorkbenchScenario, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
 
@@ -54,9 +55,7 @@ export function initializeBenchControls(root, screenNames, paint) {
   }
 
   function changeAtBench(id, changes) {
-    if (changeWorkbenchScenario(root, id, changes) && window.innerWidth <= 760) {
-      root.scrollIntoView({ block: "start", behavior: "instant" });
-    }
+    if (changeWorkbenchScenario(root, id, changes)) frameMobileWorkshop(root);
   }
 
   function show(id) {

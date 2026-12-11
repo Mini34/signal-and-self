@@ -1903,7 +1903,7 @@ body[data-page="home"] .brand-mark {
   .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .workshop-stage {
     height: calc(100svh - 58px);
     min-height: 0;
-    overflow: hidden;
+    overflow: clip;
   }
   .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .room-panel {
     height: calc(60svh - 58px);
