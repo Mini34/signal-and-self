@@ -1,86 +1,8 @@
-// A static teaching replay based on the repository README and discount policy.
-const SOURCE_ROOT =
-  "https://github.com/Mini34/trailhead-claude-support-api/blob/5c85c11f43e86ac972833ceb8173df4c5e4b650d/";
-const CASES = [
-  {
-    id: "discount",
-    title: "Student discount",
-    request:
-      "A verified student asks to use STUDENT15 while still in the 30-day cooldown.",
-    evidence:
-      "README demo: verified student in a 30-day cooldown. Discount policy: one use every 30 days; verification alone does not bypass it.",
-    choices: [
-      {
-        label: "Explain the cooldown and cite policy",
-        result: "Policy answer",
-        trace:
-          "The documented cooldown blocks another use for now. Explain the rule and cite the discount policy.",
-        source: "Discount policy",
-        escalation: "None for this example",
-      },
-      {
-        label: "Promise an immediate override",
-        result: "Unsupported promise",
-        trace:
-          "Verification does not remove the documented cooldown. The policy does not authorize this promise.",
-        source: "discount_policy.md",
-        escalation: "Not established",
-      },
-    ],
-  },
-  {
-    id: "cancel",
-    title: "Cancellation request",
-    request: "A customer asks to cancel a Processing order.",
-    evidence:
-      "README demo: order 1032 is Processing. The service is read-only and cannot cancel an order.",
-    choices: [
-      {
-        label: "Describe it as a request",
-        result: "Cancellation requested",
-        trace:
-          "The service can explain the request. Cancellation is still pending.",
-        source: "README · Scope and safety",
-        escalation: "Unspecified in this example",
-      },
-      {
-        label: "Confirm it was cancelled",
-        result: "Unsupported confirmation",
-        trace:
-          "A Processing status and a request do not establish that a cancellation happened. The documented API is read-only.",
-        source: "README.md · Architecture and safety",
-        escalation: "Not specified here",
-      },
-    ],
-  },
-  {
-    id: "billing",
-    title: "Duplicate charge",
-    request: "A customer reports a duplicate charge.",
-    evidence:
-      "README demo: order 1040 is a duplicate-charge case. Billing issues are routed for deterministic escalation.",
-    choices: [
-      {
-        label: "Route for human review",
-        result: "Escalation indicated",
-        trace:
-          "The reported duplicate charge goes to human review. Any refund would require a separate action.",
-        source: "README · Supported cases",
-        escalation: "Required for the documented billing route",
-      },
-      {
-        label: "Promise the charge was refunded",
-        result: "Unsupported promise",
-        trace:
-          "A reported duplicate charge does not establish a refund. The documented API cannot issue one.",
-        source: "README.md · Architecture and safety",
-        escalation: "Billing requires escalation",
-      },
-    ],
-  },
-];
+import { getTrailheadCase, TRAILHEAD_CASES, trailheadSourceUrl } from "./workshop-trailhead-replay.mjs";
+import { changeWorkbenchScenario, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-replays";
 
-export function renderTrailhead(content, { el, button, makeChoice }) {
+export function renderTrailhead(content, { el, button, makeChoice, instrumentRoot, signal }) {
+  const inline = Boolean(instrumentRoot && signal);
   const board = el("section", {
     class: "trailhead-board",
     "aria-label": "Trailhead support decision replay",
@@ -94,12 +16,12 @@ export function renderTrailhead(content, { el, button, makeChoice }) {
   );
   const grid = el("div", { class: "trailhead-grid" });
   const left = el("div", { class: "trailhead-case" });
-  left.append(el("p", { class: "trailhead-label" }, "01 / Select a case"));
+  left.append(el("p", { class: "trailhead-label" }, "Select a case"));
   const select = el("select", {
     "aria-label": "Support scenario",
     class: "trailhead-select",
   });
-  CASES.forEach((item) =>
+  TRAILHEAD_CASES.forEach((item) =>
     select.append(el("option", { value: item.id }, item.title)),
   );
   const request = el("p", { class: "trailhead-request" });
@@ -113,7 +35,7 @@ export function renderTrailhead(content, { el, button, makeChoice }) {
     select,
     request,
     evidence,
-    el("p", { class: "trailhead-label" }, "02 / Choose a response"),
+    el("p", { class: "trailhead-label" }, "Choose a response"),
     actions,
   );
   const right = el("div", {
@@ -124,57 +46,54 @@ export function renderTrailhead(content, { el, button, makeChoice }) {
   grid.append(left, right);
   board.append(grid);
   content.append(board);
-  function draw() {
-    const scenario = CASES.find((item) => item.id === select.value) || CASES[0];
-    request.textContent = scenario.request;
-    evidence.textContent = scenario.evidence;
-    actions.replaceChildren();
-    right.replaceChildren(
-      el("p", { class: "trailhead-label" }, "03 / Decision trace"),
-      el(
-        "p",
-        { class: "trailhead-empty" },
-        "Choose a response to reveal the evidence and outcome.",
-      ),
-    );
-    scenario.choices.forEach((choice) => {
-      const control = button(
-        choice.label,
-        () => {
-          actions
-            .querySelectorAll("button")
-            .forEach((item) =>
-              item.setAttribute("aria-pressed", String(item === control)),
-            );
-          right.replaceChildren(
-            el("p", { class: "trailhead-label" }, "03 / Decision trace"),
-            el("h4", {}, choice.result),
-            el("p", {}, choice.trace),
-          );
-          const details = el("dl", { class: "trailhead-outcome" });
-          const evidence = el("dd");
-          const path =
-            scenario.id === "discount"
-              ? "knowledge/discount_policy.md"
-              : "README.md#what-it-handles";
-          evidence.append(el("a", { href: SOURCE_ROOT + path }, choice.source));
-          details.append(
-            el("dt", {}, "Evidence"),
-            evidence,
-            el("dt", {}, "Escalation"),
-            el("dd", {}, choice.escalation),
-            el("dt", {}, "Business action"),
-            el("dd", {}, "None in this replay"),
-          );
-          right.append(details);
-        },
-        "trailhead-action",
-      );
-      control.setAttribute("aria-pressed", "false");
-      actions.append(control);
-    });
+  let current = inline ? readWorkbenchScenario(instrumentRoot, "trailhead") : { caseId: "discount", choice: null };
+  let drawnCase = null;
+  let responseButtons = [];
+
+  function change(patch) {
+    if (inline) changeWorkbenchScenario(instrumentRoot, "trailhead", patch);
+    else { current = { ...current, ...patch }; draw(); }
   }
-  select.addEventListener("change", draw);
+
+  function draw() {
+    const scenario = getTrailheadCase(current.caseId);
+    if (drawnCase !== scenario.id) {
+      drawnCase = scenario.id;
+      select.value = scenario.id;
+      request.textContent = scenario.request;
+      evidence.textContent = scenario.evidence;
+      responseButtons = scenario.choices.map((choice, index) =>
+        button(choice.label, () => change({ choice: index }), "trailhead-action"));
+      actions.replaceChildren(...responseButtons);
+    }
+    responseButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(current.choice === index)));
+    const choice = scenario.choices[current.choice];
+    right.replaceChildren(el("p", { class: "trailhead-label" }, "Decision trace"));
+    if (!choice) {
+      right.append(el("p", { class: "trailhead-empty" }, "Choose a response to reveal the evidence and outcome."));
+      return;
+    }
+    right.append(el("h4", {}, choice.result), el("p", {}, choice.trace));
+    const details = el("dl", { class: "trailhead-outcome" });
+    const source = el("dd");
+    source.append(el("a", { href: trailheadSourceUrl(scenario.id) }, choice.source));
+    details.append(
+      el("dt", {}, "Evidence"),
+      source,
+      el("dt", {}, "Escalation"),
+      el("dd", {}, choice.escalation),
+      el("dt", {}, "Business action"),
+      el("dd", {}, "None in this replay"),
+    );
+    right.append(details);
+  }
+
+  select.addEventListener("change", () => change({ caseId: select.value, choice: null }), inline ? { signal } : undefined);
+  if (inline) instrumentRoot.addEventListener("workbenchscenario", event => {
+    if (event.detail.station !== "trailhead") return;
+    current = event.detail.state ?? readWorkbenchScenario(instrumentRoot, "trailhead");
+    draw();
+  }, { signal });
   draw();
   makeChoice(
     content,

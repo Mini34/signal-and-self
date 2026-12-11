@@ -72,6 +72,16 @@ function glbNodeWorldPositions(file, wantedNames) {
   return points;
 }
 
+function projectExhibitPoint(bounds, anchors, id, offset = new Vector3()) {
+  const aspect = bounds.width / bounds.height;
+  const fov = Math.min(88, 360 / Math.PI * Math.atan(Math.tan(Math.PI * 28 / 180) / Math.min(1, aspect)));
+  const camera = new PerspectiveCamera(fov, aspect, 0.08, 120);
+  camera.position.copy(anchors.get(`Approach_${id}`));
+  camera.lookAt(anchors.get(`Focus_${id}`));
+  camera.updateMatrixWorld();
+  return projectRoomPoint(anchors.get(`Screen_${id}`).clone().add(offset), camera, bounds);
+}
+
 try {
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const page = await desktop.newPage();
@@ -536,6 +546,50 @@ try {
   await enter(page);
   await canvas.press('ArrowUp');
   assert.equal(await stage.getAttribute('data-walk-position'), walked, 'Reentering 3D leaves only one movement handler');
+  await page.goto(`${base}/?workshop=3d#station-can`);
+  await page.locator(`[data-room-walk="true"] ${host}[data-walk-station="can"]`).waitFor();
+  const analyzer = page.locator('[data-can-bench]');
+  const canIndex = analyzer.locator('[data-can-index]');
+  await analyzer.getByRole('button', { name: 'Inspect anomaly' }).click();
+  assert.match(await canIndex.innerText(), /^5 of 6$/, 'The CAN controls jump to the first flagged frame');
+  const analyzerAnchors = glbNodeWorldPositions(modelFile, ['Approach_can', 'Focus_can', 'Screen_can']);
+  const analyzerScreen = projectExhibitPoint(await canvas.boundingBox(), analyzerAnchors, 'can');
+  await page.mouse.click(analyzerScreen.x, analyzerScreen.y);
+  assert.equal(await canIndex.innerText(), '6 of 6', 'Clicking the live analyzer steps the same replay');
+  assert.ok(Number(await analyzer.locator('[data-can-flags]').innerText()) > 0);
+  const analyzerBrief = page.locator('[data-room-brief="can"]');
+  await analyzerBrief.getByRole('button', { name: 'Full replay', exact: true }).click();
+  const canDialog = page.getByRole('dialog');
+  const replayPosition = canDialog.getByRole('slider', { name: 'Synthetic CAN frame cursor' });
+  assert.equal(await replayPosition.evaluate(input => input.value), '5', 'The full CAN replay opens on the live frame');
+  await replayPosition.press('Home');
+  await canDialog.locator('[data-lab-close]').click();
+  assert.equal(await canIndex.innerText(), '1 of 6', 'Moving the modal cursor also updates the live analyzer');
+
+  await page.goto(`${base}/?workshop=3d#station-trailhead`);
+  await page.locator(`[data-room-walk="true"] ${host}[data-walk-station="trailhead"]`).waitFor();
+  const laptopAnchors = glbNodeWorldPositions(modelFile, ['Approach_trailhead', 'Focus_trailhead', 'Screen_trailhead']);
+  const laptopBounds = await canvas.boundingBox();
+  const nextCase = projectExhibitPoint(laptopBounds, laptopAnchors, 'trailhead', new Vector3(0, 0.224, 0.20));
+  const respond = projectExhibitPoint(laptopBounds, laptopAnchors, 'trailhead', new Vector3(0, -0.19, -0.15));
+  await page.mouse.click(nextCase.x, nextCase.y);
+  const supportCase = page.getByRole('combobox', { name: 'Support case', exact: true });
+  assert.equal(await supportCase.evaluate(select => select.value), 'cancel', 'The button on the laptop screen changes the case');
+  await page.mouse.click(respond.x, respond.y);
+  const decision = page.locator('[data-trailhead-outcome]');
+  assert.equal(await decision.innerText(), 'Cancellation requested', 'A response is selectable on the laptop screen');
+  await page.getByRole('button', { name: 'Return to illustrated view', exact: true }).click();
+  assert.equal(await decision.innerText(), 'Cancellation requested', 'The illustrated exhibit preserves the decision');
+  const trailBrief = page.locator('[data-room-brief="trailhead"]');
+  await trailBrief.getByRole('button', { name: 'Full replay', exact: true }).click();
+  const trailDialog = page.getByRole('dialog');
+  await trailDialog.getByRole('heading', { name: 'Cancellation requested', exact: true }).waitFor();
+  const scenario = trailDialog.getByRole('combobox', { name: 'Support scenario', exact: true });
+  await scenario.selectOption('billing');
+  await trailDialog.getByRole('button', { name: 'Route for human review', exact: true }).press('Enter');
+  await trailDialog.getByRole('heading', { name: 'Escalation indicated', exact: true }).waitFor();
+  await trailDialog.locator('[data-lab-close]').click();
+  assert.equal(await decision.innerText(), 'Escalation indicated', 'The full Trailhead replay updates the illustrated exhibit');
   await desktop.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -639,7 +693,7 @@ try {
   assert.ok(await fallback.locator('.room-hotspot').first().isVisible(), 'The illustrated fallback remains navigable');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico and Aries controls, shared tour state, phone framing and control reflow, lazy loading, axe, and illustrated fallback verified.');
+  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico, Aries, CAN, and Trailhead controls, shared replay and tour state, phone framing and control reflow, lazy loading, axe, and illustrated fallback verified.');
 } finally {
   await browser.close();
 }

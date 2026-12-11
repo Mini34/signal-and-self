@@ -1,5 +1,5 @@
 import { ARIES_CAPACITY, INITIAL_ARIES_STATE, ariesIntakeMessage, runAriesIntake } from "./aries-intake.mjs";
-import { operateAriesIntake, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
+import { operateAriesIntake, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-replays";
 
 export function renderAries(content, { el, button, makeChoice, instrumentRoot, signal }) {
   const shared = Boolean(instrumentRoot && signal);

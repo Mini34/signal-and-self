@@ -1,6 +1,7 @@
 import { frameMobileWorkshop } from "./workshop-frame.mjs";
+import { initializeReplayControls } from "./workshop-replay-controls.mjs";
 import { initializeAriesControls } from "./workshop-aries-controls.mjs";
-import { initializePicoControls } from "./workshop-pico-controls.mjs?v=20261211-aries";
+import { initializePicoControls } from "./workshop-pico-controls.mjs?v=20261211-replays";
 
 const PROJECTS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const PROJECT_SET = new Set(PROJECTS);
@@ -197,6 +198,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   if (!viewportNode || !worldNode || !panel || briefs.size === 0) return () => {};
   const picoControls = initializePicoControls(root);
   const ariesControls = initializeAriesControls(root);
+  const replayControls = initializeReplayControls(root);
 
   for (const id of PROJECTS) {
     const brief = briefs.get(id);
@@ -293,6 +295,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     walkRuntime = null;
     picoControls?.setPainter(null);
     ariesControls?.setPainter(null);
+    replayControls?.setPainter(null);
     delete root.dataset.roomWalk;
     walkHost.hidden = true;
     runtime?.dispose();
@@ -353,7 +356,10 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
           if (token === walkLoadToken && walkRuntime && !activeId) beginDetail(id, walkCanvas);
         },
         onInspect: choosePicoPart,
-        onInstrument: id => benchControls?.advance(id),
+        onInstrument: (id, action) => {
+          if (id === "can" || id === "trailhead") replayControls?.activate(id, action);
+          else benchControls?.advance(id);
+        },
         onPicoControl: part => {
           if (activeId !== "pico") return;
           choosePicoPart(part);
@@ -368,6 +374,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       walkRuntime = runtime;
       picoControls?.setPainter(state => runtime.renderInstrument("pico", state));
       ariesControls?.setPainter(runtime.renderAriesIntake);
+      replayControls?.setPainter(runtime.renderInstrument);
       benchControls = initializeBenchControls(root, walkRuntime.instrumentNames, walkRuntime.renderInstrument);
       highlightEquipment(null);
       root.dataset.roomWalk = "true";
@@ -986,6 +993,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     document.removeEventListener("click", onClick);
     picoControls?.dispose();
     ariesControls?.dispose();
+    replayControls?.dispose();
     viewportNode.removeEventListener("pointerleave", leaveRoomPointer);
     root.removeEventListener("keydown", onEscape, true);
     document.removeEventListener("toggle", onIndexToggle, true);

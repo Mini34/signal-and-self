@@ -1,5 +1,5 @@
 import { ARIES_CAPACITY, ariesIntakeMessage } from "./aries-intake.mjs";
-import { operateAriesIntake, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
+import { operateAriesIntake, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-replays";
 
 export function initializeAriesControls(workshop) {
   const panel = workshop.querySelector("[data-aries-bench]");

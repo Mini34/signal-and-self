@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high"><link rel="preload" href="assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-studio-frame-20261211">
-<script src="assets/scripts/portfolio.js?v=workshop-studio-frame-20261211" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-replays-20261211">
+<script src="assets/scripts/portfolio.js?v=workshop-replays-20261211" defer></script>
 
-<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-studio-frame-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-studio-frame-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-studio-frame-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-studio-frame-20261211"></script>
+<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-replays-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-replays-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-replays-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-replays-20261211"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -409,7 +409,7 @@
 
         <div class="room-brief-rule"><h3>The work</h3><p>A Python lab calculates RMS, power factor and frequency, then classifies synthetic conditions.</p><h3>Evidence &amp; limits</h3><p>Repeatable waveform fixtures and tests make the results inspectable. The inputs are synthetic.</p></div>
       </article><article class="room-brief" data-room-brief="can" hidden>
-        <p class="room-eyebrow">PROJECT 04 / Signals</p>
+        <div class="room-brief-topline"><p class="room-eyebrow">PROJECT 04 / Signals</p><a href="pages/project-can-bus-anomaly-lab.html">Full case study</a></div>
         <h2 tabindex="-1">CAN network</h2>
         <p class="room-brief-lede">Find unusual patterns in network traffic.</p>
         <section class="room-tour-step" data-room-tour-step="embedded"
@@ -429,7 +429,23 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-can">Leave tour</a>
           </div>
         </section>
-
+        <section class="bench-panel replay-bench" data-can-bench aria-labelledby="bench-can-title">
+  <h3 id="bench-can-title">CAN frame monitor</h3>
+  <p class="bench-panel-intro">Step through the synthetic recording on the analyzer screen or with the controls below.</p>
+  <div class="bench-options" role="group" aria-label="CAN recording">
+    <button type="button" data-can-replay="baseline" aria-pressed="true">Baseline</button>
+    <button type="button" data-can-replay="anomaly" aria-pressed="false">Inspect anomaly</button>
+    <button type="button" data-can-next>Next frame</button>
+  </div>
+  <div class="replay-bench-result" role="status" aria-atomic="true">
+    <div class="bench-readings">
+      <div><span>Frame</span><strong data-can-index>1 of 4</strong></div>
+      <div><span>Identifier</span><strong data-can-id>0x120</strong></div>
+      <div><span>Flags so far</span><strong data-can-flags>0</strong></div>
+    </div>
+    <p data-can-finding>No configured rule flags through this frame.</p>
+  </div>
+</section>
         <section class="room-tour-experiment lab-console" data-lab-inline="can"
         id="lab-tour-can" aria-labelledby="lab-tour-can-title" hidden>
       <header>
@@ -442,8 +458,8 @@
 
 
         <div class="room-brief-actions">
-          <button type="button" data-lab-open="can" hidden>Run the experiment</button>
-          <a href="pages/project-can-bus-anomaly-lab.html">Full case study</a>
+          <button type="button" data-lab-open="can" hidden>Full replay</button>
+
           <button type="button" class="js-only room-share" data-room-share="can" hidden>Copy project link</button>
         </div>
         <section class="room-evidence" data-room-evidence aria-label="Project evidence">
@@ -594,7 +610,7 @@
       </details>
         <div class="room-brief-rule"><h3>The work</h3><p>Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.</p><h3>Evidence &amp; limits</h3><p>The team case study documents how the chassis and intake evolved for the game.</p></div>
       </article><article class="room-brief" data-room-brief="trailhead" hidden>
-        <p class="room-eyebrow">PROJECT 06 / Backend</p>
+        <div class="room-brief-topline"><p class="room-eyebrow">PROJECT 06 / Backend</p><a href="pages/project-trailhead-support-api.html">Full case study</a></div>
         <h2 tabindex="-1">Trailhead API</h2>
         <p class="room-brief-lede">Build boundaries into a support workflow.</p>
         <section class="room-tour-step" data-room-tour-step="operations"
@@ -614,7 +630,22 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-trailhead">Leave tour</a>
           </div>
         </section>
-
+        <section class="bench-panel replay-bench" data-trailhead-bench aria-labelledby="bench-trailhead-title">
+  <h3 id="bench-trailhead-title">Support desk</h3>
+  <p class="bench-panel-intro">Choose a response to a fictional request. You can use the laptop screen or the controls here.</p>
+  <label class="bench-case-label" for="bench-support-case">Support case
+    <select id="bench-support-case" data-trailhead-case></select>
+  </label>
+  <p class="bench-case-request" data-trailhead-request></p>
+  <div class="bench-options" role="group" aria-label="Respond to the support case">
+    <button type="button" data-trailhead-response="0" aria-pressed="false"></button>
+    <button type="button" data-trailhead-response="1" aria-pressed="false"></button>
+  </div>
+  <div class="replay-bench-result" role="status" aria-atomic="true">
+    <strong data-trailhead-outcome>Awaiting response</strong>
+    <p data-trailhead-trace>Choose a response to see the decision and its evidence.</p>
+  </div>
+</section>
         <section class="room-tour-experiment lab-console" data-lab-inline="trailhead"
         id="lab-tour-trailhead" aria-labelledby="lab-tour-trailhead-title" hidden>
       <header>
@@ -627,8 +658,8 @@
 
 
         <div class="room-brief-actions">
-          <button type="button" data-lab-open="trailhead" hidden>Run the experiment</button>
-          <a href="pages/project-trailhead-support-api.html">Full case study</a>
+          <button type="button" data-lab-open="trailhead" hidden>Full replay</button>
+
           <button type="button" class="js-only room-share" data-room-share="trailhead" hidden>Copy project link</button>
         </div>
         <section class="room-evidence" data-room-evidence aria-label="Project evidence">

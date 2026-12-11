@@ -286,18 +286,18 @@
   .room-walk-mouse-help,
   .room-walkthrough .room-walk-hold-help,
   .room-walkthrough[data-walk-motion-off="true"] .room-walk-step-help { display: none; }
-  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .workshop-stage {
+  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"], [data-room-active="can"], [data-room-active="trailhead"]) .workshop-stage {
     height: calc(100svh - 58px);
     min-height: 0;
     overflow: clip;
   }
-  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .room-panel {
+  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"], [data-room-active="can"], [data-room-active="trailhead"]) .room-panel {
     height: calc(60svh - 58px);
     min-height: 0;
     overflow: auto;
     overscroll-behavior-y: contain;
   }
-  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .room-toolbar {
+  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"], [data-room-active="can"], [data-room-active="trailhead"]) .room-toolbar {
     position: absolute;
     inset: calc(40svh - 51px) 0 auto;
     margin-block-start: 0;

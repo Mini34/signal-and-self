@@ -77,4 +77,39 @@ def bench_controls(project_key):
     <div><span>Charge</span><strong data-bench-value="charge">—</strong></div>
   </div>
 </section>'''
+    if project_key == 'can':
+        return '''<section class="bench-panel replay-bench" data-can-bench aria-labelledby="bench-can-title">
+  <h3 id="bench-can-title">CAN frame monitor</h3>
+  <p class="bench-panel-intro">Step through the synthetic recording on the analyzer screen or with the controls below.</p>
+  <div class="bench-options" role="group" aria-label="CAN recording">
+    <button type="button" data-can-replay="baseline" aria-pressed="true">Baseline</button>
+    <button type="button" data-can-replay="anomaly" aria-pressed="false">Inspect anomaly</button>
+    <button type="button" data-can-next>Next frame</button>
+  </div>
+  <div class="replay-bench-result" role="status" aria-atomic="true">
+    <div class="bench-readings">
+      <div><span>Frame</span><strong data-can-index>1 of 4</strong></div>
+      <div><span>Identifier</span><strong data-can-id>0x120</strong></div>
+      <div><span>Flags so far</span><strong data-can-flags>0</strong></div>
+    </div>
+    <p data-can-finding>No configured rule flags through this frame.</p>
+  </div>
+</section>'''
+    if project_key == 'trailhead':
+        return '''<section class="bench-panel replay-bench" data-trailhead-bench aria-labelledby="bench-trailhead-title">
+  <h3 id="bench-trailhead-title">Support desk</h3>
+  <p class="bench-panel-intro">Choose a response to a fictional request. You can use the laptop screen or the controls here.</p>
+  <label class="bench-case-label" for="bench-support-case">Support case
+    <select id="bench-support-case" data-trailhead-case></select>
+  </label>
+  <p class="bench-case-request" data-trailhead-request></p>
+  <div class="bench-options" role="group" aria-label="Respond to the support case">
+    <button type="button" data-trailhead-response="0" aria-pressed="false"></button>
+    <button type="button" data-trailhead-response="1" aria-pressed="false"></button>
+  </div>
+  <div class="replay-bench-result" role="status" aria-atomic="true">
+    <strong data-trailhead-outcome>Awaiting response</strong>
+    <p data-trailhead-trace>Choose a response to see the decision and its evidence.</p>
+  </div>
+</section>'''
     return ''

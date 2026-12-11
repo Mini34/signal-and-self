@@ -19,7 +19,7 @@ import {
   GLTFLoader,
 } from "../vendor/workshop-three.mjs";
 import { ARIES_CAPACITY } from "./aries-intake.mjs";
-import { paintMicrogrid, paintPico, paintScope } from "./workshop-instrument-displays.mjs?v=20261211-pico";
+import { paintCan, paintMicrogrid, paintPico, paintScope, paintTrailhead, pickTrailheadScreen } from "./workshop-instrument-displays.mjs?v=20261211-replays";
 
 const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
@@ -30,6 +30,8 @@ const INSTRUMENT_SCREENS = {
   pico: { width: 0.148, height: 0.098, pixels: [600, 400], paint: paintPico },
   quality: { width: 0.936, height: 0.55, pixels: [800, 480], paint: paintScope },
   microgrid: { width: 1.707, height: 0.953, pixels: [864, 488], paint: paintMicrogrid },
+  can: { width: 1.01, height: 0.326, pixels: [900, 290], paint: paintCan },
+  trailhead: { width: 0.635, height: 0.545, pixels: [720, 618], paint: paintTrailhead },
 };
 const PICO_PARTS = {
   controller: { radius: 0.196, offset: 0.56 },
@@ -632,7 +634,7 @@ export async function createWalkthrough(host, {
         new MeshBasicMaterial({ map: texture, toneMapped: false }),
       );
       anchor.getWorldPosition(mesh.position);
-      if (id === "pico") anchor.getWorldQuaternion(mesh.quaternion);
+      anchor.getWorldQuaternion(mesh.quaternion);
       mesh.visible = false;
       scene.add(mesh);
       instruments.set(id, { ...config, mesh, context, texture });
@@ -886,7 +888,11 @@ export async function createWalkthrough(host, {
         screen.mesh.updateMatrixWorld();
         screen.mesh.worldToLocal(hit);
         if (depth > 0 && Math.abs(hit.x) <= screen.width / 2 && Math.abs(hit.y) <= screen.height / 2) {
-          return currentStation === "pico" ? { picoControl: "display" } : { instrument: currentStation };
+          if (currentStation === "pico") return { picoControl: "display" };
+          const action = currentStation === "trailhead"
+            ? pickTrailheadScreen(hit.x / screen.width + 0.5, 0.5 - hit.y / screen.height)
+            : "advance";
+          if (action !== null) return { instrument: currentStation, action };
         }
       }
       if (currentStation !== "pico") return null;
@@ -973,7 +979,9 @@ export async function createWalkthrough(host, {
     if (hit?.equipment && hit.equipment === active.hit.equipment) onPick(hit.equipment);
     else if (hit?.picoControl && hit.picoControl === active.hit.picoControl) onPicoControl(hit.picoControl);
     else if (hit?.part && hit.part === active.hit.part) onInspect(hit.part);
-    else if (hit?.instrument && hit.instrument === active.hit.instrument) onInstrument(hit.instrument);
+    else if (hit?.instrument && hit.instrument === active.hit.instrument && hit.action === active.hit.action) {
+      onInstrument(hit.instrument, hit.action);
+    }
     else if (hit?.ariesFeed && active.hit.ariesFeed) onAriesFeed();
     else if (hit?.floor && active.hit.floor) walkTo(hit.floor);
   };

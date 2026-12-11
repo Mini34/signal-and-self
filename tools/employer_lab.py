@@ -138,7 +138,12 @@ def home_content(featured, project_card):
 
 def project_brief(key, number, title, kind, href, summary, body, evidence, guided_steps):
     bench = bench_controls(key)
-    playable_bench_first = key in ('pico', 'aries')
+    replay_exhibit = key in ('can', 'trailhead')
+    case_link = f'<a href="{href}">Full case study</a>'
+    eyebrow = f'<p class="room-eyebrow">PROJECT {number} / {kind}</p>'
+    if replay_exhibit:
+        eyebrow = f'<div class="room-brief-topline">{eyebrow}{case_link}</div>'
+    playable_bench_first = key in ('pico', 'aries', 'can', 'trailhead')
     inspector = '''<section class="pico-inspector" data-pico-inspector aria-labelledby="pico-inspector-heading" hidden>
           <h3 id="pico-inspector-heading">Inspect the prototype</h3>
           <p class="pico-inspector-intro">Select a part in the 3D view or below.</p>
@@ -165,7 +170,7 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         <div data-room-model="{key}"></div>
       </details>''' if key in ('pico', 'aries') else ''
     return f'''<article class="room-brief" data-room-brief="{key}" hidden>
-        <p class="room-eyebrow">PROJECT {number} / {kind}</p>
+        {eyebrow}
         <h2 tabindex="-1">{title}</h2>
         <p class="room-brief-lede">{summary}</p>
         {guided_steps}
@@ -174,8 +179,8 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         {inspector}
         {bench if not playable_bench_first else ''}
         <div class="room-brief-actions">
-          <button type="button" data-lab-open="{key}" hidden>Run the experiment</button>
-          <a href="{href}">Full case study</a>
+          <button type="button" data-lab-open="{key}" hidden>{'Full replay' if replay_exhibit else 'Run the experiment'}</button>
+          {'' if replay_exhibit else case_link}
           <button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button>
         </div>
         {exhibit_gallery(key)}

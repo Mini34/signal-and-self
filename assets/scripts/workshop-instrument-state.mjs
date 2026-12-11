@@ -6,6 +6,8 @@ const DEFAULT_SCENARIOS = Object.freeze({
   quality: Object.freeze({ trace: "nominal" }),
   microgrid: Object.freeze({ charge: 50, gridAvailable: true, demand: 100, solar: 100, interval: 5 }),
   aries: INITIAL_ARIES_STATE,
+  can: Object.freeze({ replay: "baseline", frame: 0 }),
+  trailhead: Object.freeze({ caseId: "discount", choice: null }),
 });
 const scenariosByWorkshop = new WeakMap();
 

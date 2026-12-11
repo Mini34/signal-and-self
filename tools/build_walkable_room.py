@@ -57,6 +57,7 @@ for args in [
     ("floor_seam", (0.077, 0.066, 0.051)),
     ("steel", (0.16, 0.20, 0.18), 0.49, 0.39),
     ("black", (0.025, 0.035, 0.032), 0.3, 0.4),
+    ("graphite", (0.075, 0.091, 0.088), 0.46, 0.36),
     ("cream", (0.63, 0.65, 0.52)),
     ("pcb", (0.035, 0.30, 0.19)),
     ("teal", (0.045, 0.72, 0.57), 0.1, 0.35, 1.5),
@@ -86,7 +87,7 @@ for args in [
     M[args[0]] = mat(*args)
 
 
-def cube(n, loc, scale, ma, bevel=0):
+def cube(n, loc, scale, ma, bevel=0, segments=2):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.object
     o.name = n
@@ -96,7 +97,7 @@ def cube(n, loc, scale, ma, bevel=0):
     if bevel:
         mod = o.modifiers.new("soft edges", "BEVEL")
         mod.width = bevel
-        mod.segments = 2
+        mod.segments = segments
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.modifier_apply(modifier=mod.name)
     return o
@@ -248,16 +249,10 @@ for x in [1.42, 1.61, 1.80]:
         cyl("scope knob", (x, 4.13, z), 0.045, 0.04, "steel", "Y")
 # CAN analyser
 cube("CAN instrument", (3.65, 4.39, 1.35), (1.75, 0.61, 0.6), "black", 0.06)
-cube("CAN display", (3.45, 4.075, 1.37), (1.04, 0.02, 0.35), "screen")
-for z in [1.29, 1.43]:
-    cube("CAN guide", (3.45, 4.063, z), (0.98, 0.005, 0.008), "screen_rule")
-for i in range(8):
-    cube(
-        "CAN signal",
-        (3.02 + i * 0.12, 4.05, 1.36 + (0.07 if i % 2 else -0.07)),
-        (0.08, 0.02, 0.025),
-        "amber",
-    )
+# Keep a quiet inset as the mount for the live CAN texture. The previous
+# baked guides and signal marks looked like a second, conflicting display.
+cube("CAN display bezel", (3.45, 4.075, 1.37), (1.065, 0.026, 0.381), "steel", 0.018)
+cube("CAN display", (3.45, 4.056, 1.37), (1.01, 0.012, 0.326), "screen", 0.008)
 for z in [1.22, 1.43]:
     for x in [4.13, 4.31]:
         cyl("knob", (x, 4.04, z), 0.05, 0.06, "steel", "Y")
@@ -302,17 +297,26 @@ for x in [4.2, 5.6]:
         cube("desk leg", (x, y, 0.45), (0.10, 0.10, 0.9), "steel")
 cube("laptop base", (4.72, 0.75, 1.02), (0.9, 0.75, 0.05), "black", 0.025)
 cube("laptop lid", (5.13, 0.75, 1.36), (0.07, 0.78, 0.7), "black", 0.02)
-cube("laptop screen", (5.08, 0.75, 1.36), (0.012, 0.66, 0.57), "screen")
-cube("laptop toolbar", (5.066, 0.75, 1.56), (0.008, 0.55, 0.025), "screen_rule")
-for i, z in enumerate([1.20, 1.30, 1.40, 1.50]):
-    cube("policy status", (5.063, 0.56, z), (0.008, 0.040, 0.026), "amber" if i == 1 else "teal")
-    cube("policy line", (5.063, 0.77, z), (0.008, 0.27, 0.014), "screen_rule")
+# The laptop's live Trailhead display replaces the old decorative status UI.
+# A thin inset surround leaves the active texture unobstructed.
+cube("laptop screen bezel", (5.08, 0.75, 1.36), (0.022, 0.665, 0.575), "steel", 0.012)
+cube("laptop screen", (5.066, 0.75, 1.36), (0.012, 0.635, 0.545), "screen", 0.006)
 # Desk hardware and a small stack of field notes complete the side station.
 cube("desk cross rail", (4.9, 0.75, 0.20), (1.50, 0.10, 0.09), "steel")
 cube("desk notes", (4.63, 1.48, 1.005), (0.48, 0.35, 0.035), "paper")
 cube("desk notes cover", (4.63, 1.48, 1.025), (0.48, 0.35, 0.012), "blue")
-for y in [0.52, 0.65, 0.78, 0.91]:
-    cube("laptop key row", (4.62, y, 1.052), (0.48, 0.035, 0.006), "steel")
+# Individual low-profile keycaps sit in a recessed graphite keyboard well.
+# The laptop faces the aisle along -X, so key rows advance along X and columns
+# span the laptop width along Y.
+cube("laptop keyboard well", (4.68, 0.75, 1.050), (0.48, 0.62, 0.014), "black", 0.012)
+for row in range(5):
+    x = 4.50 + row * 0.082
+    for col in range(8):
+        y = 0.51 + col * 0.068
+        cube("laptop keycap", (x, y, 1.063), (0.054, 0.052, 0.010), "graphite", 0.004, segments=1)
+# A separate inset touch surface gives the compact deck a clear, usable shape.
+cube("laptop trackpad surround", (4.36, 0.75, 1.051), (0.145, 0.27, 0.010), "steel", 0.012)
+cube("laptop trackpad", (4.352, 0.75, 1.057), (0.125, 0.245, 0.008), "black", 0.010)
 
 # workshop detail side wall panels, shelves and hanging lamps
 cube("schematic panel", (-5.80, 3.0, 2.55), (0.03, 2.4, 1.35), "black")
@@ -373,16 +377,21 @@ for name, loc, approach in [
     ("quality", (1.1, 4.1, 1.5), (1.16, 2.72, 1.68)),
     ("can", (3.65, 4.0, 1.4), (3.65, 2.25, 1.62)),
     ("aries", (-4.65, 0.65, 0.7), (-2.62, -0.95, 1.62)),
-    ("trailhead", (4.7, 0.75, 1.35), (3.0, 0.75, 1.62)),
+    ("trailhead", (4.7, 0.75, 1.35), (3.48, 0.75, 1.57)),
 ]:
     empty("Station_" + name, loc)
     empty("Approach_" + name, approach)
 empty("Focus_pico", (-3.91, 4.39, 1.13))
 empty("Focus_quality", (1.10, 4.13, 1.47))
 empty("Focus_microgrid", (-1.50, 4.612, 1.68))
-# Overlay anchors sit in front of the baked screen artwork.
+empty("Focus_can", (3.45, 4.035, 1.37))
+empty("Focus_trailhead", (5.05, 0.75, 1.36))
+# Overlay anchors sit just ahead of their quiet screen insets.
 empty("Screen_quality", (0.82, 4.114, 1.49))
 empty("Screen_microgrid", (-1.50, 4.612, 1.68))
+empty("Screen_can", (3.45, 4.035, 1.37))
+trailhead_screen = empty("Screen_trailhead", (5.05, 0.75, 1.36))
+trailhead_screen.rotation_euler[2] = -math.pi / 2
 
 bpy.context.view_layer.update()
 apply_workshop_surface_materials(M, bpy.context.scene.objects, sky)

@@ -115,3 +115,97 @@ export function paintMicrogrid(ctx, state = {}) {
   });
   ctx.restore();
 }
+
+export function paintCan(ctx, sample) {
+  setup(ctx, 900, 290);
+  const flagged = sample.findings.length > 0;
+  const accent = flagged ? C.amber : C.lime;
+  text(ctx, "CAN FRAME MONITOR", 28, 31, 23, C.muted, 730);
+  text(ctx, "SYNTHETIC REPLAY", 871, 31, 20, C.muted, 660, "right");
+  text(ctx, sample.frame.id, 27, 98, 56, C.white, 760);
+  text(ctx, `${sample.frame.ms} ms`, 228, 105, 29, C.cyan, 660);
+  text(ctx, `${sample.findings.length} RULE FLAGS`, 870, 98, 35, accent, 750, "right");
+  line(ctx, 28, 138, 872, 138, C.grid, 2);
+
+  const width = 844 / sample.total;
+  for (let index = 0; index < sample.total; index++) {
+    const x = 28 + index * width;
+    const current = index === sample.index;
+    ctx.fillStyle = current ? accent : index < sample.index ? "#294337" : C.panel;
+    ctx.fillRect(x, 172, width - 7, 28);
+    text(ctx, index + 1, x + (width - 7) / 2, 228, 20, current ? accent : C.muted, 650, "center");
+  }
+  text(ctx, `FRAME ${sample.index + 1} OF ${sample.total}`, 27, 266, 22, C.muted, 700);
+  text(ctx, sample.index === sample.total - 1 ? "RESTART REPLAY ›" : "NEXT FRAME ›", 871, 266, 22, C.cyan, 750, "right");
+  ctx.restore();
+}
+
+const TRAILHEAD_SIZE = { width: 720, height: 618 };
+const NEXT_CASE = { x: 489, y: 23, w: 201, h: 61 };
+const RESPONSE_ZONES = [
+  { x: 27, y: 462, w: 326, h: 123 },
+  { x: 366, y: 462, w: 326, h: 123 },
+];
+
+function contains(box, x, y) {
+  return x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+}
+
+export function pickTrailheadScreen(u, v) {
+  const x = u * TRAILHEAD_SIZE.width;
+  const y = v * TRAILHEAD_SIZE.height;
+  if (contains(NEXT_CASE, x, y)) return "next-case";
+  const index = RESPONSE_ZONES.findIndex(box => contains(box, x, y));
+  return index >= 0 ? index : null;
+}
+
+function displayButton(ctx, box, fill, border) {
+  ctx.fillStyle = fill;
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(box.x, box.y, box.w, box.h);
+}
+
+function wrapDisplayText(ctx, content, width, size, weight) {
+  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+  const lines = [""];
+  for (const word of content.split(" ")) {
+    const previous = lines.at(-1);
+    const next = previous ? `${previous} ${word}` : word;
+    if (previous && ctx.measureText(next).width > width) lines.push(word);
+    else lines[lines.length - 1] = next;
+  }
+  return lines;
+}
+
+export function paintTrailhead(ctx, { entry, choice }) {
+  setup(ctx, TRAILHEAD_SIZE.width, TRAILHEAD_SIZE.height);
+  text(ctx, "TRAILHEAD", 27, 43, 29, C.white, 770);
+  text(ctx, "SUPPORT DESK", 28, 75, 20, C.muted, 700);
+  displayButton(ctx, NEXT_CASE, C.panel, "#628378");
+  text(ctx, "NEXT CASE ›", NEXT_CASE.x + NEXT_CASE.w / 2, NEXT_CASE.y + NEXT_CASE.h / 2,
+    24, C.cyan, 760, "center");
+  line(ctx, 27, 106, 692, 106, C.grid, 2);
+  text(ctx, entry.title, 27, 150, 41, C.white, 740);
+  wrapDisplayText(ctx, entry.request, 661, 28, 540).forEach((sentence, i) => {
+    text(ctx, sentence, 27, 209 + i * 39, 28, C.white, 540);
+  });
+  line(ctx, 27, 327, 692, 327, C.grid, 2);
+
+  const selected = entry.choices[choice];
+  const accent = choice === 1 ? C.amber : C.lime;
+  text(ctx, "READ-ONLY REPLAY", 28, 360, 21, C.muted, 680);
+  text(ctx, selected?.result ?? "Awaiting response", 27, 410, 36, selected ? accent : C.white, 730);
+
+  for (const [index, box] of RESPONSE_ZONES.entries()) {
+    const active = choice === index;
+    displayButton(ctx, box, active ? (choice === 1 ? "#493624" : "#2b442c") : C.panel, active ? accent : "#567568");
+    const label = entry.choices[index].label;
+    const lines = wrapDisplayText(ctx, label, box.w - 26, 26, 710);
+    const top = box.y + box.h / 2 - (lines.length - 1) * 16;
+    lines.forEach((line, lineIndex) => text(ctx, line, box.x + box.w / 2, top + 32 * lineIndex,
+      26, active ? accent : C.white, 710, "center"));
+  }
+  ctx.restore();
+}

@@ -1,9 +1,11 @@
 import { frameMobileWorkshop } from "./workshop-frame.mjs";
 import { INTERVAL_HOURS, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 import { picoChargeAt, PICO_LAST_STEP, PICO_TAU_SECONDS } from "./pico-charge.mjs";
-import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-aries";
+import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-replays";
+import { CAN_REPLAYS, describeCanReplay, inspectCan } from "./workshop-can-replay.mjs";
 
 export { classifyVoltageRms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
+export { inspectCan };
 export const projectCaseUrl = (file, moduleUrl = import.meta.url) => new URL(`../../pages/${file}`, moduleUrl).href;
 const CASE_URL = projectCaseUrl;
 
@@ -34,11 +36,11 @@ const PROJECTS = {
   pico: { title: "Pico 2 W bench lab", href: CASE_URL("project-pico-2w-ee-lab-tool.html"), render: renderPico },
   microgrid: { title: "Microgrid dispatch", href: CASE_URL("project-microgrid-controller-sim.html"), render: renderMicrogrid },
   quality: { title: "Power quality", href: CASE_URL("project-power-quality-lab.html"), render: renderQuality },
-  can: { title: "CAN anomaly monitor", href: CASE_URL("project-can-bus-anomaly-lab.html"), render: renderCan },
+  can: { title: "CAN anomaly monitor", sharedReplay: true, href: CASE_URL("project-can-bus-anomaly-lab.html"), render: renderCan },
   aries: { title: "Aries ball intake", href: CASE_URL("project-spartan-apex-aries.html"),
-    load: loadExperiment("aries", () => import("./workshop-aries-experiment.mjs?v=20261211-aries").then(module => module.renderAries)) },
-  trailhead: { title: "Trailhead support replay", href: CASE_URL("project-trailhead-support-api.html"),
-    load: loadExperiment("trailhead", () => import("./workshop-trailhead-experiment.mjs").then(module => module.renderTrailhead)) },
+    load: loadExperiment("aries", () => import("./workshop-aries-experiment.mjs?v=20261211-replays").then(module => module.renderAries)) },
+  trailhead: { title: "Trailhead support replay", sharedReplay: true, href: CASE_URL("project-trailhead-support-api.html"),
+    load: loadExperiment("trailhead", () => import("./workshop-trailhead-experiment.mjs?v=20261211-replays").then(module => module.renderTrailhead)) },
 };
 const STATIONS = Object.keys(PROJECTS);
 
@@ -350,60 +352,44 @@ function renderQuality(content, context = {}) {
   ], () => {});
 }
 
-const CAN_BASELINE = [
-  { id: "0x120", ms: 0, counter: 0, payload: "10 22 30 40" },
-  { id: "0x121", ms: 20, counter: 0, payload: "11 23 31 41" },
-  { id: "0x120", ms: 40, counter: 1, payload: "12 24 32 42" },
-  { id: "0x121", ms: 60, counter: 1, payload: "13 25 33 43" },
-];
-const CAN_BURST = [...CAN_BASELINE, { id: "0x7FF", ms: 61, counter: 9, payload: "FF FF FF FF" }, { id: "0x7FF", ms: 62, counter: 9, payload: "FF FF FF FF" }];
-export function inspectCan(frames) {
-  const findings = [];
-  let lastAt = -Infinity;
-  const counters = new Map();
-  const allowlist = new Set(["0x120", "0x121"]);
-  for (const [i, frame] of frames.entries()) {
-    const bytes = frame.payload.split(" ").map(x => Number.parseInt(x, 16));
-    if (!/^0x[0-7][0-9A-F]{2}$/.test(frame.id)) findings.push(`Frame ${i + 1}: identifier outside standard 11-bit format.`);
-    if (!allowlist.has(frame.id)) findings.push(`Frame ${i + 1}: identifier ${frame.id} is outside the synthetic allowlist.`);
-    if (frame.ms - lastAt < 5) findings.push(`Frame ${i + 1}: interval ${frame.ms - lastAt} ms is below the synthetic 5 ms rate floor.`);
-    if (bytes.some(x => x > 200)) findings.push(`Frame ${i + 1}: payload byte exceeds the synthetic 200 limit.`);
-    const expected = counters.get(frame.id);
-    if (expected !== undefined && frame.counter !== expected) findings.push(`Frame ${i + 1}: rolling counter ${frame.counter} does not match expected ${expected}.`);
-    counters.set(frame.id, (frame.counter + 1) % 16);
-    lastAt = frame.ms;
-  }
-  return findings;
-}
-function renderCan(content) {
+function renderCan(content, context = {}) {
+  const inline = Boolean(context.instrumentRoot && context.signal);
   content.append(el("p", { class: "lab-task" }, "Replay a local synthetic frame set. This is defensive diagnosis only: it never connects to a bus, transmits, or modifies frames."));
   const controls = el("div", { class: "lab-controls" });
-  const replay = button("Replay benign baseline", showBaseline);
-  const anomaly = button("Replay synthetic anomaly", showAnomaly);
+  const replay = button("Replay benign baseline", () => selectReplay("baseline"));
+  const anomaly = button("Replay synthetic anomaly", () => selectReplay("anomaly"));
   const result = el("div", { class: "lab-results", role: "status", "aria-live": "polite" });
-  const range = el("input", { type: "range", min: "0", max: String(CAN_BASELINE.length - 1), step: "1", value: "0", "aria-label": "Synthetic CAN frame cursor" });
+  const range = el("input", { type: "range", min: "0", max: String(CAN_REPLAYS.baseline.length - 1), step: "1", value: "0", "aria-label": "Synthetic CAN frame cursor" });
   const log = el("ol", { class: "lab-frame-list" });
-  let activeFrames = CAN_BASELINE;
-  function display(frames) {
-    activeFrames = frames;
-    range.max = String(frames.length - 1); range.value = "0";
-    updateFrame();
+  let current = inline ? readWorkbenchScenario(context.instrumentRoot, "can") : { replay: "baseline", frame: 0 };
+  function changeReplay(patch) {
+    if (inline) changeWorkbenchScenario(context.instrumentRoot, "can", patch);
+    else { current = { ...current, ...patch }; updateFrame(); }
+  }
+  function selectReplay(name) {
+    changeReplay({ replay: name, frame: 0 });
   }
   function updateFrame() {
-    const index = Number(range.value);
-    const frame = activeFrames[index];
-    const findings = inspectCan(activeFrames.slice(0, index + 1));
-    log.replaceChildren(el("li", {}, `Frame ${index + 1} of ${activeFrames.length}: ${frame.ms} ms · ID ${frame.id} · counter ${frame.counter} · data ${frame.payload}`));
-    result.textContent = findings.length ? `Evidence through frame ${index + 1}: ${findings.join(" ")}` : `Evidence through frame ${index + 1}: no configured rule violation so far. A short baseline is not proof of general safety.`;
+    const replayState = describeCanReplay(current);
+    replay.setAttribute("aria-pressed", String(replayState.replay === "baseline"));
+    anomaly.setAttribute("aria-pressed", String(replayState.replay === "anomaly"));
+    range.max = String(replayState.total - 1); range.value = String(replayState.index);
+    const frame = replayState.frame;
+    log.replaceChildren(el("li", {}, `Frame ${replayState.index + 1} of ${replayState.total}: ${frame.ms} ms · ID ${frame.id} · counter ${frame.counter} · data ${frame.payload}`));
+    result.textContent = replayState.findings.length ? `Evidence through frame ${replayState.index + 1}: ${replayState.findings.join(" ")}` : `Evidence through frame ${replayState.index + 1}: no configured rule violation so far. A short baseline is not proof of general safety.`;
   }
-  function showBaseline() { display(CAN_BASELINE); }
-  function showAnomaly() { display(CAN_BURST); }
-  range.addEventListener("input", updateFrame);
+  range.addEventListener("input", () => changeReplay({ frame: Number(range.value) }),
+    inline ? { signal: context.signal } : undefined);
   controls.append(replay, anomaly); content.append(controls, el("p", { class: "lab-chart-summary" }, "Rules shown: synthetic identifier allowlist, 5 ms minimum interval, payload byte maximum 200, and 4-bit rolling counter continuity. This local replay does not connect to a CAN bus."), range, result, log);
-  showBaseline();
+  if (inline) context.instrumentRoot.addEventListener("workbenchscenario", event => {
+    if (event.detail.station !== "can") return;
+    current = event.detail.state ?? readWorkbenchScenario(context.instrumentRoot, "can");
+    updateFrame();
+  }, { signal: context.signal });
+  updateFrame();
   makeChoice(content, "Which explanation is supported by the selected replay?", [
-    { label: "At least one configured rule is violated; report the frame and observed value.", correct: () => inspectCan(activeFrames).length > 0, feedback: "Correct. Report only the configured rule findings and observed synthetic frame values." },
-    { label: "No configured rule violation appears in this short replay.", correct: () => inspectCan(activeFrames).length === 0, feedback: "Correct for this replay only. A short synthetic baseline does not prove general safety." },
+    { label: "At least one configured rule is violated; report the frame and observed value.", correct: () => inspectCan(CAN_REPLAYS[current.replay]).length > 0, feedback: "Correct. Report only the configured rule findings and observed synthetic frame values." },
+    { label: "No configured rule violation appears in this short replay.", correct: () => inspectCan(CAN_REPLAYS[current.replay]).length === 0, feedback: "Correct for this replay only. A short synthetic baseline does not prove general safety." },
     { label: "This identifies an attacker or proves the vehicle is compromised.", correct: false, feedback: "The simulator cannot identify intent or infer a real vehicle state." },
   ], () => {});
 }
@@ -433,6 +419,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   let audioEnabled = false;
   let tutorial = false;
   let renderSequence = 0;
+  let replayController = null;
   const inlineMounted = new Set();
   const inlineLoading = new Set();
   const inlineControllers = new Map();
@@ -467,6 +454,8 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   }
   function open(id, trigger, guided = false) {
     const sequence = ++renderSequence;
+    replayController?.abort();
+    replayController = null;
     active = STATIONS.includes(id) ? id : "pico"; tutorial = guided; opener = trigger;
     visited.add(active); updateProgress();
     const project = PROJECTS[active]; title.textContent = project.title;
@@ -487,7 +476,12 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     close.focus();
     const mount = renderer => {
       if (sequence !== renderSequence || !dialog.open) return;
-      mountRenderer(renderer, content, () => render(active, opener, tutorial));
+      if (project.sharedReplay && root.hasAttribute("data-workshop")) replayController = new AbortController();
+      const context = replayController ? { instrumentRoot: root, signal: replayController.signal } : {};
+      mountRenderer(renderer, content, () => {
+        if (context.instrumentRoot) resetWorkbenchScenario(root, active);
+        render(active, opener, tutorial);
+      }, context);
     };
     if (project.load) {
       content.append(el("p", { role: "status" }, "Loading the experiment…"));
@@ -558,6 +552,8 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     focusInlineControl(heading, true);
   }
   function showDebrief() {
+    replayController?.abort();
+    replayController = null;
     renderSequence += 1;
     title.textContent = "Lab debrief";
     if (kicker) kicker.textContent = `${completed.size} of ${STATIONS.length} experiments completed`;
@@ -599,7 +595,13 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   close.addEventListener("click", () => dialog.close());
   content.addEventListener("labanswer", event => markCorrect(event.detail.correct));
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener("close", () => { if (opener?.isConnected) opener.focus(); opener = null; });
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    replayController?.abort();
+    replayController = null;
+    if (opener?.isConnected) opener.focus();
+    opener = null;
+  });
   if (soundToggle) {
     soundToggle.hidden = false;
     soundToggle.setAttribute("aria-pressed", "false");
@@ -631,7 +633,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   const reset = () => render(active, opener, tutorial);
   root.addEventListener("click", event => { if (event.target.closest("[data-lab-reset]")) reset(); });
   updateProgress();
-  return () => { root.dataset.labInitialized = "false"; };
+  return () => { replayController?.abort(); root.dataset.labInitialized = "false"; };
 }
 
 if (typeof document !== "undefined") initializeEmployerLab();
