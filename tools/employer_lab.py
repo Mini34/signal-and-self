@@ -1,5 +1,6 @@
 """Employer-focused landing page and readable web résumé."""
 
+from pico_opening import pico_evidence, pico_opening
 from workshop_evidence import EVIDENCE_DIALOG, exhibit_gallery
 from workshop_bench import bench_controls
 from workshop_tours import tour_picker, tour_steps
@@ -31,14 +32,24 @@ def home_content(featured, project_card):
         for key, number, title, _, href, *_ in projects
     )
     index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
-    return f'''<section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
-      <div class="workshop-stage" id="workbench">
+    featured_work = f"""<section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
+      <article class="lab-team-case">
+        <img src="assets/images/aries/aries.jpg" loading="lazy" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
+        <div><h3>Aries · Spartan Apex Robotics</h3><p>Team 18444 built a compact FTC robot to collect and carry up to three game balls. The case study shows how the team adapted the chassis and intake.</p>
+        <a href="pages/project-spartan-apex-aries.html">Read the team case study</a></div>
+      </article>
+      <a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>"""
+    return f'''{pico_opening()}
+    {pico_evidence()}
+    {featured_work}
+    <section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
+      <div class="workshop-stage" id="workbench" tabindex="-1">
         <div class="room-window" data-room-window aria-label="Engineering workshop. Use the arrow keys to look around.">
           <div class="room-world" data-room-world>
             <picture>
               <source media="(max-width: 760px)" type="image/avif" srcset="assets/images/workshop-room-small.avif">
               <source media="(max-width: 760px)" type="image/webp" srcset="assets/images/workshop-room-small.webp">
-              <img src="assets/images/workshop-room.webp" width="1536" height="864" fetchpriority="high" draggable="false" alt="">
+              <img src="assets/images/workshop-room.webp" width="1536" height="864" loading="lazy" decoding="async" draggable="false" alt="">
             </picture>
             <div class="room-equipment-highlight" data-room-equipment-highlight aria-hidden="true" hidden></div>
             <div class="room-hotspots" aria-label="Explore projects in the workbench">{hotspots}</div>
@@ -60,7 +71,7 @@ def home_content(featured, project_card):
             </div>
           </div>
         </div>
-        <div class="room-identity"><h1 id="lab-heading">Mina Soliman</h1><p>Electrical Engineering + PEY Co-op<br>University of Toronto</p><p class="room-availability">Seeking Summer 2027 internships</p><div><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↓</a></div>
+        <div class="room-identity"><h2 id="lab-heading">Engineering workshop</h2>
           <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
           <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
           <p class="room-walk-status" data-walk-status role="status"></p>
@@ -97,13 +108,6 @@ def home_content(featured, project_card):
     </section>
     {EVIDENCE_DIALOG}
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
-    <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
-      <article class="lab-team-case">
-        <img src="assets/images/aries/aries.jpg" loading="lazy" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
-        <div><h3>Aries · Spartan Apex Robotics</h3><p>Team 18444 built a compact FTC robot to collect and carry up to three game balls. The case study shows how the team adapted the chassis and intake.</p>
-        <a href="pages/project-spartan-apex-aries.html">Read the team case study</a></div>
-      </article>
-      <a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>
     <section class="lab-skills site-shell" id="skills"><span id="now" class="lab-anchor"></span>
       <div><h2>Skills in practice</h2><p>Roles I’m interested in and how my projects relate to the work.</p></div>
       <div class="lab-skill-list">

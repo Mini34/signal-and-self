@@ -28,8 +28,8 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workshop-20261210k'
-WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour')
+CAREER_CSS_VERSION = 'pico-opening-20261210'
+WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening')
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -65,24 +65,29 @@ def hero(kicker, title, description, extra=''):
 
 def header(page, root):
     routes = [
-        ('home', 'Workshop', 'index.html'),
+        ('home', 'Workshop', 'index.html#workbench'),
         ('initiatives', 'Projects', 'pages/initiatives.html'),
         ('resume', 'Résumé', 'pages/resume.html'),
         ('contact', 'Contact', 'index.html#contact'),
     ]
     nav_items = []
     for key, label, path in routes:
-        current = ' aria-current="page"' if key == page else ''
+        current = ' aria-current="page"' if key == page and key != 'home' else ''
         index_toggle = ' data-room-index-toggle' if page == 'home' and key == 'initiatives' else ''
         nav_items.append(f'<a href="{url(path, root)}"{current}{index_toggle}>{label}</a>')
     nav = ''.join(nav_items)
     brand_title = 'Signal &amp; Self' if page == 'home' else 'Mina Soliman'
-    mobile_projects = '<a class="room-mobile-index" href="pages/initiatives.html" data-room-index-toggle>Projects</a>' if page == 'home' else ''
+    mobile_links = ''
+    if page == 'home':
+        mobile_links = (
+            '<a class="room-mobile-index" href="pages/initiatives.html" data-room-index-toggle>Projects</a>'
+            '<a class="portfolio-mobile-resume" href="pages/resume.html">Résumé</a>'
+        )
     return f'''<div class="site-header-wrap site-shell" id="site-header"><header class="site-header">
       <a class="brand" href="{root}index.html" aria-label="S/S · Mina Soliman · Signal &amp; Self · Engineering portfolio home"><span class="brand-mark" aria-hidden="true">S/S</span><span class="brand-copy"><strong>{brand_title}</strong><small>Signal &amp; Self · Engineering portfolio</small></span></a>
       <nav class="site-nav" id="site-nav" aria-label="Primary navigation">{nav}</nav>
       <div class="header-actions">
-        {mobile_projects}
+        {mobile_links}
         <button class="icon-button search-control js-only" data-open-search type="button" aria-label="Search the portfolio" hidden><span aria-hidden="true">⌕</span><span class="header-label">Search</span></button>
         <button class="icon-button settings-control js-only" data-open-personalize type="button" hidden><span class="desktop-label">Settings</span><span class="mobile-label">Account / Settings</span></button>
         <button class="icon-button account-button js-only" data-open-account data-account-control type="button" hidden><span data-account-label>Sign in</span></button>
@@ -151,14 +156,18 @@ def page(path, key, title, description, content, module=None, schema=None):
     if key == 'home':
         career_script = ''.join(
             f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
-            for name in ('workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence')
+            for name in ('pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence')
         )
     fonts = '' if key == 'home' else f'<link rel="stylesheet" href="{root}assets/styles/fonts.css">'
     noindex = '<meta name="robots" content="noindex,follow">' if key in ARCHIVE_KEYS or key == 'not-found' else ''
     canonical = BASE + (path if path != 'index.html' else '')
     social_art = 'workshop-room-social.webp' if (ROOT / 'assets/images/workshop-room-social.webp').is_file() else 'signal-and-self-og.png'
     if key == 'home':
-        page_preloads = f'<link rel="preload" href="{root}assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">'
+        social_art = 'pico-opening-hero.webp'
+        page_preloads = (
+            f'<link rel="preload" href="{root}assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high">'
+            f'<link rel="preload" href="{root}assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">'
+        )
     else:
         page_preloads = ''.join(
             f'<link rel="preload" href="{root}assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>'

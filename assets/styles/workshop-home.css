@@ -574,11 +574,11 @@ body[data-page="home"] .brand-mark {
 body[data-page="home"] .brand-mark {
   flex-basis: 32px;
 }
-.room-mobile-index {
+:is(.room-mobile-index, .portfolio-mobile-resume) {
   display: none;
 }
 @media (max-width: 1100px) {
-  body[data-page="home"] .room-mobile-index {
+  body[data-page="home"] :is(.room-mobile-index, .portfolio-mobile-resume) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -603,7 +603,6 @@ body[data-page="home"] .brand-mark {
   --room-scale: 1;
   color: #f6f5e9;
   background: #101d19;
-  scroll-margin-block-start: 58px;
 }
 .workshop-stage {
   position: relative;
@@ -747,30 +746,18 @@ body[data-page="home"] .brand-mark {
   text-transform: uppercase;
   margin: 0 0 12px;
 }
-.room-identity h1 {
+.room-identity h2 {
   font:
     500 clamp(1.8rem, 2.8vw, 2.7rem) / 0.95 Georgia,
     serif;
   letter-spacing: -0.04em;
   margin: 0 0 12px;
 }
-.room-identity h1 em {
-  color: #c9e8be;
-  font-weight: 400;
-}
 .room-identity p:not(.room-eyebrow) {
   font:
     600 12px/1.5 system-ui,
     sans-serif;
   margin: 8px 0;
-}
-.room-identity .room-availability {
-  color: #e6d7af;
-}
-.room-identity > div {
-  display: flex;
-  gap: 20px;
-  margin-top: 14px;
 }
 .room-identity a {
   color: #fff;
@@ -1035,7 +1022,7 @@ body[data-page="home"] .brand-mark {
     padding: 12px 14px;
     max-width: 230px;
   }
-  .room-identity h1 {
+  .room-identity h2 {
     font-size: 2rem;
   }
   .room-identity p:not(.room-eyebrow) {
@@ -1740,9 +1727,6 @@ body[data-page="home"] .brand-mark {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.workshop[data-room-walk="true"] .room-identity > div {
-  visibility: hidden;
-}
 .workshop[data-room-walk="true"] .room-identity :is(.room-walk-button, .room-tour-trigger) {
   margin: 0;
 }
@@ -2002,15 +1986,12 @@ body[data-page="home"] .brand-mark {
     top: 12px;
     padding: 10px 12px;
   }
-  .room-identity h1 {
+  .room-identity h2 {
     margin-bottom: 7px;
     font-size: 1.8rem;
   }
   .room-identity p:not(.room-eyebrow) {
     margin-block: 5px;
-  }
-  .room-identity > div {
-    margin-top: 8px;
   }
   .room-identity :is(.room-walk-button, .room-tour-trigger) {
     margin-top: .52rem;
@@ -2025,5 +2006,456 @@ body[data-page="home"] .brand-mark {
   }
   .room-tour-actions :is(a, button) {
     padding-inline: .5rem;
+  }
+}
+
+
+/* pico-opening.css */
+html:has(body[data-page="home"]) {
+  scroll-padding-top: 58px;
+  scroll-behavior: auto;
+}
+
+.pico-opening {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #111c19;
+  color: #f4f4e9;
+}
+
+.pico-opening::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 75% 46%, #30413d 0%, transparent 59%),
+    radial-gradient(ellipse at 94% 4%, #34424a 0%, transparent 54%),
+    linear-gradient(120deg, #101c18, #14201e 54%, #172322);
+  content: "";
+  pointer-events: none;
+}
+
+.pico-opening-inner {
+  display: grid;
+  grid-template-columns: minmax(18rem, 0.83fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: clamp(1rem, 2.4vw, 2.6rem);
+  width: min(100%, 1500px);
+  min-height: min(760px, calc(100svh - 58px));
+  margin-inline: auto;
+  padding: clamp(1rem, 3vh, 2.3rem) clamp(1.25rem, 4.4vw, 4.5rem);
+}
+
+.pico-opening-role {
+  margin: 0 0 0.85rem;
+  color: #cedbcf;
+  font-size: 0.91rem;
+  font-weight: 650;
+}
+
+.pico-opening h1 {
+  max-width: 6em;
+  margin: 0;
+  font: 710 clamp(3.6rem, 6.8vw, 6.4rem)/0.94 system-ui, sans-serif;
+  letter-spacing: -0.075em;
+}
+
+.pico-opening-lede {
+  max-width: 29ch;
+  margin: 1.5rem 0 0;
+  color: #e2e9df;
+  font-size: clamp(1.1rem, 1.7vw, 1.45rem);
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+}
+
+.pico-opening-availability {
+  margin: 1rem 0 0;
+  color: #c0cec3;
+  font-size: 0.87rem;
+}
+
+.pico-opening-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1.05rem;
+  margin-top: 1.6rem;
+}
+
+.pico-opening-links a {
+  display: inline-flex;
+  min-height: 45px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  font-size: 0.87rem;
+  font-weight: 730;
+  text-underline-offset: 0.25em;
+}
+
+.pico-opening-links .pico-opening-primary {
+  padding: 0.55rem 1rem;
+  border: 1px solid #d2e3a1;
+  border-radius: 6px;
+  background: #d7e9aa;
+  color: #152418;
+  text-decoration: none;
+}
+
+.pico-opening-primary:hover {
+  background: #e6f4c6;
+}
+
+.pico-opening-links .pico-opening-secondary {
+  color: #e3ebe1;
+  text-decoration-color: #879d90;
+}
+
+.pico-opening-secondary:hover {
+  text-decoration-color: currentColor;
+}
+
+.pico-opening-figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.pico-opening-stage {
+  position: relative;
+  aspect-ratio: 3 / 2;
+}
+
+.pico-opening-shot {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(var(--opening-x, 0px), var(--opening-y, 0px), 0) scale(1.075);
+  transition: transform 300ms cubic-bezier(0.25, 0.75, 0.32, 1);
+}
+
+.pico-opening-shot picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(transparent, #000 14%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+
+.pico-opening-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pico-opening-oled {
+  position: absolute;
+  top: 51.17%;
+  left: 72.22%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pico-opening-oled::before {
+  position: absolute;
+  inset: 5px 0;
+  transform: rotate(-18deg);
+  border: 1px solid #e5f9bf;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgb(202 241 162 / var(--opening-oled-glow, 0.2));
+  content: "";
+}
+
+.pico-opening-oled[hidden] {
+  display: none;
+}
+
+.pico-opening-oled:hover .pico-opening-oled-label {
+  background: #d7e9aa;
+  color: #152418;
+}
+
+.pico-opening-oled:focus-visible,
+.pico-opening a:focus-visible {
+  outline: 3px solid #f1eeb4;
+  outline-offset: 4px;
+}
+
+.pico-opening-oled-label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  padding: 0.35rem 0.55rem;
+  transform: translateY(-50%);
+  border: 1px solid #809482;
+  border-radius: 4px;
+  background: #162821;
+  color: #f1f4e8;
+  font: 700 0.7rem/1.25 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.pico-opening-caption {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9.2rem, 15rem);
+  align-items: center;
+  gap: clamp(0.8rem, 3vw, 2.4rem);
+  max-width: 42rem;
+  margin: -0.8rem auto 0;
+  padding-inline: clamp(0.25rem, 2vw, 1.4rem);
+}
+
+.pico-opening-caption-label {
+  display: grid;
+  gap: 0.25rem;
+  color: #d4ded4;
+  font-size: 0.81rem;
+  line-height: 1.3;
+}
+
+.pico-opening-caption-label strong {
+  color: #f1f2e6;
+  font-size: clamp(0.93rem, 1.35vw, 1.17rem);
+  letter-spacing: -0.018em;
+}
+
+.pico-opening-readout {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #5a7364;
+  border-radius: 6px;
+  background: #13271f;
+  color: #e6f0e4;
+  font-size: 0.76rem;
+}
+
+.pico-opening-readout-label {
+  color: #ccdacc;
+}
+
+.pico-opening-readout-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-block: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pico-opening-readout-line strong {
+  color: #e0f5a7;
+  font: 650 clamp(1.26rem, 2.3vw, 1.85rem)/1 ui-monospace, monospace;
+  letter-spacing: -0.045em;
+}
+
+.pico-opening-meter {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #466557;
+}
+
+.pico-opening-meter::before {
+  display: block;
+  width: var(--opening-charge, 63.2%);
+  height: 100%;
+  background: #d1e994;
+  content: "";
+  transition: width 220ms ease-out;
+}
+
+.pico-proof {
+  background: #eaece0;
+  color: #18271f;
+}
+
+.pico-proof-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: center;
+  gap: clamp(1.9rem, 5vw, 5.5rem);
+  padding-block: clamp(3.2rem, 9vw, 7.5rem);
+}
+
+.pico-proof h2 {
+  max-width: 10ch;
+  margin: 0.7rem 0 1.25rem;
+  font: 680 clamp(2.8rem, 5.6vw, 5.1rem)/0.98 system-ui, sans-serif;
+  letter-spacing: -0.073em;
+}
+
+.pico-proof-copy p:not(.pico-proof-kicker) {
+  max-width: 43ch;
+  color: #35483c;
+}
+
+.pico-proof-kicker {
+  margin: 0;
+  color: #415a4c;
+  font-size: 0.88rem;
+  font-weight: 730;
+}
+
+.pico-proof-measurement {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1.8rem 0 0.8rem;
+  padding: 0.9rem 0 0.8rem;
+  border-block: 1px solid #a5b5a7;
+}
+
+.pico-proof-measurement dt {
+  color: #3a5546;
+  font-size: 0.81rem;
+  font-weight: 680;
+}
+
+.pico-proof-measurement dd {
+  margin: 0;
+  color: #1b4230;
+  font: 580 clamp(1.85rem, 3.4vw, 3rem)/1.18 ui-monospace, monospace;
+  letter-spacing: -0.075em;
+}
+
+.pico-proof-measurement dd span {
+  font-size: 0.64em;
+}
+
+.pico-proof-copy a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.55rem;
+  color: #224e38;
+  font-weight: 750;
+  text-underline-offset: 0.25em;
+}
+
+.pico-proof-copy a:focus-visible {
+  outline: 3px solid #27553e;
+  outline-offset: 4px;
+}
+
+.pico-proof-figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.pico-proof-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #526358;
+  border-radius: 7px;
+  box-shadow: 0 18px 42px #223c2826;
+}
+
+.pico-proof-figure figcaption {
+  margin-top: 0.7rem;
+  color: #41574b;
+  font-size: 0.84rem;
+}
+
+.lab-projects + .workshop {
+  margin-top: clamp(2.9rem, 7vw, 6rem);
+}
+
+@media (max-width: 760px) {
+  .pico-opening-inner {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0.6rem;
+    min-height: min(720px, calc(100svh - 58px));
+    padding-block: 2rem;
+  }
+
+  .pico-opening h1 {
+    max-width: none;
+    font-size: clamp(2.8rem, 12.5vw, 4.4rem);
+  }
+
+  .pico-opening-lede {
+    max-width: 33ch;
+    margin-top: 0.95rem;
+  }
+
+  .pico-opening-links {
+    margin-top: 1rem;
+  }
+
+  .pico-opening-figure {
+    width: min(100%, 540px);
+    margin-inline: auto;
+  }
+
+  .pico-opening-caption {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+    margin: -0.2rem auto 0;
+    padding-inline: 0;
+  }
+
+  .pico-opening-caption-label strong {
+    font-size: 1.05rem;
+  }
+
+  .pico-opening-readout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.5rem 0.8rem;
+  }
+
+  .pico-opening-readout-line {
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .pico-opening-meter {
+    grid-column: 1 / -1;
+  }
+
+  .pico-proof-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 460px) {
+  .pico-opening-stage {
+    margin-inline: -0.9rem;
+  }
+
+  .pico-opening-oled::before {
+    inset: 11px 7px;
+    border-radius: 7px;
+  }
+
+  .pico-opening-oled-label {
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pico-opening-shot {
+    transform: scale(1.075);
+  }
+
+  .pico-opening-shot,
+  .pico-opening-meter::before {
+    transition: none;
   }
 }

@@ -201,15 +201,12 @@
     top: 12px;
     padding: 10px 12px;
   }
-  .room-identity h1 {
+  .room-identity h2 {
     margin-bottom: 7px;
     font-size: 1.8rem;
   }
   .room-identity p:not(.room-eyebrow) {
     margin-block: 5px;
-  }
-  .room-identity > div {
-    margin-top: 8px;
   }
   .room-identity :is(.room-walk-button, .room-tour-trigger) {
     margin-top: .52rem;

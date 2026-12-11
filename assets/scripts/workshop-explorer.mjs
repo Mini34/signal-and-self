@@ -292,6 +292,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       walkStatus.textContent = "";
       walkToggle.textContent = "Return to illustrated view";
       walkToggle.disabled = false;
+      root.scrollIntoView({ block: "start", behavior: "instant" });
       if (!activeId && root.dataset.roomIndexOpen !== "true") focusWithoutScroll(walkCanvas);
     } catch {
       exitWalkthrough(fallback);
@@ -448,7 +449,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     }
     setPanel(id, true, tour);
     reframe(id);
-    if (walkRuntime || tour) root.scrollIntoView?.({ block: "start", behavior: "instant" });
+    root.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   function finishDetail({ updateHistory = true, restoreFocus = true } = {}) {
@@ -501,6 +502,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       if (activeId !== id || activeTour !== tour) {
         setPanel(id, true, tour);
         reframe(id);
+        root.scrollIntoView({ block: "start", behavior: "instant" });
       }
     } else if (activeId) {
       finishDetail({ updateHistory: false, restoreFocus });
@@ -775,7 +777,9 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   if (initialStation && briefs.has(initialStation)) {
     preDetailCamera = { ...camera }; originHash = "#workbench";
     opener = roomObjects.find(node => node.getAttribute("data-room-open") === initialStation) ?? viewportNode;
-    setPanel(initialStation, true, routeAtLocation(initialStation)); reframe(initialStation);
+    setPanel(initialStation, true, routeAtLocation(initialStation));
+    reframe(initialStation);
+    root.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   return () => {

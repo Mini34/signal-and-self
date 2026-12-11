@@ -325,16 +325,17 @@ try {
   await phone.waitForURL('**/#station-pico');
   const phoneInspector = phone.locator('[data-pico-inspector]');
   assert.ok(await phoneInspector.isVisible(), 'The narrow 3D Pico station exposes its inspector');
-  await phone.evaluate(() => window.scrollTo(0, 240));
+  await phone.evaluate(() => window.scrollBy(0, 240));
   await phoneInspector.locator('[data-pico-part="switch"]').click();
   assert.equal(await mobileStage.getAttribute('data-walk-part'), 'switch', 'The narrow panel selection stays synced with the viewed part');
   const phoneSceneLayout = await phone.evaluate(() => ({
-    scrollY: window.scrollY,
     headerBottom: document.querySelector('.site-header-wrap').getBoundingClientRect().bottom,
     canvasTop: document.querySelector('[data-walk-canvas]').getBoundingClientRect().top,
   }));
-  assert.equal(phoneSceneLayout.scrollY, 0, 'Selecting a phone-panel part returns the document to the scene');
-  assert.ok(phoneSceneLayout.canvasTop >= phoneSceneLayout.headerBottom - 1, 'The phone canvas stays below the sticky header');
+  assert.ok(
+    Math.abs(phoneSceneLayout.canvasTop - phoneSceneLayout.headerBottom) <= 1,
+    'Selecting a phone-panel part frames the scene immediately below the sticky header',
+  );
   await mobile.close();
 
   const blocked = await browser.newContext();

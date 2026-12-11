@@ -187,9 +187,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.workshop[data-room-walk="true"] .room-identity > div {
-  visibility: hidden;
-}
 .workshop[data-room-walk="true"] .room-identity :is(.room-walk-button, .room-tour-trigger) {
   margin: 0;
 }

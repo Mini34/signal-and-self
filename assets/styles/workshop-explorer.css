@@ -37,11 +37,11 @@ body[data-page="home"] .brand-mark {
 body[data-page="home"] .brand-mark {
   flex-basis: 32px;
 }
-.room-mobile-index {
+:is(.room-mobile-index, .portfolio-mobile-resume) {
   display: none;
 }
 @media (max-width: 1100px) {
-  body[data-page="home"] .room-mobile-index {
+  body[data-page="home"] :is(.room-mobile-index, .portfolio-mobile-resume) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -66,7 +66,6 @@ body[data-page="home"] .brand-mark {
   --room-scale: 1;
   color: #f6f5e9;
   background: #101d19;
-  scroll-margin-block-start: 58px;
 }
 .workshop-stage {
   position: relative;
@@ -210,30 +209,18 @@ body[data-page="home"] .brand-mark {
   text-transform: uppercase;
   margin: 0 0 12px;
 }
-.room-identity h1 {
+.room-identity h2 {
   font:
     500 clamp(1.8rem, 2.8vw, 2.7rem) / 0.95 Georgia,
     serif;
   letter-spacing: -0.04em;
   margin: 0 0 12px;
 }
-.room-identity h1 em {
-  color: #c9e8be;
-  font-weight: 400;
-}
 .room-identity p:not(.room-eyebrow) {
   font:
     600 12px/1.5 system-ui,
     sans-serif;
   margin: 8px 0;
-}
-.room-identity .room-availability {
-  color: #e6d7af;
-}
-.room-identity > div {
-  display: flex;
-  gap: 20px;
-  margin-top: 14px;
 }
 .room-identity a {
   color: #fff;
@@ -498,7 +485,7 @@ body[data-page="home"] .brand-mark {
     padding: 12px 14px;
     max-width: 230px;
   }
-  .room-identity h1 {
+  .room-identity h2 {
     font-size: 2rem;
   }
   .room-identity p:not(.room-eyebrow) {

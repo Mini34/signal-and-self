@@ -17,6 +17,39 @@ if(reflectionSite.mode==='portfolio')routes.push('/pages/digital-citizen-reflect
 const shot=async(name,fullPage=false)=>page.screenshot({path:new URL(name,output).pathname.replace(/^\/(\w:)/,'$1'),fullPage});
 try {
  await page.goto(base+'/',{waitUntil:'networkidle'});
+ const opening=page.locator('[data-pico-opening]');
+ const openingCharge=page.locator('[data-opening-charge]');
+ const openingTime=page.locator('[data-opening-time]');
+ const openingNext=page.locator('[data-opening-next]');
+ await page.setViewportSize({width:1280,height:720});
+ check('Pico opening presents Mina and its instrument at desktop size',await opening.isVisible()&&await opening.getByRole('heading',{name:'Mina Soliman'}).isVisible()&&await opening.locator('img').isVisible());
+ check('Pico opening starts at the nominal 63.2 percent / 1.076 second reading',await openingCharge.innerText()==='63.2%'&&await openingTime.innerText()==='1.076 s');
+ check('Interactive OLED appears after JavaScript initializes',await openingNext.isVisible());
+ await openingNext.focus(); await page.keyboard.press('Enter');
+ check('Enter advances the opening charge to 86.5 percent / 2.152 seconds',await openingCharge.innerText()==='86.5%'&&await openingTime.innerText()==='2.152 s');
+ await page.keyboard.press('Space');
+ check('Space advances the opening charge with keyboard access',await openingCharge.innerText()==='95.0%'&&await openingTime.innerText()==='3.228 s');
+ await openingNext.click();
+ check('OLED input cycles back to the first reading',await openingCharge.innerText()==='0.0%'&&await openingTime.innerText()==='0.000 s');
+ await page.setViewportSize({width:390,height:844});
+ check('Pico opening and readout remain available at phone size',await opening.isVisible()&&await openingCharge.isVisible()&&await openingTime.isVisible());
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openingNext.click();
+ check('OLED remains interactive with reduced motion enabled',await openingCharge.innerText()==='63.2%'&&await openingTime.innerText()==='1.076 s');
+ check('Reduced motion keeps the Pico stage still',await opening.locator('[data-opening-stage]').evaluate(n=>n.style.getPropertyValue('--opening-x')==='0px'&&n.style.getPropertyValue('--opening-y')==='0px'));
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.getByRole('link',{name:/See the Pico build/}).click();
+ await page.waitForFunction(()=>location.hash==='#pico-evidence');
+ check('Opening evidence link reaches the Pico hardware evidence section',await page.locator('#pico-evidence h2').innerText()==='Measured on hardware.');
+ check('Pico evidence retains measured hardware and prototype photo',await page.locator('#pico-evidence').innerText().then(t=>t.includes('1.076–1.079')&&t.includes('five measurement modes'))&&await page.locator('#pico-evidence img[alt*="Annotated photograph"]').count()===1);
+ await page.getByRole('link',{name:/Enter workshop/}).click();
+ await page.waitForFunction(()=>location.hash==='#workbench');
+ check('Opening journey frames the existing workshop under the header',await page.locator('#workbench').evaluate(node=>{
+  const header=document.getElementById('site-header');
+  return Math.abs(node.getBoundingClientRect().top-header.getBoundingClientRect().bottom)<2;
+ }));
+ await page.goto(base+'/',{waitUntil:'networkidle'});
+ await page.setViewportSize({width:1440,height:900});
  check('Four featured projects',await page.locator('#featured-work .project-card').count()===4);
  check('Pico 2 W leads featured work',await page.locator('#featured-work .project-card').first().getAttribute('id')==='project-pico-2w-ee-lab-tool');
  check('Trailhead is absent from featured work',await page.locator('#featured-work #project-trailhead-support-api').count()===0);
@@ -56,6 +89,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('[data-open-search]')===document.activeElement);
  check('Search restores focus',await page.locator('[data-open-search]').evaluate(n=>n===document.activeElement));
  const room = page.locator('[data-workshop]');
+ await room.scrollIntoViewIfNeeded();
  const roomLinks = page.locator('.room-hotspot');
  const roomIndex = page.locator('[data-room-index]');
  const roomPanel = page.locator('[data-room-panel]');
@@ -297,6 +331,10 @@ try {
  const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const touchPage=await touchContext.newPage();
  await touchPage.goto(base+'/');
+ const touchOpening=touchPage.locator('[data-pico-opening]');
+ await touchOpening.locator('[data-opening-next]').tap();
+ check('Phone touch advances the Pico opening while reduced motion is enabled',await touchOpening.locator('[data-opening-charge]').innerText()==='86.5%'&&await touchOpening.locator('[data-opening-time]').innerText()==='2.152 s'&&await touchOpening.locator('[data-opening-stage]').evaluate(n=>n.style.getPropertyValue('--opening-x')==='0px'&&n.style.getPropertyValue('--opening-y')==='0px'));
+ await touchPage.locator('[data-workshop]').scrollIntoViewIfNeeded();
  await touchPage.locator('[data-workshop][data-room-ready="true"]').waitFor();
  const scope=await touchPage.locator('[data-room-world]').evaluate(node=>{
   const bounds=node.getBoundingClientRect();
@@ -344,7 +382,15 @@ try {
  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const staticPage=await nojs.newPage();
  for(const route of routes) { await staticPage.goto(base+route); if (route.endsWith('engineering-demo.html')) { check('Standalone engineering demo retains plain project links',await staticPage.locator('h1').isVisible()&&await staticPage.getByRole('link',{name:'Projects',exact:true}).isVisible()); continue; } if (route.endsWith('project-spartan-apex-aries.html')) { check('Aries has static navigation',await staticPage.getByRole('heading',{name:'Aries',exact:true}).isVisible()&&await staticPage.getByRole('link',{name:'Workshop',exact:true}).isVisible()); continue; } await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
- await staticPage.goto(base+'/'); check('No-JS workshop supplies direct case-study links',await staticPage.locator('.room-hotspot[href$="project-pico-2w-ee-lab-tool.html"]').count()===1);
+ await staticPage.goto(base+'/');
+ const staticOpening=staticPage.locator('[data-pico-opening]');
+ check('No-JS opening renders the responsive Pico still image',await staticOpening.locator('img').evaluate(image=>image.naturalWidth>0&&image.currentSrc.endsWith('/pico-opening-hero-small.webp')));
+ await staticOpening.getByRole('link',{name:/See the Pico build/}).click();
+ check('No-JS hardware evidence link follows the evidence anchor',new URL(staticPage.url()).hash==='#pico-evidence');
+ await staticOpening.getByRole('link',{name:/Enter workshop/}).click();
+ check('No-JS workshop link follows the workshop anchor',new URL(staticPage.url()).hash==='#workbench');
+ check('No-JS opening keeps the interactive OLED control hidden',await staticPage.locator('[data-opening-next]').isHidden());
+ check('No-JS workshop supplies direct case-study links',await staticPage.locator('.room-hotspot[href$="project-pico-2w-ee-lab-tool.html"]').count()===1);
  check('No-JS featured repositories readable',await staticPage.locator('#featured-work .project-card').count()===4); await nojs.close();
  const blocked=await browser.newContext(); const blockedPage=await blocked.newPage();
  await blockedPage.route('**/assets/data/**',r=>r.abort()); await blockedPage.goto(base+'/pages/initiatives.html');
