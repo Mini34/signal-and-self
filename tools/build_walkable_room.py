@@ -1,17 +1,30 @@
 """Build the original walkable workshop with Blender and export its static GLB."""
 
+import argparse
 import math
 import random
+import sys
 from itertools import pairwise
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from workshop_aries_exhibit import build_aries_exhibit
+from workshop_surface_materials import apply_workshop_surface_materials
+
 random.seed(17)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
-out = Path(__file__).resolve().parents[1] / "assets" / "models" / "workshop.glb"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--output",
+    type=Path,
+    default=Path(__file__).resolve().parents[1] / "assets" / "models" / "workshop.glb",
+)
+script_args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+out = parser.parse_args(script_args).output
 out.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -33,27 +46,29 @@ M = {}
 for args in [
     ("evergreen", (0.035, 0.105, 0.085)),
     ("wall", (0.085, 0.15, 0.125)),
+    ("ceiling", (0.064, 0.083, 0.084), 0, 0.84),
+    ("ceiling_beam", (0.038, 0.054, 0.053), 0, 0.76),
     ("wood", (0.29, 0.15, 0.075)),
     ("woodlight", (0.42, 0.245, 0.12)),
     ("floor", (0.13, 0.115, 0.09)),
     ("floor_alt", (0.16, 0.135, 0.10)),
-    ("floor_seam", (0.115, 0.105, 0.082)),
-    ("floor_glint", (0.20, 0.16, 0.105)),
-    ("steel", (0.16, 0.20, 0.18), 0.75, 0.32),
+    ("floor_seam", (0.077, 0.066, 0.051)),
+    ("steel", (0.16, 0.20, 0.18), 0.49, 0.39),
     ("black", (0.025, 0.035, 0.032), 0.3, 0.4),
     ("cream", (0.63, 0.65, 0.52)),
     ("pcb", (0.035, 0.30, 0.19)),
     ("teal", (0.045, 0.72, 0.57), 0.1, 0.35, 1.5),
     ("amber", (0.95, 0.49, 0.12), 0.1, 0.4, 2),
-    ("sky", (0.12, 0.18, 0.25), 0, 0.7, 0.22),
-    ("sky2", (0.19, 0.25, 0.30), 0, 0.7, 0.22),
-    ("sky3", (0.29, 0.29, 0.30), 0, 0.7, 0.22),
-    ("sky4", (0.40, 0.30, 0.29), 0, 0.7, 0.22),
-    ("sunset", (0.50, 0.31, 0.25), 0, 0.7, 0.24),
+    ("sky", (0.21, 0.25, 0.30), 0, 0.8, 0.5),
+    ("screen", (0.012, 0.030, 0.028), 0, 0.47),
+    ("screen_rule", (0.065, 0.24, 0.19), 0, 0.66, 0.22),
     ("paper", (0.72, 0.68, 0.51)),
     ("red", (0.67, 0.18, 0.10)),
     ("blue", (0.12, 0.32, 0.49)),
     ("leaf", (0.16, 0.31, 0.12)),
+    ("aries_alloy", (0.40, 0.43, 0.45), 0.49, 0.38),
+    ("aries_gold", (0.70, 0.43, 0.10), 0.44, 0.46),
+    ("aries_elastic", (0.55, 0.41, 0.24), 0, 0.8),
 ]:
     M[args[0]] = mat(*args)
 
@@ -102,36 +117,39 @@ def empty(name, loc):
     o.location = loc
 
 
-# shell, floor planks and structure
-cube("floor", (0, 0, -0.12), (12, 10.8, 0.24), "floor")
+def pendant(x, y):
+    bar((x, y, 4.4), (x, y, 3.78), 0.025, "steel")
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=20, radius1=0.27, radius2=0.105, depth=0.20, location=(x, y, 3.78)
+    )
+    shade = bpy.context.object
+    shade.name = "spun metal pendant"
+    shade.data.materials.append(M["black"])
+    cyl("pendant rim", (x, y, 3.68), 0.272, 0.024, "steel", verts=20)
+    cyl("warm lamp", (x, y, 3.663), 0.212, 0.021, "amber", verts=20)
+
+
+# Shell and staggered floor boards. The material grain runs along each board.
+cube("subfloor", (0, 0, -0.12), (12, 10.8, 0.24), "floor_seam")
 for i in range(20):
     x = i * 0.6 - 5.7
-    cube(
-        "floor plank",
-        (x, 0, 0.002),
-        (0.588, 10.6, 0.012),
-        "floor_alt" if i % 3 == 0 else "floor",
-    )
-    cube("fine plank seam", (x + 0.294, 0, 0.01), (0.006, 10.6, 0.004), "floor_seam")
-    for y in [-3.4 + ((i % 3) * 0.48), -0.5 + ((i % 3) * 0.48), 2.4 + ((i % 3) * 0.48)]:
-        cube("plank end", (x, y, 0.011), (0.58, 0.006, 0.004), "floor_seam")
-    if i % 3 == 0:
-        cube("wood grain", (x - 0.16, 0, 0.012), (0.006, 10.4, 0.003), "floor_glint")
+    offset = (i % 4) * 0.47
+    edges = (-5.35, -3.72 + offset, -1.02 + offset, 1.69 + offset, 5.35)
+    for j, (start, end) in enumerate(pairwise(edges)):
+        cube(
+            "floor plank",
+            (x, (start + end) / 2, 0.005),
+            (0.592, end - start - 0.008, 0.012),
+            "floor_alt" if (2 * i + j) % 5 in (0, 3) else "floor",
+        )
 cube("back wall", (0, 5.52, 2.25), (12, 0.18, 4.5), "wall")
 cube("left wall", (-5.92, 0, 2.25), (0.16, 11, 4.5), "evergreen")
 cube("right wall", (5.92, 0, 2.25), (0.16, 11, 4.5), "evergreen")
-# back industrial glazing above counter
-# Bands form a restrained dusk gradient behind the window grid.
-for z, ma in [
-    (2.10, "sunset"),
-    (2.43, "sky4"),
-    (2.76, "sky3"),
-    (3.09, "sky2"),
-    (3.42, "sky"),
-    (3.75, "sky"),
-    (4.08, "sky"),
-]:
-    cube("dusk sky", (0, 5.405, z), (11.1, 0.035, 0.335), ma)
+cube("ceiling deck", (0, 0, 4.55), (12, 11, 0.16), "ceiling")
+for y in [-4.6, -2.3, 0, 2.3, 4.6]:
+    cube("ceiling beam", (0, y, 4.39), (11.7, 0.18, 0.19), "ceiling_beam", 0.012)
+# The emissive skyline behind the glazing leaves the instruments readable.
+sky = cube("dusk sky", (0, 5.405, 3.09), (11.1, 0.035, 2.32), "sky")
 # Two offset, varied skyline layers; pinpoints suggest lit offices at a distance.
 for layer in range(2):
     x = -5.47
@@ -167,8 +185,6 @@ for x in [-4.45, -2.65, -0.85, 0.95, 2.75, 4.55]:
         cube("drawer pull", (x, 3.96, z + 0.025), (0.45, 0.035, 0.025), "steel")
 cube("long oak worktop", (0, 4.47, 0.98), (11.45, 1.42, 0.12), "woodlight", 0.025)
 cube("worktop dark edge", (0, 3.76, 0.97), (11.45, 0.05, 0.09), "wood")
-for y in [3.89, 4.04, 4.23, 4.46, 4.72, 4.95]:
-    cube("bench wood grain", (0, y, 1.047), (11.2, 0.008, 0.004), "wood")
 # divisions on bench
 for x in [-3.85, -1.35, 1.20, 3.65]:
     cube("cutting mat", (x, 4.34, 1.05), (2.05, 0.86, 0.02), "evergreen")
@@ -190,7 +206,11 @@ for i in range(4):
     )
 # microgrid display
 cube("microgrid frame", (-1.5, 4.75, 1.68), (1.9, 0.13, 1.15), "black", 0.04)
-cube("microgrid screen", (-1.5, 4.67, 1.68), (1.73, 0.015, 0.98), "evergreen")
+cube("microgrid screen", (-1.5, 4.67, 1.68), (1.73, 0.015, 0.98), "screen")
+cube("grid title rule", (-1.5, 4.656, 2.05), (1.58, 0.005, 0.022), "screen_rule")
+for x in [-2.14, -1.7, -1.26, -0.82]:
+    cube("grid metric card", (x, 4.656, 1.36), (0.32, 0.005, 0.19), "screen_rule")
+    cube("grid metric bar", (x - 0.04, 4.65, 1.36), (0.14, 0.005, 0.014), "teal")
 for x in [-2.18, -1.65, -1.15, -0.8]:
     cube("grid node", (x, 4.65, 1.66), (0.10, 0.02, 0.10), "teal")
 bar((-2.18, 4.64, 1.66), (-0.8, 4.64, 1.66), 0.012, "teal")
@@ -199,7 +219,11 @@ for x in [-1.95, -1.25]:
     cube("grid node", (x, 4.63, 1.98), (0.08, 0.02, 0.08), "teal")
 # scope with waveform
 cube("oscilloscope", (1.10, 4.45, 1.47), (1.55, 0.55, 0.82), "cream", 0.05)
-cube("scope screen", (0.82, 4.16, 1.49), (0.95, 0.02, 0.57), "black", 0.02)
+cube("scope screen", (0.82, 4.16, 1.49), (0.95, 0.02, 0.57), "screen", 0.02)
+for x in [0.46, 0.58, 0.70, 0.82, 0.94, 1.06, 1.18]:
+    cube("scope vertical rule", (x, 4.147, 1.49), (0.004, 0.005, 0.48), "screen_rule")
+for z in [1.29, 1.39, 1.49, 1.59, 1.69]:
+    cube("scope horizontal rule", (0.82, 4.147, z), (0.87, 0.005, 0.004), "screen_rule")
 pts = []
 for i in range(41):
     x = 0.39 + i * 0.021
@@ -211,7 +235,9 @@ for x in [1.42, 1.61, 1.80]:
         cyl("scope knob", (x, 4.13, z), 0.045, 0.04, "steel", "Y")
 # CAN analyser
 cube("CAN instrument", (3.65, 4.39, 1.35), (1.75, 0.61, 0.6), "black", 0.06)
-cube("CAN display", (3.45, 4.075, 1.37), (1.04, 0.02, 0.35), "wall")
+cube("CAN display", (3.45, 4.075, 1.37), (1.04, 0.02, 0.35), "screen")
+for z in [1.29, 1.43]:
+    cube("CAN guide", (3.45, 4.063, z), (0.98, 0.005, 0.008), "screen_rule")
 for i in range(8):
     cube(
         "CAN signal",
@@ -222,54 +248,38 @@ for i in range(8):
 for z in [1.22, 1.43]:
     for x in [4.13, 4.31]:
         cyl("knob", (x, 4.04, z), 0.05, 0.06, "steel", "Y")
-# Aries floor robot at left, against side
-# Open, machined robot frame with visible rollers, bracing and wiring.
-cube("robot undertray", (-4.65, 0.65, 0.31), (1.32, 1.20, 0.09), "black", 0.02)
-for x in [-5.22, -4.08]:
-    for z in [0.34, 0.64]:
-        bar((x, 0.08, z), (x, 1.22, z), 0.035, "steel")
-    for y in [0.08, 1.22]:
-        bar((x, y, 0.32), (x, y, 0.67), 0.032, "steel")
-for y in [0.08, 1.22]:
-    for z in [0.34, 0.64]:
-        bar((-5.22, y, z), (-4.08, y, z), 0.035, "steel")
-    bar((-5.20, y, 0.35), (-4.10, y, 0.63), 0.018, "steel")
-for x in [-5.32, -3.98]:
-    for y in [0.12, 1.18]:
-        cyl("wheel hub", (x, y, 0.27), 0.24, 0.20, "black", "X", 16)
-        cyl(
-            "wheel rim",
-            (x + (0.105 if x < -4.65 else -0.105), y, 0.27),
-            0.155,
-            0.025,
-            "steel",
-            "X",
-            16,
-        )
-        for j in range(8):
-            angle = j * math.tau / 8
-            roller = cyl(
-                "green roller",
-                (x, y + 0.205 * math.cos(angle), 0.27 + 0.205 * math.sin(angle)),
-                0.048,
-                0.23,
-                "leaf",
-                "X",
-                10,
-            )
-            roller.rotation_euler[0] = 0.45
-cube("robot raised deck", (-4.65, 0.65, 0.65), (0.88, 0.78, 0.06), "steel")
-cube("robot electronics", (-4.65, 0.65, 0.72), (0.70, 0.55, 0.10), "pcb")
-for x in [-4.9, -4.5]:
-    bar((x, 0.3, 0.52), (x, 0.98, 0.77), 0.018, "amber")
-    bar((x + 0.08, 0.27, 0.52), (x + 0.08, 0.97, 0.78), 0.012, "red")
-for x in [-4.87, -4.60, -4.35]:
-    cyl("robot component", (x, 0.65, 0.81), 0.065, 0.09, "black", verts=12)
-cube("red number plate", (-4.65, -0.002, 0.52), (0.48, 0.025, 0.22), "red", 0.015)
-# Abstract cream digit strokes read as a race-team plate without a texture.
-for x in [-4.75, -4.58]:
-    cube("number stroke", (x, -0.02, 0.52), (0.025, 0.008, 0.13), "cream")
-cube("number crossbar", (-4.58, -0.02, 0.52), (0.12, 0.008, 0.025), "cream")
+# Bench infrastructure: a continuous backsplash and service rail make the
+# four exhibits read as working positions on one shared fabrication bench.
+cube("bench backsplash", (0, 5.10, 1.14), (11.3, 0.08, 0.22), "wood")
+cube("bench power rail", (0, 5.04, 1.30), (11.1, 0.07, 0.12), "steel")
+for x in [-4.5, -2.7, -0.9, 0.9, 2.7, 4.5]:
+    cube("power outlet", (x, 4.995, 1.30), (0.19, 0.018, 0.085), "black")
+    for dx in [-0.045, 0.045]:
+        cube("outlet socket", (x + dx, 4.98, 1.30), (0.017, 0.01, 0.04), "cream")
+# Monitor stands and test leads give each instrument a physical connection to
+# the counter. These remain behind the work area and do not obstruct approach.
+cube("grid monitor foot", (-1.5, 4.72, 1.08), (0.64, 0.38, 0.04), "black")
+cube("grid monitor stem", (-1.5, 4.75, 1.22), (0.10, 0.10, 0.27), "steel")
+for x in [0.60, 1.60]:
+    cube("scope foot", (x, 4.44, 1.08), (0.20, 0.36, 0.045), "black")
+for x in [3.05, 4.25]:
+    cube("analyser foot", (x, 4.39, 1.08), (0.20, 0.34, 0.045), "steel")
+bar((1.64, 4.10, 1.23), (1.76, 3.96, 1.09), 0.014, "red")
+bar((1.76, 3.96, 1.09), (2.06, 3.93, 1.08), 0.014, "red")
+bar((4.12, 4.00, 1.22), (4.33, 3.91, 1.08), 0.014, "blue")
+bar((4.33, 3.91, 1.08), (4.61, 3.92, 1.08), 0.014, "blue")
+# A few recognisable tools and papers suggest active work at this scale.
+cube("work notebook", (-2.75, 4.03, 1.085), (0.43, 0.29, 0.025), "paper")
+cube("notebook spine", (-2.95, 4.03, 1.10), (0.025, 0.29, 0.015), "black")
+for y in [3.96, 4.01, 4.06, 4.11]:
+    cube("notebook rule", (-2.72, y, 1.101), (0.30, 0.006, 0.002), "steel")
+cube("component tray", (2.45, 4.45, 1.085), (0.42, 0.30, 0.05), "black")
+for x in [2.31, 2.45, 2.59]:
+    cyl("tray component", (x, 4.45, 1.12), 0.035, 0.04, "amber", verts=8)
+
+# The floor exhibit models Aries from its competition and mechanism photos.
+cube("robot bay mat", (-4.66, 0.64, 0.013), (1.87, 1.9, 0.008), "black")
+build_aries_exhibit(cube, cyl, bar, M)
 # right side desk and trailhead laptop, oriented toward aisle
 cube("side desk", (4.9, 0.75, 0.91), (1.75, 2.8, 0.14), "woodlight", 0.025)
 for x in [4.2, 5.6]:
@@ -277,9 +287,18 @@ for x in [4.2, 5.6]:
         cube("desk leg", (x, y, 0.45), (0.10, 0.10, 0.9), "steel")
 cube("laptop base", (4.72, 0.75, 1.02), (0.9, 0.75, 0.05), "black", 0.025)
 cube("laptop lid", (5.13, 0.75, 1.36), (0.07, 0.78, 0.7), "black", 0.02)
-cube("laptop screen", (5.08, 0.75, 1.36), (0.012, 0.66, 0.57), "wall")
-for z in [1.19, 1.34, 1.49]:
-    cube("laptop UI", (5.065, 0.75, z), (0.012, 0.48, 0.025), "teal")
+cube("laptop screen", (5.08, 0.75, 1.36), (0.012, 0.66, 0.57), "screen")
+cube("laptop toolbar", (5.066, 0.75, 1.56), (0.008, 0.55, 0.025), "screen_rule")
+for i, z in enumerate([1.20, 1.30, 1.40, 1.50]):
+    cube("policy status", (5.063, 0.56, z), (0.008, 0.040, 0.026), "amber" if i == 1 else "teal")
+    cube("policy line", (5.063, 0.77, z), (0.008, 0.27, 0.014), "screen_rule")
+# Desk hardware and a small stack of field notes complete the side station.
+cube("desk cross rail", (4.9, 0.75, 0.20), (1.50, 0.10, 0.09), "steel")
+cube("desk notes", (4.63, 1.48, 1.005), (0.48, 0.35, 0.035), "paper")
+cube("desk notes cover", (4.63, 1.48, 1.025), (0.48, 0.35, 0.012), "blue")
+for y in [0.52, 0.65, 0.78, 0.91]:
+    cube("laptop key row", (4.62, y, 1.052), (0.48, 0.035, 0.006), "steel")
+
 # workshop detail side wall panels, shelves and hanging lamps
 cube("schematic panel", (-5.80, 3.0, 2.55), (0.03, 2.4, 1.35), "black")
 for y in [2.1, 2.6, 3.1, 3.6]:
@@ -287,9 +306,9 @@ for y in [2.1, 2.6, 3.1, 3.6]:
 for z in [2.35, 2.6, 2.85]:
     bar((-5.77, 2.1, z), (-5.77, 3.8, z), 0.01, "teal")
 for x in [-4.8, -2.4, 0, 2.4, 4.8]:
-    bar((x, 3.8, 4.4), (x, 3.8, 3.78), 0.025, "steel")
-    cyl("pendant shade", (x, 3.8, 3.76), 0.25, 0.12, "black", verts=16)
-    cyl("warm lamp", (x, 3.8, 3.68), 0.19, 0.025, "amber", verts=16)
+    pendant(x, 3.8)
+pendant(-4.55, 0.27)
+pendant(4.6, 0.76)
 # side shelves, colored books and component drawers
 for z in [2.2, 2.95, 3.7]:
     cube("shelf", (5.78, -2.2, z), (0.28, 3.5, 0.06), "wood")
@@ -305,20 +324,23 @@ for i in range(5):
     cube("parts label", (5.38, -3.5 + i * 0.58, 3.28), (0.015, 0.23, 0.08), "paper")
 # exposed pipes and ceiling bars
 for x in [-4.8, 0, 4.8]:
-    bar((x, -5, 4.35), (x, 5.4, 4.35), 0.045, "steel")
+    bar((x, -5, 4.24), (x, 5.4, 4.24), 0.045, "steel")
 for y in [-3, 0, 3]:
-    bar((-5.8, y, 4.34), (5.8, y, 4.34), 0.035, "steel")
+    bar((-5.8, y, 4.16), (5.8, y, 4.16), 0.035, "steel")
 # glTF export uses Blender Z-up => glTF Y-up and Blender Y => glTF -Z
 for name, loc, approach in [
     ("pico", (-3.8, 4.15, 1.35), (-3.8, 2.45, 1.62)),
     ("microgrid", (-1.5, 4.52, 1.70), (-1.5, 2.65, 1.62)),
     ("quality", (1.1, 4.1, 1.5), (1.1, 2.4, 1.62)),
     ("can", (3.65, 4.0, 1.4), (3.65, 2.25, 1.62)),
-    ("aries", (-4.65, 0.65, 0.7), (-2.45, 0.65, 1.62)),
+    ("aries", (-4.65, 0.65, 0.7), (-2.62, -0.95, 1.62)),
     ("trailhead", (4.7, 0.75, 1.35), (3.0, 0.75, 1.62)),
 ]:
     empty("Station_" + name, loc)
     empty("Approach_" + name, approach)
+
+bpy.context.view_layer.update()
+apply_workshop_surface_materials(M, bpy.context.scene.objects, sky)
 # merge mesh objects by material into one drawable each, preserving empties
 bpy.ops.object.select_all(action="DESELECT")
 for material in M.values():
@@ -331,10 +353,11 @@ for material in M.values():
     ]
     if not objs:
         continue
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
+    if len(objs) > 1:
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
     objs[0].name = "Geometry_" + material.name
     objs[0].select_set(False)
 bpy.ops.export_scene.gltf(

@@ -25,7 +25,7 @@ export const EQUIPMENT_BOUNDS = {
   microgrid: [[-2.49, 1.09, -4.84], [-0.51, 2.29, -4.59]],
   quality: [[0.28, 1.03, -4.76], [1.92, 1.93, -4.08]],
   can: [[2.73, 1.03, -4.74], [4.58, 1.70, -3.97]],
-  aries: [[-5.47, 0.01, -1.49], [-3.83, 0.92, 0.20]],
+  aries: [[-5.47, 0.01, -1.49], [-3.83, 1.23, 0.20]],
   trailhead: [[4.22, 0.97, -1.20], [5.20, 1.74, -0.30]],
 };
 
@@ -111,15 +111,38 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   renderer.toneMappingExposure = 1;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.35 : 1.75));
 
-  // Gentle fallback lighting; existing room lights retain their contribution.
-  scene.add(new HemisphereLight(0xdce9df, 0x26332d, 0.92));
-  scene.add(new AmbientLight(0xffffff, 0.24));
-  const key = new DirectionalLight(0xffedcf, 1.55);
-  key.position.set(-4, 8, 5);
-  scene.add(key);
-  for (const [x, z] of [[-3.7, -1.8], [3.7, 1.1]]) {
-    const pendant = new PointLight(0xffbd72, 6.2, 13, 2);
-    pendant.position.set(x, 3.55, z);
+  // Room geometry is static. Build its shadow map once, even while walking.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  const shadowSize = window.innerWidth < 760 ? 512 : 1024;
+
+  scene.add(new HemisphereLight(0xd7e5f2, 0x655543, 0.86));
+  scene.add(new AmbientLight(0xffffff, 0.18));
+
+  const key = new DirectionalLight(0xffe8cb, 1.4);
+  key.position.set(-3.6, 4.18, 2.4);
+  key.target.position.set(0, 0.6, -2.15);
+  key.castShadow = true;
+  key.shadow.mapSize.set(shadowSize, shadowSize);
+  Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 6, bottom: -6, near: 0.1, far: 16 });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = -0.0003;
+  key.shadow.normalBias = 0.022;
+  key.shadow.radius = 2.4;
+  key.shadow.intensity = 0.53;
+  scene.add(key, key.target);
+
+  const windowFill = new DirectionalLight(0xadcaff, 0.76);
+  windowFill.position.set(1.8, 3.8, -5.25);
+  windowFill.target.position.set(0, 0.8, 1.3);
+  scene.add(windowFill, windowFill.target);
+
+  for (const [x, z, intensity] of [
+    [-4.8, -3.8, 15], [-2.4, -3.8, 15], [0, -3.8, 15], [2.4, -3.8, 15], [4.8, -3.8, 15],
+    [-4.55, -0.27, 14], [4.6, -0.76, 12],
+  ]) {
+    const pendant = new PointLight(0xffc38d, intensity, 5.5, 2);
+    pendant.position.set(x, 3.56, z);
     scene.add(pendant);
   }
 
@@ -155,9 +178,11 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
         anchor.tabIndex = -1;
         continue;
       }
-      const point = labelMarker.getWorldPosition(new Vector3()).project(camera);
+      const point = labelMarker.getWorldPosition(new Vector3());
+      point.y = Math.max(point.y, EQUIPMENT_BOUNDS[id][1][1]);
+      point.project(camera);
       const targetX = (point.x * 0.5 + 0.5) * rect.width;
-      const targetY = (-point.y * 0.5 + 0.5) * rect.height;
+      const targetY = (-point.y * 0.5 + 0.5) * rect.height - 23;
       const original = savedAnchorAttrs.find((entry) => entry.node === anchor);
       anchor.hidden = false;
       anchor.inert = false;
@@ -336,6 +361,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   };
   const onContextRestored = () => {
     contextLost = false;
+    renderer.shadowMap.needsUpdate = true;
     resize();
     host.dataset.walkReady = "true";
   };
@@ -439,10 +465,12 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     scene.add(sceneRoot);
     sceneRoot.traverse((object) => {
       if (object.isMesh) {
-        object.frustumCulled = true;
-        if (object.material) object.material.needsUpdate = true;
+        const sky = object.name === "Geometry_sky";
+        object.castShadow = !sky && !object.name.startsWith("Geometry_ceiling");
+        object.receiveShadow = !sky;
       }
     });
+    renderer.shadowMap.needsUpdate = true;
     sceneRoot.updateMatrixWorld(true);
     resize();
     setPose({ x: 0, z: 3.4 }, 0, 0);
@@ -479,6 +507,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
       node.style.removeProperty("top");
     }
     disposeTree(sceneRoot);
+    key.shadow.dispose();
     renderer.dispose();
     delete host.dataset.walkReady;
     delete host.dataset.walkPosition;
