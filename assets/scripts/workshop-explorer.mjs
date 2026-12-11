@@ -1,4 +1,4 @@
-import { frameMobileWorkshop } from "./workshop-frame.mjs";
+import { workshopDragIntent } from "./workshop-pointer.mjs";
 import { initializeReplayControls } from "./workshop-replay-controls.mjs";
 import { initializeAriesControls } from "./workshop-aries-controls.mjs";
 import { initializePicoControls } from "./workshop-pico-controls.mjs?v=20261211-replays";
@@ -154,6 +154,7 @@ function eventId(element) {
 
 export function initializeWorkshopExplorer(root = document.querySelector("[data-workshop]")) {
   if (!root || root.dataset.roomReady === "true") return () => {};
+  const stage = root.querySelector("#workbench") ?? root;
   const viewportNode = root.querySelector("[data-room-window]");
   const worldNode = viewportNode?.querySelector(":scope > [data-room-world]");
   const equipmentHighlight = worldNode?.querySelector("[data-room-equipment-highlight]");
@@ -283,7 +284,6 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function choosePicoPart(part) {
     if (picoInspector?.hidden !== false || !walkRuntime?.inspectPicoPart(part)) return;
     showPicoPart(part);
-    frameMobileWorkshop(root);
   }
 
   function exitWalkthrough(message = "", restoreFocus = true) {
@@ -391,7 +391,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
         root.scrollIntoView({ block: "start", behavior: "instant" });
         if (!activeId && root.dataset.roomIndexOpen !== "true") {
           if (requested) walkRuntime.playArrival();
-          focusWithoutScroll(walkCanvas);
+          focusWithoutScroll(stage);
         }
       }
     } catch {
@@ -629,7 +629,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (preDetailCamera) applyCamera(preDetailCamera);
     if (updateHistory && stationFromHash(window.location.hash)) writeHash(null, false);
     if (restoreFocus) {
-      const focusTarget = walkRuntime ? walkCanvas
+      const focusTarget = walkRuntime ? stage
         : opener?.isConnected && !opener.closest("[hidden]") ? opener : viewportNode;
       focusWithoutScroll(focusTarget);
     }
@@ -650,7 +650,11 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     beginDetail(id, opener);
   }
 
-  function closeDetail() { finishDetail({ updateHistory: true, restoreFocus: true }); }
+  function closeDetail() {
+    if (!activeId) return;
+    finishDetail({ updateHistory: true, restoreFocus: true });
+    root.scrollIntoView({ block: "start", behavior: "instant" });
+  }
 
   function syncFromLocation({ restoreFocus = true } = {}) {
     const id = stationFromHash(window.location.hash);
@@ -685,12 +689,14 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
 
   function onPointerDown(event) {
-    if (walkRuntime) return;
-    if (event.button !== undefined && event.button !== 0) return;
+    if (walkRuntime || event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
     const hotspot = event.target instanceof Element && event.target.closest(".room-hotspot");
-    if (isInteractiveTarget(event.target) && !hotspot) return;
-    const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    const station = hotspot || modified ? null : equipmentAtPointer(event);
+    if ((isInteractiveTarget(event.target) && !hotspot) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const station = hotspot ? null : equipmentAtPointer(event);
+    if (event.pointerType !== "touch") {
+      event.preventDefault();
+      if (!hotspot) focusWithoutScroll(stage);
+    }
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: camera.x, startY: camera.y,
       moved: false, station, pointerType: event.pointerType, captureTarget: null };
   }
@@ -701,9 +707,13 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       return;
     }
     const dx = event.clientX - dragging.x, dy = event.clientY - dragging.y;
-    if (!dragging.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-    if (dragging.pointerType === "touch" && Math.abs(dy) > Math.abs(dx) * 1.2) return;
     if (!dragging.moved) {
+      const intent = workshopDragIntent(dx, dy, dragging.pointerType, DRAG_THRESHOLD);
+      if (!intent) return;
+      if (intent === "scroll") {
+        dragging = null;
+        return;
+      }
       highlightEquipment(null);
       if (dragging.pointerType !== "touch") {
         dragging.captureTarget = viewportNode;
@@ -787,7 +797,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
         syncFromLocation({ restoreFocus: false });
         if (walkRuntime && !station) {
           root.scrollIntoView({ block: "start", behavior: "instant" });
-          focusWithoutScroll(walkCanvas);
+          focusWithoutScroll(stage);
         }
       }
       return;
@@ -909,7 +919,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (root.dataset.roomIndexOpen === "true") toggleIndex(false, false);
     applyCamera(centerRoomCamera(viewport, world, 1.1));
     walkRuntime?.reset();
-    focusWithoutScroll(walkRuntime ? walkCanvas : viewportNode);
+    focusWithoutScroll(stage);
   });
   if (indexClose) indexClose.addEventListener("click", () => toggleIndex(false));
   if (labels) {

@@ -123,9 +123,19 @@ try {
   const modelFile = await readFile(new URL('../../assets/models/workshop.glb', import.meta.url));
   assert.equal(modelFile.toString('ascii', 0, 4), 'glTF');
   const canvas = page.locator('[data-walk-canvas]');
-  assert.ok(await canvas.evaluate(node => node.width >= 500 && node.height >= 500 && node === document.activeElement));
+  assert.ok(await canvas.evaluate(node => node.width >= node.getBoundingClientRect().width * 1.16 && node.height >= 500),
+    'The settled desktop view renders above the CSS resolution');
   const stage = page.locator(host);
+  const workbench = page.locator('#workbench');
   const spawn = await stage.getAttribute('data-walk-position');
+  assert.ok(await workbench.evaluate(node => node === document.activeElement), 'Entering the workshop leaves page scroll keys available');
+  const beforePageArrow = await page.evaluate(() => scrollY);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(before => scrollY > before + 5, beforePageArrow);
+  assert.equal(await stage.getAttribute('data-walk-position'), spawn, 'Down Arrow scrolls the page before the canvas gets keyboard focus');
+  await page.locator('#lab').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await page.keyboard.press('Tab');
+  assert.ok(await canvas.evaluate(node => node === document.activeElement), 'Tab explicitly enters the keyboard steering surface');
   const scopeEntry = stage.getByRole('link', { name: 'Try the oscilloscope', exact: true });
   await canvas.press('Tab');
   assert.ok(await scopeEntry.evaluate(link => link === document.activeElement && link.matches(':focus-visible')),
@@ -683,10 +693,21 @@ try {
   await phone.waitForURL('**/#station-pico');
   const phoneInspector = phone.locator('[data-pico-inspector]');
   assert.ok(await phoneInspector.isVisible(), 'The narrow 3D Pico station exposes its inspector');
-  await phone.evaluate(() => window.scrollBy(0, 240));
-  await phoneInspector.locator('[data-pico-part="switch"]').click();
+  await checkCanvasAtHeader(phone, 'The live phone exhibit starts below the sticky header');
+  const phonePanel = phone.locator('[data-room-panel]');
+  assert.equal(await phonePanel.evaluate(node => getComputedStyle(node).overflowY), 'visible', 'A phone uses the document scroll for exhibit evidence');
+  const pageAtExhibit = await phone.evaluate(() => scrollY);
+  const evidenceBounds = await phonePanel.boundingBox();
+  await phone.mouse.move(evidenceBounds.x + evidenceBounds.width * 0.5, evidenceBounds.y + 145);
+  await phone.mouse.wheel(0, 410);
+  await phone.waitForFunction(before => scrollY > before + 150, pageAtExhibit);
+  assert.equal(await phonePanel.evaluate(node => node.scrollTop), 0, 'Scrolling on the evidence moves the page instead of an inner panel');
+  const phoneSwitch = phoneInspector.locator('[data-pico-part="switch"]');
+  await phoneSwitch.scrollIntoViewIfNeeded();
+  const beforePart = await phone.evaluate(() => scrollY);
+  await phoneSwitch.click();
   assert.equal(await mobileStage.getAttribute('data-walk-part'), 'switch', 'The narrow panel selection stays synced with the viewed part');
-  await checkCanvasAtHeader(phone, 'Selecting a phone-panel part frames the scene below the sticky header');
+  assert.ok(await phone.evaluate(before => scrollY >= before - 2, beforePart), 'The part control does not rewind document scroll');
   await phone.locator('.room-mobile-index').tap();
   await phone.locator('[data-room-index-view="tours"]').tap();
   await phone.getByRole('link', { name: 'Start Power & controls tour' }).tap();
@@ -696,9 +717,10 @@ try {
   await phoneCursor.waitFor();
   for (let index = 0; index < 3; index += 1) await phone.keyboard.press('Tab');
   assert.ok(await phoneCursor.evaluate(control => control === document.activeElement), 'Keyboard focus can move into the inline phone chart');
+  const beforeSample = await phone.evaluate(() => scrollY);
   await phone.keyboard.press('End');
   assert.equal(await phone.locator('[data-pico-value="time"]').innerText(), '3.228 s');
-  await checkCanvasAtHeader(phone, 'Opening and sampling in the phone chart keeps the scene below the header');
+  assert.ok(await phone.evaluate(before => Math.abs(scrollY - before) < 3, beforeSample), 'Sampling in the phone chart stays at the current document position');
   await phone.getByRole('button', { name: /Back to workbench/ }).tap();
   await phone.setViewportSize({ width: 320, height: 740 });
   await phone.getByRole('button', { name: 'Pause motion', exact: true }).tap();

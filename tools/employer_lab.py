@@ -51,7 +51,7 @@ def home_content(featured, presentation):
     first_exhibit = 'quality'
     walk_projects = sorted(projects, key=lambda project: project[0] != first_exhibit)
     walk_pins = ''.join(
-        f'<a class="room-walk-pin" href="{href}" data-room-open="{key}" hidden>'
+        f'<a class="room-walk-pin" href="{href}" data-room-open="{key}" draggable="false" hidden>'
         f'{"Try the oscilloscope" if key == first_exhibit else title}</a>'
         for key, _, title, _, href, *_ in walk_projects
     )
@@ -63,11 +63,7 @@ def home_content(featured, presentation):
       <div class="workshop-stage" id="workbench" tabindex="-1">
         <div class="room-window" data-room-window aria-label="Engineering workshop. Use the arrow keys to look around.">
           <div class="room-world" data-room-world>
-            <picture>
-              <source media="(max-width: 760px)" type="image/avif" srcset="assets/images/workshop-room-small.avif">
-              <source media="(max-width: 760px)" type="image/webp" srcset="assets/images/workshop-room-small.webp">
-              <img src="assets/images/workshop-room.webp" width="1536" height="864" loading="lazy" decoding="async" draggable="false" alt="">
-            </picture>
+            <img src="assets/images/workshop-room.webp" srcset="assets/images/workshop-room-small.webp 896w, assets/images/workshop-room.webp 1536w" sizes="(max-width: 760px) max(100vw, clamp(825px, calc(128svh - 103px), 1024px)), 100vw" width="1536" height="864" loading="lazy" decoding="async" draggable="false" alt="">
             <div class="room-equipment-highlight" data-room-equipment-highlight aria-hidden="true" hidden></div>
             <div class="room-hotspots" aria-label="Explore projects in the workbench">{hotspots}</div>
           </div>
@@ -78,8 +74,8 @@ def home_content(featured, presentation):
               <p id="walk-help">
                 <span class="room-walk-mouse-help">Click the floor to move. Drag to look.</span>
                 <span class="room-walk-touch-help">Tap the floor.<br>Drag to look.</span>
-                <span class="room-walk-hold-help">Hold arrows or WASD to walk.</span>
-                <span class="room-walk-step-help">Use arrows or WASD to step.</span>
+                <span class="room-walk-hold-help">Tab to the scene for arrows or WASD.</span>
+                <span class="room-walk-step-help">Tab to the scene for keyboard steps.</span>
               </p>
               <div class="room-walk-direction">
                 <button type="button" data-walk-move="forward" aria-label="Walk forward">↑</button>

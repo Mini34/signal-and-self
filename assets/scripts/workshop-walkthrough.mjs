@@ -19,6 +19,7 @@ import {
   GLTFLoader,
 } from "../vendor/workshop-three.mjs";
 import { ARIES_CAPACITY } from "./aries-intake.mjs";
+import { workshopDragIntent } from "./workshop-pointer.mjs";
 import { paintCan, paintMicrogrid, paintPico, paintScope, paintTrailhead, pickTrailheadScreen } from "./workshop-instrument-displays.mjs?v=20261211-replays";
 
 const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
@@ -108,6 +109,7 @@ export async function createWalkthrough(host, {
   const canvas = host?.querySelector("[data-walk-canvas]");
   const anchorsNode = host?.querySelector("[data-walk-anchors]");
   const controls = host?.querySelector("[data-walk-controls]");
+  const stage = host?.closest("#workbench") ?? host;
   const fail = (error) => {
     if (host) host.dataset.walkReady = "false";
     try { onError(error); } catch { /* A consumer's error reporter must not break fallback content. */ }
@@ -178,6 +180,9 @@ export async function createWalkthrough(host, {
   let lastWalkFrame = 0;
   let viewportWidth = 0;
   let viewportHeight = 0;
+  let bufferWidth = 0;
+  let bufferHeight = 0;
+  let bufferDensity = 0;
   let motionOff = reducedMotion();
   let disposed = false;
   let contextLost = false;
@@ -194,7 +199,7 @@ export async function createWalkthrough(host, {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.97;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.35 : 1.75));
+  const textureAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   // Room geometry is static. Build its shadow map once, even while walking.
   renderer.shadowMap.enabled = true;
@@ -430,7 +435,7 @@ export async function createWalkthrough(host, {
       lastWalkFrame = now;
     }
     const pointerMoving = easePointerLook(now);
-    if (renderPending || targetPose) {
+    if (updateDrawingBuffer() || renderPending || targetPose) {
       renderer.render(scene, camera);
       renderPending = false;
     }
@@ -563,7 +568,9 @@ export async function createWalkthrough(host, {
   }
 
   function stopArrival() {
-    if (targetPose?.arrival) targetPose = null;
+    if (!targetPose?.arrival) return;
+    targetPose = null;
+    requestRender();
   }
 
   function reset() {
@@ -602,6 +609,24 @@ export async function createWalkthrough(host, {
     requestRender();
   }
 
+  function updateDrawingBuffer() {
+    if (!viewportWidth || !viewportHeight) return false;
+    const compact = viewportWidth < 760;
+    const moving = Boolean(targetPose || drag?.moved || (!motionOff && heldMoves.size) || ariesAnimation);
+    const screenDensity = window.devicePixelRatio || 1;
+    const preferred = moving ? Math.min(screenDensity, 1.25) : Math.max(screenDensity, compact ? 1.5 : 1.42);
+    // Use a sharper still image, with a bounded buffer for large and high-density displays.
+    const pixelBudget = compact ? 1_050_000 : 1_950_000;
+    const limit = Math.max(1, Math.sqrt(pixelBudget / (viewportWidth * viewportHeight)));
+    const density = Math.min(preferred, 2, limit);
+    if (bufferWidth === viewportWidth && bufferHeight === viewportHeight && bufferDensity === density) return false;
+    bufferWidth = viewportWidth;
+    bufferHeight = viewportHeight;
+    bufferDensity = density;
+    renderer.setDrawingBufferSize(bufferWidth, bufferHeight, bufferDensity);
+    return true;
+  }
+
   function resize() {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -615,7 +640,7 @@ export async function createWalkthrough(host, {
     }
     viewportWidth = rect.width;
     viewportHeight = rect.height;
-    renderer.setSize(rect.width, rect.height, false);
+    updateDrawingBuffer();
     updateProjection();
     measureAnchors();
     syncAnchors();
@@ -646,7 +671,7 @@ export async function createWalkthrough(host, {
       if (!context) continue;
       const texture = new CanvasTexture(display);
       texture.colorSpace = SRGBColorSpace;
-      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      texture.anisotropy = textureAnisotropy;
       const mesh = new Mesh(
         new PlaneGeometry(config.width, config.height),
         new MeshBasicMaterial({ map: texture, toneMapped: false }),
@@ -799,8 +824,10 @@ export async function createWalkthrough(host, {
   }
 
   function clearHeldMoves() {
+    if (!heldMoves.size) return;
     heldMoves.clear();
     updateHeldButtons();
+    requestRender();
   }
 
   function stopInput() {
@@ -836,7 +863,9 @@ export async function createWalkthrough(host, {
   }
 
   function releaseHeldMove(source) {
-    if (heldMoves.delete(source)) updateHeldButtons();
+    if (!heldMoves.delete(source)) return;
+    updateHeldButtons();
+    requestRender();
   }
 
   const onMoveClick = (event) => {
@@ -859,6 +888,7 @@ export async function createWalkthrough(host, {
   }, inputOptions);
 
   let drag = null;
+  let suppressLabelClick = false;
   const dragThreshold = 6;
 
   function picoPartAt(ray) {
@@ -967,17 +997,27 @@ export async function createWalkthrough(host, {
     else delete host.dataset.walkAriesFeed;
   }
   const onPointerDown = (event) => {
-    if (event.button !== 0 || drag) return;
+    const pin = event.target.closest?.(".room-walk-pin");
+    if ((event.target !== canvas && !pin) || event.button !== 0 || event.isPrimary === false || drag) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    if (event.pointerType !== "touch") {
+      event.preventDefault();
+      if (!pin) stage.focus({ preventScroll: true });
+    }
+
     stopArrival();
-    const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
+    const hit = pin ? null : targetAt(event.clientX, event.clientY);
     if (currentStation && !hit?.part && !hit?.instrument && !hit?.picoControl && !hit?.ariesFeed) return;
     pointerTarget.copy(pointerOffset);
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
-    canvas.setPointerCapture?.(event.pointerId);
-    canvas.focus({ preventScroll: true });
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, pin, moved: false };
   };
   const onPointerMove = (event) => {
     if (!drag) {
+      if (event.target !== canvas) {
+        previewFloor(null);
+        return;
+      }
       if (event.pointerType !== "touch" && !heldMoves.size && !targetPose) {
         if (!currentStation && !motionOff && finePointer.matches && event.pointerType === "mouse") {
           const bounds = canvas.getBoundingClientRect();
@@ -998,8 +1038,19 @@ export async function createWalkthrough(host, {
     }
     if (drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-    if (Math.hypot(dx, dy) > dragThreshold) drag.moved = true;
-    if (!drag.moved || currentStation) return;
+    if (!drag.moved) {
+      const intent = workshopDragIntent(dx, dy, event.pointerType, dragThreshold);
+      if (!intent) return;
+      if (intent === "scroll") {
+        cancelDrag(event);
+        return;
+      }
+      drag.moved = true;
+      if (event.pointerType !== "touch" && !currentStation) {
+        try { canvas.setPointerCapture(event.pointerId); } catch { /* The pointer may have ended. */ }
+      }
+    }
+    if (currentStation) return;
     centerPointerLook(true);
     stopFloorTravel();
     setHover(null);
@@ -1011,8 +1062,19 @@ export async function createWalkthrough(host, {
     if (!drag || drag.id !== event.pointerId) return;
     const active = drag;
     drag = null;
-    if (!active.hit && !active.moved) centerPointerLook();
-    if (active.moved || !active.hit || Math.hypot(event.clientX - active.x, event.clientY - active.y) > dragThreshold) return;
+    const moved = active.moved || Math.hypot(event.clientX - active.x, event.clientY - active.y) >= dragThreshold;
+    if (moved) {
+      if (active.pin) {
+        suppressLabelClick = true;
+        setTimeout(() => { suppressLabelClick = false; }, 0);
+      }
+      requestRender();
+      return;
+    }
+    if (!active.hit) {
+      centerPointerLook();
+      return;
+    }
     const hit = targetAt(event.clientX, event.clientY);
     if (hit?.equipment && hit.equipment === active.hit.equipment) onPick(hit.equipment);
     else if (hit?.picoControl && hit.picoControl === active.hit.picoControl) onPicoControl(hit.picoControl);
@@ -1030,8 +1092,10 @@ export async function createWalkthrough(host, {
     setHover(null);
     setPartHover(null);
     previewFloor(null);
+    requestRender();
   };
-  const onPointerLeave = () => {
+  const onPointerLeave = (event) => {
+    if (drag?.id === event.pointerId && !drag.moved) cancelDrag(event);
     if (!drag) {
       centerPointerLook();
       setAriesHover(false);
@@ -1040,12 +1104,17 @@ export async function createWalkthrough(host, {
       previewFloor(null);
     }
   };
-  canvas.addEventListener("pointerdown", onPointerDown, inputOptions);
-  canvas.addEventListener("pointermove", onPointerMove, inputOptions);
-  canvas.addEventListener("pointerup", onPointerUp, inputOptions);
-  canvas.addEventListener("pointercancel", cancelDrag, inputOptions);
-  canvas.addEventListener("lostpointercapture", cancelDrag, inputOptions);
-  canvas.addEventListener("pointerleave", onPointerLeave, inputOptions);
+  host.addEventListener("pointerdown", onPointerDown, inputOptions);
+  host.addEventListener("pointermove", onPointerMove, inputOptions);
+  host.addEventListener("pointerup", onPointerUp, inputOptions);
+  host.addEventListener("pointercancel", cancelDrag, inputOptions);
+  host.addEventListener("lostpointercapture", cancelDrag, inputOptions);
+  host.addEventListener("pointerleave", onPointerLeave, inputOptions);
+  host.addEventListener("click", event => {
+    if (!suppressLabelClick || !event.detail || !event.target.closest?.(".room-walk-pin")) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, { ...inputOptions, capture: true });
 
   const onKeyDown = (event) => {
     const key = event.key.toLowerCase();
@@ -1057,16 +1126,17 @@ export async function createWalkthrough(host, {
     }
     const direction = WALK_KEYS.get(key);
     if (currentStation || !direction) return;
-    const focused = document.activeElement === host || document.activeElement === canvas || controls.contains(document.activeElement);
-    if (!focused || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.("input,textarea,select,[contenteditable='true']")) return;
+    const focus = document.activeElement;
+    const steering = focus === canvas || controls.contains(focus) || (focus === stage && key.length === 1);
+    if (!steering || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.("input,textarea,select,[contenteditable='true']")) return;
     event.preventDefault();
     const source = event.code || key;
     if (!event.repeat) startHeldMove(source, direction);
     else if (motionOff && heldMoves.has(source)) move(...WALK_AXES[direction], 0.42);
   };
-  host.addEventListener("keydown", onKeyDown, inputOptions);
-  host.addEventListener("focusout", (event) => {
-    if (event.relatedTarget !== canvas && event.relatedTarget !== host && !controls.contains(event.relatedTarget)) clearHeldMoves();
+  stage.addEventListener("keydown", onKeyDown, inputOptions);
+  stage.addEventListener("focusout", (event) => {
+    if (event.relatedTarget !== canvas && event.relatedTarget !== stage && !controls.contains(event.relatedTarget)) clearHeldMoves();
   }, inputOptions);
   window.addEventListener("keyup", (event) => releaseHeldMove(event.code || event.key.toLowerCase()), inputOptions);
   window.addEventListener("blur", stopInput, inputOptions);
@@ -1091,6 +1161,9 @@ export async function createWalkthrough(host, {
         const exterior = object.name === "Geometry_sky" || object.name.startsWith("Geometry_city_");
         object.castShadow = !exterior && !object.name.startsWith("Geometry_ceiling");
         object.receiveShadow = !exterior;
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          if (material?.map) material.map.anisotropy = textureAnisotropy;
+        }
       }
     });
     renderer.shadowMap.needsUpdate = true;

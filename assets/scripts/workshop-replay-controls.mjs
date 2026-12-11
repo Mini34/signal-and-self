@@ -1,7 +1,6 @@
 import { describeCanReplay, CAN_REPLAYS } from "./workshop-can-replay.mjs";
 import { getTrailheadCase, TRAILHEAD_CASES } from "./workshop-trailhead-replay.mjs";
 import { changeWorkbenchScenario, readWorkbenchScenario } from "./workshop-instrument-state.mjs?v=20261211-replays";
-import { frameMobileWorkshop } from "./workshop-frame.mjs";
 
 const firstFlaggedFrame = CAN_REPLAYS.anomaly.findIndex((_, frame) =>
   describeCanReplay({ replay: "anomaly", frame }).findings.length > 0);
@@ -59,7 +58,7 @@ export function initializeReplayControls(root) {
   }
 
   function change(station, patch) {
-    if (changeWorkbenchScenario(root, station, patch)) frameMobileWorkshop(root);
+    changeWorkbenchScenario(root, station, patch);
   }
 
   function activate(station, action) {

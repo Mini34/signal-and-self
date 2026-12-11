@@ -534,9 +534,17 @@ body[data-page="home"] .brand-mark {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
   background: #26342d;
+}
+.room-window,
+.room-identity,
+.room-hint,
+.room-toolbar,
+.room-walk-status {
+  -webkit-user-select: none;
+  user-select: none;
 }
 .room-window[data-room-equipment-hover] {
   cursor: pointer;
@@ -559,7 +567,6 @@ body[data-page="home"] .brand-mark {
 .workshop[data-room-motion-off="true"] .room-world {
   transition: none;
 }
-.room-world picture,
 .room-world img,
 .room-hotspots {
   position: absolute;
@@ -587,7 +594,7 @@ body[data-page="home"] .brand-mark {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at left top, #0b1719e6, transparent 53%),
+    radial-gradient(ellipse at left top, #0b1719b8, transparent 49%),
     linear-gradient(0deg, #0b171bd4, transparent 29%);
 }
 .room-hotspot {
@@ -1609,7 +1616,7 @@ body[data-page="home"] .brand-mark {
   width: 100%;
   height: 100%;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 .room-walkthrough[data-walk-floor] canvas {
   cursor: crosshair;
@@ -1621,7 +1628,7 @@ body[data-page="home"] .brand-mark {
   cursor: grabbing;
 }
 .room-walkthrough canvas:focus-visible {
-  outline: 2px solid #eed18b;
+  outline: 2px solid #dbefc8;
   outline-offset: -3px;
 }
 .room-walk-intro {
@@ -1900,22 +1907,6 @@ body[data-page="home"] .brand-mark {
   .room-walk-mouse-help,
   .room-walkthrough .room-walk-hold-help,
   .room-walkthrough[data-walk-motion-off="true"] .room-walk-step-help { display: none; }
-  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"], [data-room-active="can"], [data-room-active="trailhead"]) .workshop-stage {
-    height: calc(100svh - 58px);
-    min-height: 0;
-    overflow: clip;
-  }
-  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"], [data-room-active="can"], [data-room-active="trailhead"]) .room-panel {
-    height: calc(60svh - 58px);
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior-y: contain;
-  }
-  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"], [data-room-active="can"], [data-room-active="trailhead"]) .room-toolbar {
-    position: absolute;
-    inset: calc(40svh - 51px) 0 auto;
-    margin-block-start: 0;
-  }
 }
 @media (max-width: 430px) {
   .room-walk-pin {
