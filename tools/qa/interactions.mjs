@@ -305,8 +305,9 @@ try {
   await page.goto(base+route,{waitUntil:'networkidle'});
   for(const width of [320,375,390,430,768,1024,1440]) {
    await page.setViewportSize({width,height:900});
-   const overflow=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth}));
-   check(`${route} no overflow at ${width}`,overflow.scroll<=overflow.inner);
+   const overflow=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth,client:document.documentElement.clientWidth}));
+   const available=route==='/'&&width===320?overflow.client:overflow.inner;
+   check(`${route} no overflow at ${width}`,overflow.scroll<=available);
   }
   for(const theme of ['signal','midnight','quiet']) {
    await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);

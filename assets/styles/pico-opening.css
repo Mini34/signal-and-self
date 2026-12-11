@@ -436,6 +436,59 @@ html:has(body[data-page="home"]) {
   }
 }
 
+@media (max-width: 370px) {
+  body[data-page="home"] .site-header-wrap {
+    padding-inline: 0.65rem;
+  }
+
+  body[data-page="home"] .site-header {
+    gap: 0.25rem;
+  }
+
+  body[data-page="home"] .header-actions {
+    gap: 0.2rem;
+  }
+
+  body[data-page="home"] :is(.room-mobile-index, .portfolio-mobile-resume) {
+    padding-inline: 0.35rem;
+    font-size: 0.8rem;
+  }
+
+  body[data-page="home"] .menu-button {
+    padding-inline: 0.45rem;
+  }
+
+  .pico-opening-inner {
+    padding: 1.4rem 1rem;
+  }
+
+  .pico-opening-role {
+    margin-bottom: 0.6rem;
+    font-size: 0.82rem;
+  }
+
+  .pico-opening-lede {
+    font-size: 1rem;
+  }
+
+  .pico-opening-availability {
+    margin-top: 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .pico-opening-links {
+    gap: 0.6rem;
+  }
+
+  .pico-opening-links a {
+    font-size: 0.81rem;
+  }
+
+  .pico-opening-links .pico-opening-primary {
+    padding-inline: 0.7rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pico-opening-shot {
     transform: scale(1.075);
