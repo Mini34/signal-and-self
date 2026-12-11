@@ -628,6 +628,26 @@ try {
   await casePage.getByRole('heading', { name: 'Pico 2 W Bench Tool', exact: true }).waitFor();
   assert.equal(await casePage.locator('#exhibit-title').innerText(), 'Pico 2 W Bench Tool', 'The public case opens the matching live exhibit');
   const casePath = new URL(casePage.url());
+  assert.ok(await casePage.locator('#exhibit-link').evaluate(link =>
+    Boolean(link.compareDocumentPosition(document.querySelector('#exhibit-demo')) & Node.DOCUMENT_POSITION_FOLLOWING)),
+  'The project evidence link precedes the interactive controls');
+  await casePage.locator('.workshop-guide > summary').press('Enter');
+  await casePage.getByRole('button', { name: /^Power systems Power quality/ }).press('Enter');
+  const liveDetails = casePage.locator('.exhibit');
+  await liveDetails.getByRole('heading', { name: 'Power Quality Lab', exact: true }).waitFor();
+  assert.equal(await casePage.locator('[data-guide-name]').innerText(), 'Power systems · 1 of 3');
+  await liveDetails.getByRole('button', { name: 'Sag', exact: true }).click();
+  assert.ok(await liveDetails.getByText(/Voltage sag · 96 V RMS/).isVisible(), 'A guided stop uses the live instrument');
+  await casePage.getByRole('button', { name: 'Next · Microgrid', exact: true }).click();
+  await liveDetails.getByRole('heading', { name: 'Microgrid Controller', exact: true }).waitFor();
+  const guidedUrl = new URL(casePage.url());
+  assert.equal(guidedUrl.searchParams.get('bench'), 'microgrid');
+  assert.equal(guidedUrl.searchParams.get('tour'), 'power');
+  await casePage.goBack();
+  await liveDetails.getByRole('heading', { name: 'Power Quality Lab', exact: true }).waitFor();
+  await casePage.getByRole('button', { name: 'End tour', exact: true }).click();
+  assert.ok(await casePage.locator('.guide-current').isHidden());
+  assert.equal(new URL(casePage.url()).searchParams.get('bench'), 'quality', 'Ending a tour keeps the current bench');
   const legacyBase = new URL('../', casePath);
   await casePage.goto(new URL('?workshop=3d#station-pico', legacyBase).href);
   const caseStage = casePage.locator(host);

@@ -5,6 +5,8 @@ import { mountBenchControls } from './quality-bench-controls.js?v=hands-on-2';
 import { instrumentScenario, mountInstrumentControls } from './quality-instrument-controls.js?v=hands-on-2';
 import { mountWindControls } from './quality-ut-wind-controls.js?v=wind-3';
 
+import { mountWorkshopRoutes } from './workshop-routes.js?v=routes-1';
+
 const projects = {
   ...existingProjects,
   pico: {
@@ -156,6 +158,7 @@ let returnFocus;
 let navigation = 0;
 let openingPan;
 let spoolPart = initialSpoolPart;
+const routes = mountWorkshopRoutes(document.querySelector('.workbench'), projects, navigate);
 
 function placeMarkers(points, order) {
   const width = stage.clientWidth;
@@ -622,9 +625,10 @@ function revealProject(id) {
   if (id === 'pico') positionPicoControls();
 }
 
-async function navigate(id, { opener, keyboard = false, restore = false, requestLive = false, view } = {}) {
+async function navigate(id, { opener, keyboard = false, restore = false, requestLive = false, view, tour, historyMode } = {}) {
   const project = id ? projects[id] : undefined;
-  if (id && !project) return;
+  if (id && !Object.hasOwn(projects, id)) return;
+  routes.update({ bench: id, tour, historyMode });
   const roomView = view === 'window' || view === 'resume' ? view : undefined;
   const version = ++navigation;
   cancelOpeningPan();
@@ -731,7 +735,7 @@ reset.addEventListener('click', () => navigate());
 benchButton.addEventListener('click', () => navigate(undefined, { opener: index.querySelector('summary'), restore: true }));
 windowButton.addEventListener('click', () => navigate(undefined, { view: stage.dataset.view === 'window' ? 'hero' : 'window' }));
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || resumeDialog.open) return;
+  if (event.defaultPrevented || event.key !== 'Escape' || resumeDialog.open) return;
   if (index.open) {
     index.open = false;
     index.querySelector('summary').focus();
@@ -844,6 +848,11 @@ function openCaseNotes() {
 window.addEventListener('hashchange', openCaseNotes);
 openCaseNotes();
 
-const requestedBench = new URLSearchParams(location.search).get('bench');
-if (Object.hasOwn(projects, requestedBench)) void navigate(requestedBench, { requestLive: true });
-else void startOpeningView();
+const initialRoute = routes.initial;
+if (initialRoute.bench) void navigate(initialRoute.bench, {
+  tour: initialRoute.tour, historyMode: 'replace', requestLive: true,
+});
+else {
+  routes.update({ historyMode: 'replace' });
+  void startOpeningView();
+}
