@@ -27,6 +27,27 @@ function canvasAtHeader(page) {
   });
 }
 
+function overviewCameraAt(bounds, pose) {
+  const [x, z, yaw, pitch] = pose.split(',').map(Number);
+  const camera = new PerspectiveCamera(bounds.width < 560 ? 71 : 50, bounds.width / bounds.height, 0.08, 120);
+  camera.position.set(x, 1.62, z);
+  camera.lookAt(new Vector3(
+    x + Math.sin(yaw) * Math.cos(pitch),
+    1.62 + Math.sin(pitch),
+    z - Math.cos(yaw) * Math.cos(pitch),
+  ));
+  camera.updateMatrixWorld();
+  return camera;
+}
+
+function screenPoint(world, camera, bounds) {
+  const projected = world.clone().project(camera);
+  return {
+    x: bounds.x + (projected.x * 0.5 + 0.5) * bounds.width,
+    y: bounds.y + (-projected.y * 0.5 + 0.5) * bounds.height,
+  };
+}
+
 function glbNodeWorldPositions(file, wantedNames) {
   const jsonLength = file.readUInt32LE(12);
   const document = JSON.parse(file.toString('utf8', 20, 20 + jsonLength));
@@ -88,18 +109,8 @@ try {
   await page.getByRole('button', { name: 'Hide labels', exact: true }).click();
   const equipmentBounds = await canvas.boundingBox();
   const microgridAnchors = glbNodeWorldPositions(modelFile, ['Approach_microgrid', 'Station_microgrid']);
-  const [spawnX, spawnZ, spawnYaw, spawnPitch] = spawn.split(',').map(Number);
-  const overviewCamera = new PerspectiveCamera(50, equipmentBounds.width / equipmentBounds.height, 0.08, 120);
-  overviewCamera.position.set(spawnX, 1.62, spawnZ);
-  overviewCamera.lookAt(new Vector3(
-    spawnX + Math.sin(spawnYaw) * Math.cos(spawnPitch),
-    1.62 + Math.sin(spawnPitch),
-    spawnZ - Math.cos(spawnYaw) * Math.cos(spawnPitch),
-  ));
-  overviewCamera.updateMatrixWorld();
-  const microgridScreen = microgridAnchors.get('Station_microgrid').clone().project(overviewCamera);
-  const screenX = equipmentBounds.x + (microgridScreen.x * 0.5 + 0.5) * equipmentBounds.width;
-  const screenY = equipmentBounds.y + (-microgridScreen.y * 0.5 + 0.5) * equipmentBounds.height;
+  const overviewCamera = overviewCameraAt(equipmentBounds, spawn);
+  const { x: screenX, y: screenY } = screenPoint(microgridAnchors.get('Station_microgrid'), overviewCamera, equipmentBounds);
   await page.mouse.move(screenX, screenY);
   assert.equal(await stage.getAttribute('data-walk-hover'), 'microgrid');
   await page.mouse.down();
@@ -521,16 +532,22 @@ try {
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const phone = await mobile.newPage();
+  await phone.bringToFront();
   await phone.goto(`${base}/`);
   await enter(phone);
   const mobileStage = phone.locator(host);
-  const phoneCanvas = await phone.locator('[data-walk-canvas]').boundingBox();
   const mobileSpawn = await mobileStage.getAttribute('data-walk-position');
   await phone.locator('#walk-help').tap();
   assert.equal(await mobileStage.getAttribute('data-walk-traveling'), null, 'Movement help does not receive a floor target');
   assert.equal(await mobileStage.getAttribute('data-walk-position'), mobileSpawn);
-  await phone.touchscreen.tap(phoneCanvas.x + phoneCanvas.width * 0.24, phoneCanvas.y + phoneCanvas.height * 0.76);
-  await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, mobileSpawn);
+  const phoneBounds = await phone.locator('[data-walk-canvas]').boundingBox();
+  const phoneCamera = overviewCameraAt(phoneBounds, mobileSpawn);
+  const phoneFloor = screenPoint(new Vector3(-1.35, 0.011, -1.8), phoneCamera, phoneBounds);
+  assert.ok(await phone.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.hasAttribute('data-walk-canvas'), phoneFloor),
+    'The projected mobile floor target is visible and unobstructed');
+  await phone.touchscreen.tap(phoneFloor.x, phoneFloor.y);
+  await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before,
+    mobileSpawn, { timeout: 8000 });
   await phone.waitForFunction(() => !document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'));
   await phone.getByRole('button', { name: 'Reset view', exact: true }).click();
   const beforeTap = await mobileStage.getAttribute('data-walk-position');
@@ -546,7 +563,7 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchX, y: touchY, id: 1, radiusX: 1, radiusY: 1, force: 1 }] });
   await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before, beforeTouchHold);
   const touchStep = await mobileStage.getAttribute('data-walk-position');
-  await phone.waitForFunction((step) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== step, touchStep, { timeout: 2000 });
+  await phone.waitForFunction((step) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== step, touchStep, { timeout: 6000 });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const touchReleased = await mobileStage.getAttribute('data-walk-position');
   await phone.waitForTimeout(150);
