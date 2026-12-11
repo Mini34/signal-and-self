@@ -223,6 +223,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   let resizeObserver = null;
   let resizeHandler = null;
   let walkRuntime = null;
+  let benchControls = null;
 
   const canWalk = walkToggle && walkHost && walkCanvas && walkStatus;
 
@@ -249,6 +250,8 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     delete root.dataset.roomWalk;
     walkHost.hidden = true;
     runtime?.dispose();
+    benchControls?.dispose();
+    benchControls = null;
     syncPicoInspector();
     viewportNode.tabIndex = 0;
     walkStatus.textContent = message;
@@ -267,19 +270,24 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     walkHost.hidden = false;
     const fallback = "The 3D workshop couldn’t open. Choose a project in the illustrated room.";
     try {
-      const { createWalkthrough } = await import("./workshop-walkthrough.mjs");
+      const [{ createWalkthrough }, { initializeBenchControls }] = await Promise.all([
+        import("./workshop-walkthrough.mjs"), import("./workshop-bench-controls.mjs"),
+      ]);
       walkRuntime = await createWalkthrough(walkHost, {
         onError: () => { if (walkRuntime) exitWalkthrough(fallback); },
         onPick: id => {
           if (walkRuntime && !activeId) beginDetail(id, walkCanvas);
         },
         onInspect: choosePicoPart,
+        onInstrument: id => benchControls?.advance(id),
       });
+      benchControls = initializeBenchControls(root, walkRuntime.instrumentNames, walkRuntime.renderInstrument);
       highlightEquipment(null);
       root.dataset.roomWalk = "true";
       viewportNode.tabIndex = -1;
       walkRuntime.setMotionOff(root.dataset.roomMotionOff === "true");
       walkRuntime.setStation(activeId, { animate: false });
+      benchControls.show(activeId);
       syncPicoInspector();
       walkStatus.textContent = "";
       walkToggle.textContent = "Return to illustrated view";
@@ -381,6 +389,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     activeTour = tour;
     root.dataset.roomActive = id;
     walkRuntime?.setStation(id);
+    benchControls?.show(id);
     syncPicoInspector();
     for (const pin of mapPins) {
       if (eventId(pin) === id) pin.setAttribute("aria-current", "location");
@@ -447,6 +456,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     activeId = null;
     activeTour = null;
     walkRuntime?.setStation(null);
+    benchControls?.show(null);
     syncPicoInspector();
     for (const pin of mapPins) pin.removeAttribute("aria-current");
     delete root.dataset.roomActive;

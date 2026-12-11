@@ -7,8 +7,10 @@ import {
   DirectionalLight,
   HemisphereLight,
   PointLight,
+  CanvasTexture,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
   RingGeometry,
   Vector3,
   MathUtils,
@@ -16,11 +18,16 @@ import {
   ACESFilmicToneMapping,
   GLTFLoader,
 } from "../vendor/workshop-three.mjs";
+import { paintMicrogrid, paintScope } from "./workshop-instrument-displays.mjs";
 
 const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
 const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
 const EYE_HEIGHT = 1.62;
+const INSTRUMENT_SCREENS = {
+  quality: { width: 0.936, height: 0.55, pixels: [800, 480], paint: paintScope },
+  microgrid: { width: 1.707, height: 0.953, pixels: [864, 488], paint: paintMicrogrid },
+};
 const PICO_PARTS = {
   controller: { radius: 0.196, offset: 0.56 },
   sensor: { radius: 0.113, offset: 0.35 },
@@ -84,7 +91,9 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Attach the optional first-person room runtime to the host prepared by the room controller. */
-export async function createWalkthrough(host, { onError = () => {}, onPick = () => {}, onInspect = () => {} } = {}) {
+export async function createWalkthrough(host, {
+  onError = () => {}, onPick = () => {}, onInspect = () => {}, onInstrument = () => {},
+} = {}) {
   const canvas = host?.querySelector("[data-walk-canvas]");
   const anchorsNode = host?.querySelector("[data-walk-anchors]");
   const controls = host?.querySelector("[data-walk-controls]");
@@ -138,6 +147,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   partMarker.visible = false;
   scene.add(partMarker);
   const picoParts = new Map();
+  const instruments = new Map();
   const camera = new PerspectiveCamera(56, 1, 0.08, 120);
   const position = new Vector3(0, EYE_HEIGHT, 3.4);
   const lookTarget = new Vector3(0, EYE_HEIGHT, 2.4);
@@ -518,8 +528,42 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   function updateProjection() {
     if (!viewportWidth || !viewportHeight) return;
     camera.aspect = viewportWidth / viewportHeight;
-    camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
+    if (instruments.has(currentStation)) {
+      // Keep the full screen in frame even when the exhibit pane is unusually tall.
+      camera.fov = Math.min(88, MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 28 / 180) / Math.min(1, camera.aspect))));
+    } else camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
     camera.updateProjectionMatrix();
+  }
+
+  function mountInstrumentScreens() {
+    for (const [id, config] of Object.entries(INSTRUMENT_SCREENS)) {
+      const anchor = sceneRoot.getObjectByName(`Screen_${id}`);
+      if (!anchor) continue;
+      const display = document.createElement("canvas");
+      [display.width, display.height] = config.pixels;
+      const context = display.getContext("2d");
+      if (!context) continue;
+      const texture = new CanvasTexture(display);
+      texture.colorSpace = SRGBColorSpace;
+      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      const mesh = new Mesh(
+        new PlaneGeometry(config.width, config.height),
+        new MeshBasicMaterial({ map: texture, toneMapped: false }),
+      );
+      anchor.getWorldPosition(mesh.position);
+      mesh.visible = false;
+      scene.add(mesh);
+      instruments.set(id, { ...config, mesh, context, texture });
+    }
+  }
+
+  function renderInstrument(id, state) {
+    const screen = instruments.get(id);
+    if (!screen || disposed) return;
+    screen.paint(screen.context, state);
+    screen.texture.needsUpdate = true;
+    screen.mesh.visible = true;
+    requestRender();
   }
 
   const onContextLost = (event) => {
@@ -634,7 +678,8 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   }
 
   function targetAt(clientX, clientY) {
-    if (!sceneRoot || (currentStation && currentStation !== "pico") || (targetPose && !targetPose.floor) || contextLost) return null;
+    const screen = instruments.get(currentStation);
+    if (!sceneRoot || (currentStation && currentStation !== "pico" && !screen) || (targetPose && !targetPose.floor) || contextLost) return null;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
     const point = new Vector3(
@@ -643,6 +688,14 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
       0.5,
     ).unproject(camera);
     const ray = point.sub(camera.position).normalize();
+    if (screen) {
+      if (!screen.mesh.visible || ray.z >= -0.0001) return null;
+      const center = screen.mesh.position;
+      const depth = (center.z - position.z) / ray.z;
+      const inside = Math.abs(position.x + ray.x * depth - center.x) <= screen.width / 2
+        && Math.abs(position.y + ray.y * depth - center.y) <= screen.height / 2;
+      return depth > 0 && inside ? { instrument: currentStation } : null;
+    }
     if (currentStation === "pico") {
       const part = picoPartAt(ray);
       return part ? { part } : null;
@@ -667,7 +720,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   const onPointerDown = (event) => {
     if (event.button !== 0 || drag) return;
     const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
-    if (currentStation && !hit?.part) return;
+    if (currentStation && !hit?.part && !hit?.instrument) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
     canvas.setPointerCapture?.(event.pointerId);
     canvas.focus({ preventScroll: true });
@@ -676,7 +729,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     if (!drag) {
       if (event.pointerType !== "touch" && !heldMoves.size && !targetPose) {
         const target = targetAt(event.clientX, event.clientY);
-        setHover(target?.equipment || null);
+        setHover(target?.equipment || target?.instrument || null);
         setPartHover(target?.part || null);
         previewFloor(target?.floor || null);
       }
@@ -700,6 +753,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     const hit = targetAt(event.clientX, event.clientY);
     if (hit?.equipment && hit.equipment === active.hit.equipment) onPick(hit.equipment);
     else if (hit?.part && hit.part === active.hit.part) onInspect(hit.part);
+    else if (hit?.instrument && hit.instrument === active.hit.instrument) onInstrument(hit.instrument);
     else if (hit?.floor && active.hit.floor) walkTo(hit.floor);
   };
   const cancelDrag = (event) => {
@@ -764,6 +818,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
     });
     renderer.shadowMap.needsUpdate = true;
     sceneRoot.updateMatrixWorld(true);
+    mountInstrumentScreens();
     for (const [name, config] of Object.entries(PICO_PARTS)) {
       const marker = sceneRoot.getObjectByName(`PicoPart_${name}`);
       if (marker) picoParts.set(name, { ...config, center: marker.getWorldPosition(new Vector3()) });
@@ -797,6 +852,7 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
       node.style.removeProperty("top");
     }
     disposeTree(sceneRoot);
+    for (const { mesh } of instruments.values()) disposeTree(mesh);
     disposeTree(floorMarker);
     disposeTree(partMarker);
     key.shadow.dispose();
@@ -810,7 +866,10 @@ export async function createWalkthrough(host, { onError = () => {}, onPick = () 
   host.dataset.walkMotionOff = String(motionOff);
   resize();
   const canInspectPico = picoParts.size === Object.keys(PICO_PARTS).length;
-  return { setStation, setMotionOff, canInspectPico, inspectPicoPart, reset, dispose };
+  return {
+    setStation, setMotionOff, canInspectPico, inspectPicoPart, reset, dispose,
+    instrumentNames: [...instruments.keys()], renderInstrument,
+  };
 }
 
 function disposeTree(root) {

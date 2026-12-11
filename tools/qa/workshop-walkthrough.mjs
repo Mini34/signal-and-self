@@ -40,7 +40,7 @@ try {
   const page = await desktop.newPage();
   page.on('request', (req) => visited.add(req.url()));
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-  assert.ok(![...visited].some(url => /workshop-walkthrough\.mjs|workshop-three\.mjs|workshop\.glb/.test(url)), '3D code and the model are lazy');
+  assert.ok(![...visited].some(url => /workshop-walkthrough\.mjs|workshop-bench-controls\.mjs|workshop-three\.mjs|workshop\.glb/.test(url)), '3D code and the model are lazy');
 
   const modelPromise = page.waitForResponse(`${base}/assets/models/workshop.glb`);
   await enter(page);
@@ -100,6 +100,7 @@ try {
   assert.ok(await page.locator(`[data-room-brief="${current}"]`).isVisible());
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Leaving an exhibit restores the walking pose');
+  const workbenchPose = await stage.getAttribute('data-walk-position');
   await page.locator('#site-nav [data-room-index-toggle]').click();
   await page.getByRole('link', { name: 'Open Aries on map' }).click();
   await page.waitForURL('**/#station-aries');
@@ -157,6 +158,59 @@ try {
   assert.equal(await stage.getAttribute('data-walk-position'), looked, 'Leaving Pico restores the exact walking pose');
   assert.equal(await stage.getAttribute('data-walk-part'), null, 'Leaving Pico clears the selected component');
   assert.ok(await picoInspector.isHidden(), 'The component inspector closes after leaving Pico');
+
+  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.getByRole('link', { name: 'Open Power quality on map' }).click();
+  await page.waitForURL('**/#station-quality');
+  const qualityBench = page.locator('[data-bench-station="quality"]');
+  assert.ok(await qualityBench.isVisible(), 'The Power quality instrument appears in its active 3D exhibit');
+  assert.ok(await page.locator('[data-bench-station="microgrid"]').isHidden());
+  assert.equal(await qualityBench.locator('[data-bench-value="voltage"]').innerText(), '120 V RMS');
+  assert.equal(await qualityBench.locator('[data-bench-value="classification"]').innerText(), 'Normal');
+  await qualityBench.locator('[data-bench-option="sag"]').click();
+  assert.equal(await qualityBench.locator('[data-bench-value="voltage"]').innerText(), '96 V RMS');
+  assert.equal(await qualityBench.locator('[data-bench-value="classification"]').innerText(), 'Voltage sag');
+  const qualityAnchors = glbNodeWorldPositions(modelFile, ['Approach_quality', 'Focus_quality', 'Screen_quality']);
+  const qualityBounds = await canvas.boundingBox();
+  assert.ok(qualityBounds.width / qualityBounds.height >= 1, 'The scope projection uses a landscape viewport');
+  const qualityCamera = new PerspectiveCamera(56, qualityBounds.width / qualityBounds.height, 0.08, 120);
+  qualityCamera.position.copy(qualityAnchors.get('Approach_quality'));
+  qualityCamera.lookAt(qualityAnchors.get('Focus_quality'));
+  qualityCamera.updateMatrixWorld();
+  const scopeScreen = qualityAnchors.get('Screen_quality').clone().project(qualityCamera);
+  const scopePoint = {
+    x: qualityBounds.x + (scopeScreen.x * 0.5 + 0.5) * qualityBounds.width,
+    y: qualityBounds.y + (-scopeScreen.y * 0.5 + 0.5) * qualityBounds.height,
+  };
+  await page.mouse.click(scopePoint.x, scopePoint.y);
+  assert.equal(await qualityBench.locator('[data-bench-value="voltage"]').innerText(), '144 V RMS', 'Clicking the actual scope advances to swell');
+  assert.equal(await qualityBench.locator('[data-bench-value="classification"]').innerText(), 'Voltage swell');
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.ok(await qualityBench.isHidden(), 'Back hides the quality instrument');
+  assert.equal(await stage.getAttribute('data-walk-position'), workbenchPose, 'Back restores the walking pose after the quality exhibit');
+
+  await page.locator('#site-nav [data-room-index-toggle]').click();
+  await page.getByRole('link', { name: 'Open Microgrid on map' }).click();
+  await page.waitForURL('**/#station-microgrid');
+  const microgridBench = page.locator('[data-bench-station="microgrid"]');
+  assert.ok(await microgridBench.isVisible(), 'The dispatch instrument appears in its active 3D exhibit');
+  assert.ok(await qualityBench.isHidden(), 'The quality instrument stays hidden in the Microgrid exhibit');
+  const reading = async (name) => microgridBench.locator(`[data-bench-value="${name}"]`).innerText();
+  assert.equal(await reading('time'), '18:15');
+  assert.equal(await reading('grid'), '6.0 kW');
+  assert.equal(await reading('unserved'), '0.0 kW');
+  await microgridBench.locator('[data-bench-option="outage"]').click();
+  assert.equal(await reading('grid'), '0.0 kW');
+  assert.equal(await reading('unserved'), '4.3 kW');
+  const interval = microgridBench.locator('[data-bench-interval]');
+  await interval.press('End');
+  assert.equal(await reading('time'), '18:45');
+  assert.equal(await reading('unserved'), '7.0 kW');
+  await interval.press('Home');
+  assert.equal(await reading('time'), '17:00', 'Home resets the interval slider to the first modeled interval');
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.ok(await microgridBench.isHidden(), 'Back hides the Microgrid instrument');
+  assert.equal(await stage.getAttribute('data-walk-position'), workbenchPose, 'Back restores the walking pose after the Microgrid exhibit');
 
   const moving = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const walkPage = await moving.newPage();
@@ -299,7 +353,7 @@ try {
   await fallback.waitForURL('**/#station-pico');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: floor travel, held controls, Pico part selection and phone framing, project return, lazy loading, axe, and 2D fallback verified.');
+  console.log('Walkable workshop: floor travel, held controls, Pico part selection, phone framing, live instruments, project return, lazy loading, axe, and 2D fallback verified.');
 } finally {
   await browser.close();
 }

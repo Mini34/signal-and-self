@@ -1470,6 +1470,85 @@ body[data-page="home"] .brand-mark {
   .room-evidence figure > a img { transition: none; }
 }
 
+.bench-panel {
+  margin-block: 1.2rem;
+  padding: 1rem;
+  border: 1px solid #66786a;
+  background: #1b3027;
+  color: #f3eddb;
+}
+.bench-panel[hidden] { display: none; }
+.bench-panel h3 {
+  margin: 0 0 .35rem;
+  color: #f3eddb;
+  font: 500 1.15rem/1.25 Georgia, serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.bench-panel-intro {
+  margin: 0;
+  color: #d5e1d4;
+  font: 400 .82rem/1.5 system-ui, sans-serif;
+}
+.bench-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block: .75rem;
+}
+.bench-options button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  border: 1px solid #8da892;
+  border-radius: 3px;
+  background: #253f32;
+  color: #f5f5e9;
+  font: 700 .78rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.bench-options button:hover { background: #365843; }
+.bench-options button[aria-pressed="true"] {
+  border-color: #e6c77c;
+  background: #e6c77c;
+  color: #14271e;
+}
+.bench-panel :is(button, input):focus-visible {
+  outline: 3px solid #f4e2a8;
+  outline-offset: 3px;
+}
+.bench-interval {
+  display: grid;
+  gap: .25rem;
+  margin-block: .75rem;
+  color: #d5e1d4;
+  font: 700 .78rem/1.4 system-ui, sans-serif;
+}
+.bench-interval input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #e6c77c;
+  cursor: pointer;
+}
+.bench-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .65rem;
+}
+.bench-readings div { min-width: 0; }
+.bench-readings span, .bench-readings strong { display: block; }
+.bench-readings span {
+  color: #c6d6c8;
+  font: 600 .72rem/1.4 system-ui, sans-serif;
+}
+.bench-readings strong {
+  color: #f5f0df;
+  font: 700 .9rem/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 
 /* workshop-walkthrough.css */
 .room-walkthrough {
@@ -1691,18 +1770,18 @@ body[data-page="home"] .brand-mark {
     right: 11px;
     bottom: 63px;
   }
-  .workshop[data-room-active="pico"][data-room-walk="true"] .workshop-stage {
+  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .workshop-stage {
     height: calc(100svh - 58px);
     min-height: 0;
     overflow: hidden;
   }
-  .workshop[data-room-active="pico"][data-room-walk="true"] .room-panel {
+  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .room-panel {
     height: calc(60svh - 58px);
     min-height: 0;
     overflow: auto;
     overscroll-behavior-y: contain;
   }
-  .workshop[data-room-active="pico"][data-room-walk="true"] .room-toolbar {
+  .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .room-toolbar {
     position: absolute;
     inset: calc(40svh - 51px) 0 auto;
     margin-block-start: 0;

@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/workshop-room-small.avif" as="image" type="image/avif" media="(max-width: 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-20261210j">
-<script src="assets/scripts/portfolio.js?v=workshop-20261210j" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-20261210k">
+<script src="assets/scripts/portfolio.js?v=workshop-20261210k" defer></script>
 
-<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210j"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-20261210j"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210j"></script>
+<script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-20261210k"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-20261210k"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-20261210k"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -101,6 +101,7 @@
             <p data-pico-part-note="switch" hidden>The manual ON/OFF switch gives the operator direct control during bench checks.</p>
           </div>
         </section>
+
         <div class="room-brief-actions">
           <button type="button" data-lab-open="pico" hidden>Run the experiment</button>
           <a href="pages/project-pico-2w-ee-lab-tool.html">Full case study</a>
@@ -156,6 +157,26 @@
           </div>
         </section>
 
+        <section class="bench-panel" data-bench-station="microgrid" aria-labelledby="bench-microgrid-title" hidden>
+  <h3 id="bench-microgrid-title">Microgrid dispatch model</h3>
+  <p class="bench-panel-intro">Explore modeled dispatch in 15-minute intervals with 50% starting battery charge. Move the slider or click the monitor to advance an interval.</p>
+  <div class="bench-options" role="group" aria-label="Grid condition">
+    <button type="button" data-bench-option="connected" aria-pressed="true">Connected</button>
+    <button type="button" data-bench-option="outage" aria-pressed="false">Outage</button>
+  </div>
+  <label class="bench-interval" for="bench-microgrid-interval">Interval
+    <input id="bench-microgrid-interval" type="range" data-bench-interval min="0" max="7" step="1" value="5">
+  </label>
+  <div class="bench-readings" aria-live="polite" aria-atomic="true">
+    <div><span>Time</span><strong data-bench-value="time">—</strong></div>
+    <div><span>Demand</span><strong data-bench-value="demand">—</strong></div>
+    <div><span>Solar</span><strong data-bench-value="solar">—</strong></div>
+    <div><span>Battery</span><strong data-bench-value="battery">—</strong></div>
+    <div><span>Grid</span><strong data-bench-value="grid">—</strong></div>
+    <div><span>Unserved</span><strong data-bench-value="unserved">—</strong></div>
+    <div><span>Charge</span><strong data-bench-value="charge">—</strong></div>
+  </div>
+</section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="microgrid" hidden>Run the experiment</button>
           <a href="pages/project-microgrid-controller-sim.html">Full case study</a>
@@ -199,6 +220,19 @@
           </div>
         </section>
 
+        <section class="bench-panel" data-bench-station="quality" aria-labelledby="bench-quality-title" hidden>
+  <h3 id="bench-quality-title">Power quality instrument</h3>
+  <p class="bench-panel-intro">Explore synthetic 120 V nominal waveforms. Select a signal here or click the scope screen to cycle through them.</p>
+  <div class="bench-options" role="group" aria-label="Signal condition">
+    <button type="button" data-bench-option="nominal" aria-pressed="true">Nominal</button>
+    <button type="button" data-bench-option="sag" aria-pressed="false">Sag</button>
+    <button type="button" data-bench-option="swell" aria-pressed="false">Swell</button>
+  </div>
+  <div class="bench-readings" aria-live="polite" aria-atomic="true">
+    <div><span>Voltage</span><strong data-bench-value="voltage">120 V RMS</strong></div>
+    <div><span>Classification</span><strong data-bench-value="classification">Normal</strong></div>
+  </div>
+</section>
         <div class="room-brief-actions">
           <button type="button" data-lab-open="quality" hidden>Run the experiment</button>
           <a href="pages/project-power-quality-lab.html">Full case study</a>
@@ -241,6 +275,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-can">Leave tour</a>
           </div>
         </section>
+
 
         <div class="room-brief-actions">
           <button type="button" data-lab-open="can" hidden>Run the experiment</button>
@@ -292,6 +327,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-aries">Leave tour</a>
           </div>
         </section>
+
 
         <div class="room-brief-actions">
           <button type="button" data-lab-open="aries" hidden>Run the experiment</button>
@@ -360,6 +396,7 @@
             <a class="room-tour-exit" data-room-tour-exit href="./#station-trailhead">Leave tour</a>
           </div>
         </section>
+
 
         <div class="room-brief-actions">
           <button type="button" data-lab-open="trailhead" hidden>Run the experiment</button>

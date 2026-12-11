@@ -2,6 +2,7 @@
 export {
   ACESFilmicToneMapping,
   AmbientLight,
+  CanvasTexture,
   Color,
   DirectionalLight,
   HemisphereLight,
@@ -9,6 +10,7 @@ export {
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  PlaneGeometry,
   PointLight,
   RingGeometry,
   Scene,

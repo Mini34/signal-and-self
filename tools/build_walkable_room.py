@@ -321,8 +321,8 @@ for y in [-3, 0, 3]:
 # glTF export uses Blender Z-up => glTF Y-up and Blender Y => glTF -Z
 for name, loc, approach in [
     ("pico", (-3.91, 4.38, 1.24), (-3.53, 2.91, 2.37)),
-    ("microgrid", (-1.5, 4.52, 1.70), (-1.5, 2.65, 1.62)),
-    ("quality", (1.1, 4.1, 1.5), (1.1, 2.4, 1.62)),
+    ("microgrid", (-1.5, 4.52, 1.70), (-1.5, 2.85, 1.70)),
+    ("quality", (1.1, 4.1, 1.5), (1.16, 2.72, 1.68)),
     ("can", (3.65, 4.0, 1.4), (3.65, 2.25, 1.62)),
     ("aries", (-4.65, 0.65, 0.7), (-2.62, -0.95, 1.62)),
     ("trailhead", (4.7, 0.75, 1.35), (3.0, 0.75, 1.62)),
@@ -330,6 +330,11 @@ for name, loc, approach in [
     empty("Station_" + name, loc)
     empty("Approach_" + name, approach)
 empty("Focus_pico", (-3.91, 4.39, 1.13))
+empty("Focus_quality", (1.10, 4.13, 1.47))
+empty("Focus_microgrid", (-1.50, 4.612, 1.68))
+# Overlay anchors sit in front of the baked screen artwork.
+empty("Screen_quality", (0.82, 4.114, 1.49))
+empty("Screen_microgrid", (-1.50, 4.612, 1.68))
 
 bpy.context.view_layer.update()
 apply_workshop_surface_materials(M, bpy.context.scene.objects, sky)

@@ -1,0 +1,40 @@
+"""Accessible controls for the workshop's live instrument models."""
+
+
+def bench_controls(project_key):
+    if project_key == 'quality':
+        return '''<section class="bench-panel" data-bench-station="quality" aria-labelledby="bench-quality-title" hidden>
+  <h3 id="bench-quality-title">Power quality instrument</h3>
+  <p class="bench-panel-intro">Explore synthetic 120 V nominal waveforms. Select a signal here or click the scope screen to cycle through them.</p>
+  <div class="bench-options" role="group" aria-label="Signal condition">
+    <button type="button" data-bench-option="nominal" aria-pressed="true">Nominal</button>
+    <button type="button" data-bench-option="sag" aria-pressed="false">Sag</button>
+    <button type="button" data-bench-option="swell" aria-pressed="false">Swell</button>
+  </div>
+  <div class="bench-readings" aria-live="polite" aria-atomic="true">
+    <div><span>Voltage</span><strong data-bench-value="voltage">120 V RMS</strong></div>
+    <div><span>Classification</span><strong data-bench-value="classification">Normal</strong></div>
+  </div>
+</section>'''
+    if project_key == 'microgrid':
+        return '''<section class="bench-panel" data-bench-station="microgrid" aria-labelledby="bench-microgrid-title" hidden>
+  <h3 id="bench-microgrid-title">Microgrid dispatch model</h3>
+  <p class="bench-panel-intro">Explore modeled dispatch in 15-minute intervals with 50% starting battery charge. Move the slider or click the monitor to advance an interval.</p>
+  <div class="bench-options" role="group" aria-label="Grid condition">
+    <button type="button" data-bench-option="connected" aria-pressed="true">Connected</button>
+    <button type="button" data-bench-option="outage" aria-pressed="false">Outage</button>
+  </div>
+  <label class="bench-interval" for="bench-microgrid-interval">Interval
+    <input id="bench-microgrid-interval" type="range" data-bench-interval min="0" max="7" step="1" value="5">
+  </label>
+  <div class="bench-readings" aria-live="polite" aria-atomic="true">
+    <div><span>Time</span><strong data-bench-value="time">—</strong></div>
+    <div><span>Demand</span><strong data-bench-value="demand">—</strong></div>
+    <div><span>Solar</span><strong data-bench-value="solar">—</strong></div>
+    <div><span>Battery</span><strong data-bench-value="battery">—</strong></div>
+    <div><span>Grid</span><strong data-bench-value="grid">—</strong></div>
+    <div><span>Unserved</span><strong data-bench-value="unserved">—</strong></div>
+    <div><span>Charge</span><strong data-bench-value="charge">—</strong></div>
+  </div>
+</section>'''
+    return ''
