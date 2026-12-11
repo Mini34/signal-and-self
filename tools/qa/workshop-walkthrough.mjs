@@ -569,6 +569,17 @@ try {
   await phone.keyboard.press('End');
   assert.equal(await phone.locator('[data-pico-value="time"]').innerText(), '3.228 s');
   assert.ok(await canvasAtHeader(phone), 'Opening and sampling in the phone chart keeps the 3D scene below the header');
+  await phone.getByRole('button', { name: /Back to workbench/ }).tap();
+  await phone.setViewportSize({ width: 320, height: 740 });
+  await phone.getByRole('button', { name: 'Pause motion', exact: true }).tap();
+  await phone.getByRole('button', { name: 'Resume motion', exact: true }).waitFor();
+  const narrowMove = await phone.getByRole('group', { name: 'Walk controls' }).boundingBox();
+  const narrowDock = await phone.locator('.room-toolbar').boundingBox();
+  assert.ok(narrowMove && narrowDock && narrowMove.y + narrowMove.height <= narrowDock.y,
+    'Both control groups remain usable at 320 pixels when the longer Resume motion label is visible');
+  const narrowPose = await mobileStage.getAttribute('data-walk-position');
+  await phone.getByRole('button', { name: 'Walk forward', exact: true }).tap();
+  assert.notEqual(await mobileStage.getAttribute('data-walk-position'), narrowPose, 'The smallest phone can still use its movement controls');
   await mobile.close();
 
   const blocked = await browser.newContext();
@@ -594,7 +605,7 @@ try {
   assert.ok(await fallback.locator('.room-hotspot').first().isVisible(), 'The illustrated fallback remains navigable');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico and Aries controls, shared tour state, phone framing, lazy loading, axe, and illustrated fallback verified.');
+  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, live Pico and Aries controls, shared tour state, phone framing and control reflow, lazy loading, axe, and illustrated fallback verified.');
 } finally {
   await browser.close();
 }
