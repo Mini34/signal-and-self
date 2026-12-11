@@ -4,7 +4,7 @@ from html import escape
 from os import environ
 from shutil import copy2, copytree
 from urllib.parse import urlsplit
-from build_site import STANDALONE_PAGES
+from build_site import BASE, LEGACY_BASE, STANDALONE_PAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / '.site-dist'
@@ -23,8 +23,16 @@ def main():
         copy2(ROOT / name, DEST / name)
     for name in ['pages', 'assets', 'workshop']:
         copytree(ROOT / name, DEST / name)
+    if BASE != LEGACY_BASE:
+        for relative in STANDALONE_PAGES:
+            page = DEST / relative
+            page.write_text(page.read_text(encoding='utf-8').replace(LEGACY_BASE, BASE), encoding='utf-8')
+    workshop = DEST / 'workshop/index.html'
+    workshop_url = escape(BASE + 'workshop/', quote=True)
+    workshop_metadata = f'<link rel="canonical" href="{workshop_url}">\n<meta property="og:url" content="{workshop_url}">\n'
+    workshop.write_text(workshop.read_text(encoding='utf-8').replace('</head>', workshop_metadata + '</head>', 1), encoding='utf-8')
     if endpoint:
-        for page in [DEST / 'index.html', DEST / 'workshop/index.html', *(DEST / 'pages').glob('*.html')]:
+        for page in [DEST / 'index.html', workshop, *(DEST / 'pages').glob('*.html')]:
             content = page.read_text(encoding='utf-8')
             marker = ' data-portfolio-analytics defer'
             attribute = f'data-endpoint="{escape(endpoint, quote=True)}"'
