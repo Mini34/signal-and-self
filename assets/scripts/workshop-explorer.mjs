@@ -174,6 +174,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     station: node.closest("[data-room-brief]").dataset.roomBrief,
     order: Number(node.dataset.roomTourOrder),
   })).sort((left, right) => left.order - right.order);
+  const tourCards = [...root.querySelectorAll("[data-room-tour-card-progress]")];
   const back = root.querySelector("[data-room-back]");
   const previous = root.querySelector("[data-room-prev]");
   const next = root.querySelector("[data-room-next]");
@@ -245,6 +246,12 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       toggle.textContent = walkRuntime && toggle.hasAttribute("data-walk-toggle-detail") && !loading
         ? "Illustrated view" : label;
       toggle.setAttribute("aria-label", label);
+    }
+    for (const link of root.querySelectorAll("a[data-room-tour][href]")) {
+      const url = new URL(link.href);
+      if (walkRuntime) url.searchParams.set("workshop", "3d");
+      else url.searchParams.delete("workshop");
+      link.setAttribute("href", url.search + url.hash);
     }
   }
 
@@ -450,6 +457,68 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     }
   }
 
+  function syncTourProgress(event) {
+    const completed = new Set(event.detail.completed);
+    const counts = new Map(tourCards.map(card => [card.dataset.roomTourCardProgress, { finished: 0, total: 0 }]));
+    for (const step of tourSteps) {
+      const count = counts.get(step.tour);
+      if (count) {
+        count.total += 1;
+        if (completed.has(step.station)) count.finished += 1;
+      }
+    }
+    for (const step of tourSteps) {
+      const count = step.node.querySelector("[data-room-tour-count]");
+      const totals = counts.get(step.tour);
+      const result = step.node.querySelector("[data-room-tour-result]");
+      if (count && totals) {
+        const text = `${totals.finished} of ${totals.total} completed`;
+        if (count.textContent !== text) count.textContent = text;
+      }
+      if (result) result.hidden = !completed.has(step.station);
+      for (const link of step.node.querySelectorAll(".room-tour-stops [data-room-open]")) {
+        const done = completed.has(eventId(link));
+        if (done) link.dataset.roomTourComplete = "true";
+        else delete link.dataset.roomTourComplete;
+        const status = link.querySelector(".room-tour-stop-state");
+        if (status) status.hidden = !done;
+      }
+    }
+    for (const card of tourCards) {
+      const { finished, total } = counts.get(card.dataset.roomTourCardProgress);
+      card.hidden = finished === 0;
+      card.textContent = finished ? `${finished} of ${total} completed` : "";
+    }
+  }
+
+  function syncTourStep(id, tour) {
+    const step = tourSteps.find(step => step.tour === tour && step.station === id);
+    for (const candidate of tourSteps) candidate.node.hidden = candidate !== step;
+    const experiment = briefs.get(id)?.querySelector("[data-lab-inline]");
+    const play = step?.node.querySelector("[data-lab-tour-open]");
+    if (play) {
+      play.hidden = false;
+      play.setAttribute("aria-expanded", String(Boolean(experiment && !experiment.hidden)));
+    }
+    const nextInExperiment = experiment?.querySelector("[data-room-tour-inline-next]");
+    const nextInTour = step?.node.querySelector(".room-tour-continue");
+    if (!nextInExperiment) return;
+    nextInExperiment.hidden = !nextInTour;
+    if (nextInTour) {
+      nextInExperiment.setAttribute("href", nextInTour.getAttribute("href"));
+      nextInExperiment.textContent = nextInTour.textContent;
+    } else {
+      nextInExperiment.removeAttribute("href");
+    }
+    if (nextInTour?.dataset.roomOpen) {
+      nextInExperiment.dataset.roomOpen = nextInTour.dataset.roomOpen;
+      nextInExperiment.dataset.roomTour = tour;
+    } else {
+      delete nextInExperiment.dataset.roomOpen;
+      delete nextInExperiment.dataset.roomTour;
+    }
+  }
+
   function setPanel(id, focus = true, tour = null) {
     highlightEquipment(null);
     activeId = id;
@@ -464,7 +533,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     }
     panel.hidden = false;
     for (const [briefId, node] of briefs) node.hidden = briefId !== id;
-    for (const step of tourSteps) step.node.hidden = step.tour !== tour || step.station !== id;
+    syncTourStep(id, tour);
     const route = tourSteps.filter(step => step.tour === tour);
     const position = route.findIndex(step => step.station === id);
     if (back) back.hidden = false;
@@ -852,6 +921,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   document.addEventListener("click", onClick);
   root.addEventListener("keydown", onEscape, true);
   document.addEventListener("toggle", onIndexToggle, true);
+  root.addEventListener("labprogress", syncTourProgress);
   window.addEventListener("popstate", onPopState);
   window.addEventListener("hashchange", onHashChange);
   readDimensions();
@@ -896,6 +966,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     viewportNode.removeEventListener("pointerleave", leaveRoomPointer);
     root.removeEventListener("keydown", onEscape, true);
     document.removeEventListener("toggle", onIndexToggle, true);
+    root.removeEventListener("labprogress", syncTourProgress);
     window.removeEventListener("popstate", onPopState);
     window.removeEventListener("hashchange", onHashChange);
     delete root.dataset.roomReady;

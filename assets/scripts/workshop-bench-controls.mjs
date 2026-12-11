@@ -1,12 +1,8 @@
 import { classifyVoltageRms, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
+import { changeWorkbenchScenario, readWorkbenchScenario } from "./workshop-instrument-state.mjs";
 
 const SIGNALS = ["nominal", "sag", "swell"];
-const INITIAL_CHARGE = 50;
 const NOMINAL_TRACE = waveform("nominal");
-const EVENINGS = {
-  connected: simulateEvening(INITIAL_CHARGE, true),
-  outage: simulateEvening(INITIAL_CHARGE, false),
-};
 const clock = (minute) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 const kw = (value) => `${value.toFixed(1)} kW`;
 
@@ -16,14 +12,13 @@ export function initializeBenchControls(root, screenNames, paint) {
     .map((panel) => [panel.dataset.benchStation, panel]));
   const events = new AbortController();
   const options = { signal: events.signal };
-  const selections = { quality: "nominal", microgrid: "connected" };
-  let interval = 5;
   let active = null;
 
   function update(id) {
     const panel = panels.get(id);
     if (!panel) return;
-    const scenario = selections[id];
+    const state = readWorkbenchScenario(root, id);
+    const scenario = id === "quality" ? state.trace : state.gridAvailable ? "connected" : "outage";
     let graphics;
     let readings;
     if (id === "quality") {
@@ -34,7 +29,8 @@ export function initializeBenchControls(root, screenNames, paint) {
       graphics = { scenario, points, reference: NOMINAL_TRACE, voltage, classification };
       readings = { voltage: `${voltage.toFixed(0)} V RMS`, classification };
     } else {
-      const rows = EVENINGS[scenario];
+      const { charge: startingCharge, gridAvailable, demand, solar, interval } = state;
+      const rows = simulateEvening(startingCharge, gridAvailable, demand, solar);
       const row = rows[interval];
       const charge = row.charge * 100;
       const time = clock(row.minute);
@@ -57,34 +53,39 @@ export function initializeBenchControls(root, screenNames, paint) {
     paint(id, graphics);
   }
 
-  function updateAtBench(id) {
-    update(id);
-    if (window.innerWidth <= 760) root.scrollIntoView({ block: "start", behavior: "instant" });
+  function changeAtBench(id, changes) {
+    if (changeWorkbenchScenario(root, id, changes) && window.innerWidth <= 760) {
+      root.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }
 
   function show(id) {
     active = id;
     for (const [station, panel] of panels) panel.hidden = station !== id;
+    if (id) update(id);
   }
 
   function advance(id) {
     if (id !== active || !panels.has(id)) return;
-    if (id === "quality") selections.quality = SIGNALS[(SIGNALS.indexOf(selections.quality) + 1) % SIGNALS.length];
-    else interval = (interval + 1) % EVENINGS[selections.microgrid].length;
-    updateAtBench(id);
+    const state = readWorkbenchScenario(root, id);
+    if (id === "quality") {
+      changeAtBench(id, { trace: SIGNALS[(SIGNALS.indexOf(state.trace) + 1) % SIGNALS.length] });
+    } else {
+      const intervalCount = Number(panels.get(id).querySelector("[data-bench-interval]").max) + 1;
+      changeAtBench(id, { interval: (state.interval + 1) % intervalCount });
+    }
   }
 
+  root.addEventListener("workbenchscenario", (event) => update(event.detail.station), options);
   for (const [id, panel] of panels) {
     panel.addEventListener("click", (event) => {
       const option = event.target.closest("[data-bench-option]")?.dataset.benchOption;
-      if (id !== active || !option || option === selections[id]) return;
-      selections[id] = option;
-      updateAtBench(id);
+      if (id !== active || !option) return;
+      changeAtBench(id, id === "quality" ? { trace: option } : { gridAvailable: option === "connected" });
     }, options);
     panel.querySelector("[data-bench-interval]")?.addEventListener("input", (event) => {
       if (id !== active) return;
-      interval = Number(event.target.value);
-      updateAtBench(id);
+      changeAtBench(id, { interval: Number(event.target.value) });
     }, options);
     update(id);
   }

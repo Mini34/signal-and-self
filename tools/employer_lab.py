@@ -3,7 +3,7 @@
 from pico_opening import pico_evidence, pico_opening
 from workshop_evidence import EVIDENCE_DIALOG, exhibit_gallery
 from workshop_bench import bench_controls
-from workshop_tours import tour_picker, tour_steps
+from workshop_tours import tour_experiment, tour_picker, tour_steps
 
 
 def experiment_dialog(*, include_navigation=True):
@@ -165,6 +165,7 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         <h2 tabindex="-1">{title}</h2>
         <p class="room-brief-lede">{summary}</p>
         {guided_steps}
+        {tour_experiment(key, title, href)}
         {inspector}
         {bench_controls(key)}
         <div class="room-brief-actions">

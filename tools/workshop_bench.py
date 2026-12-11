@@ -19,7 +19,7 @@ def bench_controls(project_key):
     if project_key == 'microgrid':
         return '''<section class="bench-panel" data-bench-station="microgrid" aria-labelledby="bench-microgrid-title" hidden>
   <h3 id="bench-microgrid-title">Microgrid dispatch model</h3>
-  <p class="bench-panel-intro">Explore modeled dispatch in 15-minute intervals with 50% starting battery charge. Move the slider or click the monitor to advance an interval.</p>
+  <p class="bench-panel-intro">Explore modeled dispatch in 15-minute intervals. Move the slider or select the monitor to advance an interval.</p>
   <div class="bench-options" role="group" aria-label="Grid condition">
     <button type="button" data-bench-option="connected" aria-pressed="true">Connected</button>
     <button type="button" data-bench-option="outage" aria-pressed="false">Outage</button>

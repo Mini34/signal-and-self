@@ -1,4 +1,5 @@
 import { INTERVAL_HOURS, rms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
+import { changeWorkbenchScenario, readWorkbenchScenario, resetWorkbenchScenario } from "./workshop-instrument-state.mjs";
 
 export { classifyVoltageRms, simulateEvening, waveform } from "./workshop-electrical-models.mjs";
 export const projectCaseUrl = (file, moduleUrl = import.meta.url) => new URL(`../../pages/${file}`, moduleUrl).href;
@@ -72,6 +73,18 @@ const el = (tag, attrs = {}, text = "") => {
   return node;
 };
 
+function markPlotSample(plot, sampleIndex, sampleCount, readings) {
+  plot.querySelector("[data-lab-sample-marker]")?.remove();
+  const x = 36 + 372 * sampleIndex / (sampleCount - 1);
+  const marker = svg("g", { "data-lab-sample-marker": "" });
+  marker.append(svg("line", { x1: x, y1: 12, x2: x, y2: 162,
+    stroke: "#526b5c", "stroke-dasharray": "3 4" }));
+  for (const [value, color] of readings) {
+    marker.append(svg("circle", { cx: x, cy: 162 - 150 * value, r: 4, fill: color, stroke: "#f8faf4", "stroke-width": 1.5 }));
+  }
+  plot.append(marker);
+}
+
 function button(label, action, className = "lab-choice") {
   const node = el("button", { type: "button", class: className }, label);
   node.addEventListener("click", action);
@@ -97,8 +110,10 @@ function makeChoice(parent, prompt, choices, onAnswer) {
   return { feedback, controls, hint };
 }
 
-function renderPico(content) {
-  content.append(el("p", { class: "lab-task" }, "Switch between the recorded Power/Energy example and an illustrative RC fit. The reported RC time constant is hardware evidence; the smooth curves below are calculations from those values, not captured hardware samples."));
+function renderPico(content, context = {}) {
+  const inline = Boolean(context.inline);
+  const task = el("p", { class: "lab-task" }, "Switch between the recorded Power/Energy example and an illustrative RC fit. The reported RC time constant is hardware evidence; the smooth curves below are calculations from those values, not captured hardware samples.");
+  if (!inline) content.append(task);
   const controls = el("div", { class: "lab-controls" });
   const mode = el("select", { "aria-label": "Pico recorded example" });
   mode.append(el("option", { value: "rc" }, "RC time-constant comparison"), el("option", { value: "power" }, "Power / energy recorded example"));
@@ -125,16 +140,22 @@ function renderPico(content) {
     const isRC = mode.value === "rc";
     range.hidden = !isRC; plot.hidden = !isRC; summary.hidden = !isRC; cursor.hidden = !isRC; legend.hidden = !isRC;
     if (isRC) {
-      const t = samples[Number(range.value)];
+      const index = Number(range.value);
+      const t = samples[index];
       cursor.textContent = `Cursor: ${t.toFixed(2)} s after the illustrative step. Fit values: τ=1.076 s → ${(1 - Math.exp(-t / 1.076)).toFixed(3)}; τ=1.079 s → ${(1 - Math.exp(-t / 1.079)).toFixed(3)}; assumed τ=1.10 s → ${(1 - Math.exp(-t / 1.10)).toFixed(3)}.`;
       record.textContent = "Hardware evidence: RC τ 1.076–1.079 s and capacitance estimates 1076–1079 µF. Illustrative comparison assumes nominal τ = 1.10 s; it is not a measured third run.";
+      if (inline) markPlotSample(plot, index, samples.length, [[1 - Math.exp(-t / 1.076), "#2166ac"]]);
     } else {
       cursor.hidden = true;
       record.textContent = "Recorded hardware example from the project README: 2.996 V, 0.469 A, 1.404 W. These values are a documented example, not a live reading from this page.";
     }
   }
   mode.addEventListener("change", update); range.addEventListener("input", update); update();
-  chart.append(legend, plot, summary, cursor, record, disclosure);
+  if (inline) {
+    const notes = el("details", { class: "lab-component" });
+    notes.append(el("summary", {}, "Model and measurement notes"), task, legend, summary);
+    chart.append(plot, cursor, record, notes, disclosure);
+  } else chart.append(legend, plot, summary, cursor, record, disclosure);
   content.append(controls, chart);
   makeChoice(content, "Which statement matches the evidence?", [
     { label: "The modeled 1.10 s estimate is close to the recorded 1.076–1.079 s range.", correct: true, feedback: "Correct. The model is within about 2%; the prototype range is recorded hardware evidence." },
@@ -142,9 +163,12 @@ function renderPico(content) {
   ], correct => correct);
 }
 
-function renderMicrogrid(content) {
-  content.append(el("p", { class: "lab-task" }, "Adjust starting charge, grid availability, demand, and solar. At 100% demand and solar the model matches the portfolio demo’s existing evening profile; the percentage controls scale that same profile."));
+function renderMicrogrid(content, context = {}) {
+  const inline = Boolean(context.instrumentRoot && context.signal);
+  const task = el("p", { class: "lab-task" }, "Adjust starting charge, grid availability, demand, and solar. At 100% demand and solar the model matches the portfolio demo’s existing evening profile; the percentage controls scale that same profile.");
+  if (!inline) content.append(task);
   const controls = el("div", { class: "lab-controls" });
+  if (inline) controls.setAttribute("data-lab-dispatch-controls", "");
   const label = el("label", {}, "Starting battery charge ");
   const range = el("input", { type: "range", min: "15", max: "100", step: "5", value: "70", "aria-label": "Starting battery charge percent" });
   const value = el("output", {}, "70%"); label.append(range, value);
@@ -157,9 +181,12 @@ function renderMicrogrid(content) {
   const grid = el("input", { type: "checkbox", checked: "checked", "aria-label": "Grid available" });
   const gridLabel = el("label", {}, "Grid available "); gridLabel.append(grid);
   const result = el("div", { class: "lab-results", "aria-live": "polite" });
+  const selectedInterval = el("input", { type: "range", min: "0", max: "7", step: "1", value: "5", "aria-label": "Selected microgrid interval" });
+  const intervalLabel = el("label", {}, "Selected interval "); intervalLabel.append(selectedInterval);
   const chart = el("div", { class: "lab-chart" });
   const plot = makePlot("Microgrid source dispatch and demand", 500, 190); addPlotAxes(plot, 500, 190);
   const summary = el("p", { class: "lab-chart-summary" });
+  const totals = el("p", { class: "lab-chart-summary" });
   const rows = el("ol", { class: "lab-intervals" });
   function update() {
     value.value = `${range.value}%`;
@@ -167,13 +194,22 @@ function renderMicrogrid(content) {
     const points = simulateEvening(Number(range.value), grid.checked, Number(demandInput.value), Number(solar.value));
     const demandEnergy = points.reduce((sum, row) => sum + row.demand * INTERVAL_HOURS, 0);
     const unserved = points.reduce((sum, row) => sum + row.unserved * INTERVAL_HOURS, 0);
-    result.textContent = `Demand ${round(demandEnergy)} kWh. Unserved ${round(unserved)} kWh. Ending charge ${round(points.at(-1).charge * 100, 1)}%.`;
+    const selectedIndex = Number(selectedInterval.value);
+    const selected = points[selectedIndex];
+    const time = `${String(Math.floor(selected.minute / 60)).padStart(2, "0")}:${String(selected.minute % 60).padStart(2, "0")}`;
+    selectedInterval.setAttribute("aria-valuetext", `${time}, interval ${selectedIndex + 1} of ${points.length}`);
+    totals.textContent = `Demand ${round(demandEnergy)} kWh · Unserved ${round(unserved)} kWh · Ending charge ${round(points.at(-1).charge * 100, 1)}%`;
+    result.textContent = inline
+      ? `${time} · Demand ${round(selected.demand)} kW · Grid ${round(selected.grid)} kW · Unserved ${round(selected.unserved)} kW · Battery charge ${round(selected.charge * 100, 1)}%.`
+      : `Demand ${round(demandEnergy)} kWh. Unserved ${round(unserved)} kWh. Ending charge ${round(points.at(-1).charge * 100, 1)}%.`;
     summary.textContent = `Text summary: 8 intervals × 15 minutes. Demand setting ${demandInput.value}%; solar setting ${solar.value}%; grid ${grid.checked ? "available (import capped at 6 kW)" : "unavailable"}. Stacks below show solar, battery, grid, then unserved load; the dashed line is demand.`;
     const max = Math.max(10, ...points.map(p => p.demand + p.unserved));
     plot.replaceChildren(); addPlotAxes(plot);
     const barBase = 162, scale = 125 / max, barWidth = 24, gap = 26;
     const colors = ["#e1a82d", "#246a9a", "#26734d", "#9d3d32"];
     const demandPoints = [];
+    if (inline) plot.append(svg("rect", { x: 37 + selectedIndex * (barWidth + gap), y: 15,
+      width: barWidth + 12, height: barBase - 15, rx: 3, fill: "#c5d9b0" }));
     points.forEach((p, i) => {
       let y = barBase;
       const x = 43 + i * (barWidth + gap);
@@ -189,9 +225,36 @@ function renderMicrogrid(content) {
     plot.append(svg("polyline", { points: demandPoints.join(" "), fill: "none", stroke: "#262626", "stroke-width": 2, "stroke-dasharray": "5 3" }));
     rows.replaceChildren(...points.map((p, i) => el("li", {}, `${String(Math.floor(p.minute / 60)).padStart(2, "0")}:${String(p.minute % 60).padStart(2, "0")} — demand ${round(p.demand)} kW; solar ${round(p.solar)}; battery ${round(p.battery)}; grid ${round(p.grid)}; unserved ${round(p.unserved)} kW; charge ${round(p.charge * 100, 1)}%.`)));
   }
-  range.addEventListener("input", update); demandInput.addEventListener("input", update); solar.addEventListener("input", update); grid.addEventListener("change", update); update();
-  controls.append(label, demandLabel, solarLabel, gridLabel);
-  chart.append(el("p", { class: "lab-chart-key" }, "Stack key: solar (solid), battery (solid), grid (solid), unserved load (solid); demand is a dashed trace. The adjacent interval text gives exact values independent of color."), plot, summary, rows);
+  const state = inline ? readWorkbenchScenario(context.instrumentRoot, "microgrid") : null;
+  if (state) {
+    range.value = String(state.charge); grid.checked = Boolean(state.gridAvailable);
+    demandInput.value = String(state.demand); solar.value = String(state.solar); selectedInterval.value = String(state.interval);
+  }
+  const change = patch => {
+    const dispatched = inline && changeWorkbenchScenario(context.instrumentRoot, "microgrid", patch);
+    if (!dispatched) update();
+  };
+  range.addEventListener("input", () => change({ charge: Number(range.value) }));
+  demandInput.addEventListener("input", () => change({ demand: Number(demandInput.value) }));
+  solar.addEventListener("input", () => change({ solar: Number(solar.value) }));
+  grid.addEventListener("change", () => change({ gridAvailable: grid.checked }));
+  selectedInterval.addEventListener("input", () => change({ interval: Number(selectedInterval.value) }));
+  if (inline) context.instrumentRoot.addEventListener("workbenchscenario", event => {
+    if (event.detail?.station !== "microgrid") return;
+    const next = event.detail.state ?? readWorkbenchScenario(context.instrumentRoot, "microgrid");
+    if (!next) return;
+    range.value = String(next.charge); grid.checked = Boolean(next.gridAvailable);
+    demandInput.value = String(next.demand); solar.value = String(next.solar); selectedInterval.value = String(next.interval);
+    update();
+  }, { signal: context.signal });
+  update();
+  controls.append(label, demandLabel, solarLabel, gridLabel, ...(inline ? [intervalLabel] : []));
+  const key = el("p", { class: "lab-chart-key" }, "Solar, battery, grid, and unserved load are stacked. The dashed line is demand. The interval readouts give exact values independent of color.");
+  if (inline) {
+    const details = el("details", { class: "lab-component" });
+    details.append(el("summary", {}, "Model and all eight intervals"), task, key, summary, totals, rows);
+    chart.append(plot, details);
+  } else chart.append(key, plot, summary, rows);
   content.append(controls, result, chart);
   makeChoice(content, "What is the defensible conclusion?", [
     { label: "Report unmet load when constrained sources cannot cover demand.", correct: true, feedback: "Yes. The simulation exposes unserved load instead of hiding an impossible balance." },
@@ -200,8 +263,10 @@ function renderMicrogrid(content) {
 }
 
 // The source classifier uses strict thresholds: sag < 0.90× nominal; swell > 1.10× nominal.
-function renderQuality(content) {
-  content.append(el("p", { class: "lab-task" }, "Choose a synthetic trace, inspect its RMS value, and diagnose the condition. Each trace shows four complete 60 Hz cycles from the teaching model."));
+function renderQuality(content, context = {}) {
+  const inline = Boolean(context.instrumentRoot && context.signal);
+  const task = el("p", { class: "lab-task" }, "Choose a synthetic trace, inspect its RMS value, and diagnose the condition. Each trace shows four complete 60 Hz cycles from the teaching model.");
+  if (!inline) content.append(task);
   const controls = el("div", { class: "lab-controls" });
   const scenario = el("select", { "aria-label": "Synthetic waveform scenario" });
   for (const [v, name] of [["nominal", "Trace A"], ["sag", "Trace B"], ["swell", "Trace C"]]) scenario.append(el("option", { value: v }, name));
@@ -209,6 +274,7 @@ function renderQuality(content) {
   const chart = el("div", { class: "lab-chart" });
   const plot = makePlot("Synthetic voltage and current waveform"); addPlotAxes(plot);
   const summary = el("p", { class: "lab-chart-summary" });
+  const rmsReadout = el("p", { class: "lab-results", role: "status", "aria-live": "polite" });
   const sourceLink = el("a", { href: "https://github.com/Mini34/power-quality-lab/blob/17676df9/power_quality_lab/metrics.py" }, "Inspect the threshold source at commit 17676df9");
   const cursor = el("p", { class: "lab-status", role: "status" });
 
@@ -216,6 +282,7 @@ function renderQuality(content) {
     const data = waveform(scenario.value);
     const voltageRms = rms(data.map(point => point.voltage));
     const currentRms = rms(data.map(point => point.current));
+    rmsReadout.textContent = `${voltageRms.toFixed(2)} V RMS · Normal band 108–132 V`;
     const selected = data[Number(range.value)];
     summary.textContent = `Text summary: four complete 60 Hz cycles, 96 paired samples. Theoretical voltage RMS ${voltageRms.toFixed(2)} V; synthetic nominal 120 V; limits are below 108 V for sag and above 132 V for swell. Current RMS ${currentRms.toFixed(2)} A.`;
     cursor.textContent = `Sample ${selected.index + 1} of ${data.length}: voltage ${selected.voltage.toFixed(1)} V, current ${selected.current.toFixed(2)} A.`;
@@ -225,18 +292,38 @@ function renderQuality(content) {
     const currentValues = data.map(point => .5 + .42 * point.current / (4 * Math.SQRT2));
     appendCurve(plot, voltageValues, { color: "#2166ac" });
     appendCurve(plot, currentValues, { color: "#b24b18", dash: "6 3" });
+    if (inline) markPlotSample(plot, selected.index, data.length,
+      [[voltageValues[selected.index], "#2166ac"], [currentValues[selected.index], "#b24b18"]]);
   }
-  scenario.addEventListener("change", update); range.addEventListener("input", update); update();
-  controls.append(scenario, range); chart.append(el("p", { class: "lab-chart-key" }, "Line key: synthetic voltage (solid), synthetic current (dashed; plotted on a normalized display scale). Exact RMS values and the sample cursor are given in text."), plot, summary, cursor, sourceLink); content.append(controls, chart);
+  const state = inline ? readWorkbenchScenario(context.instrumentRoot, "quality") : null;
+  if (state?.trace) scenario.value = state.trace;
+  const answerReset = () => { answer.feedback.textContent = "Compare the RMS with the limits, then choose a diagnosis."; delete answer.feedback.dataset.outcome; };
+  scenario.addEventListener("change", () => {
+    const dispatched = inline && changeWorkbenchScenario(context.instrumentRoot, "quality", { trace: scenario.value });
+    if (!dispatched) { update(); answerReset(); }
+  });
+  range.addEventListener("input", update);
+  if (inline) context.instrumentRoot.addEventListener("workbenchscenario", event => {
+    if (event.detail?.station !== "quality") return;
+    const next = event.detail.state ?? readWorkbenchScenario(context.instrumentRoot, "quality");
+    if (!next?.trace) return;
+    scenario.value = next.trace; update(); answerReset();
+  }, { signal: context.signal });
+  update();
+  controls.append(scenario, range);
+  if (inline) {
+    const details = el("details", { class: "lab-component" });
+    details.append(el("summary", {}, "Trace model, classifier thresholds, and source"), task,
+      el("p", { class: "lab-chart-key" }, "Line key: synthetic voltage (solid), synthetic current (dashed; plotted on a normalized display scale). Exact RMS values and the sample cursor are given in text."),
+      summary, sourceLink);
+    chart.append(plot, rmsReadout, cursor, details);
+  } else chart.append(el("p", { class: "lab-chart-key" }, "Line key: synthetic voltage (solid), synthetic current (dashed; plotted on a normalized display scale). Exact RMS values and the sample cursor are given in text."), plot, summary, cursor, sourceLink);
+  content.append(controls, chart);
   const answer = makeChoice(content, "Using the source classifier’s strict thresholds, what is the condition of the selected waveform?", [
     { label: "Voltage sag", correct: () => scenario.value === "sag", feedback: "Correctly classified below 90% of nominal; this remains a synthetic diagnosis." },
     { label: "Normal voltage", correct: () => scenario.value === "nominal", feedback: "Correctly classified within the inclusive 90%–110% nominal band." },
     { label: "Voltage swell", correct: () => scenario.value === "swell", feedback: "Correctly classified above 110% of nominal; this remains a synthetic diagnosis." },
   ], () => {});
-  scenario.addEventListener("change", () => {
-    answer.feedback.textContent = "Compare the RMS with the limits, then choose a diagnosis.";
-    delete answer.feedback.dataset.outcome;
-  });
 }
 
 const CAN_BASELINE = [
@@ -310,6 +397,10 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   if (!dialog || !title || !content || !close) return () => {};
   root.dataset.labInitialized = "true";
   const launches = [...root.querySelectorAll("[data-lab-open]")];
+  const tourLaunches = [...root.querySelectorAll("[data-lab-tour-open]")];
+  const inlineHosts = new Map([...root.querySelectorAll("[data-lab-inline]")]
+    .filter(host => STATIONS.includes(host.dataset.labInline))
+    .map(host => [host.dataset.labInline, host]));
   const start = root.querySelector("[data-lab-start]");
   const visited = new Set();
   const completed = new Set();
@@ -318,6 +409,9 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   let audioEnabled = false;
   let tutorial = false;
   let renderSequence = 0;
+  const inlineMounted = new Set();
+  const inlineLoading = new Set();
+  const inlineControllers = new Map();
   function updateProgress() {
     const text = `Experiments visited: ${visited.size} of ${STATIONS.length}. Completed: ${completed.size} of ${STATIONS.length}.`;
     if (progress) progress.textContent = text;
@@ -333,7 +427,20 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
       oscillator.onended = () => ctx.close();
     } catch { /* Audio remains an optional enhancement. */ }
   }
-  function markCorrect(isCorrect) { if (isCorrect) { completed.add(active); updateProgress(); ping(); } }
+  function markCorrect(isCorrect, station = active) {
+    if (!isCorrect || !STATIONS.includes(station)) return;
+    completed.add(station);
+    updateProgress();
+    ping();
+  }
+  function mountRenderer(renderer, target, resetAction, context = {}, resetAtEnd = false) {
+    target.replaceChildren();
+    renderer(target, { el, button, makeChoice, ...context });
+    const resetButton = button("Reset station", resetAction, "lab-reset");
+    if (resetAtEnd) target.append(resetButton); else target.prepend(resetButton);
+    target.scrollTop = 0;
+    return resetButton;
+  }
   function open(id, trigger, guided = false) {
     const sequence = ++renderSequence;
     active = STATIONS.includes(id) ? id : "pico"; tutorial = guided; opener = trigger;
@@ -356,10 +463,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     close.focus();
     const mount = renderer => {
       if (sequence !== renderSequence || !dialog.open) return;
-      content.replaceChildren();
-      renderer(content, { el, button, makeChoice });
-      content.prepend(button("Reset station", () => render(active, opener, tutorial), "lab-reset"));
-      content.scrollTop = 0;
+      mountRenderer(renderer, content, () => render(active, opener, tutorial));
     };
     if (project.load) {
       content.append(el("p", { role: "status" }, "Loading the experiment…"));
@@ -372,6 +476,47 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   }
   function render(id, trigger = opener, guided = false) {
     open(id, trigger, guided);
+  }
+  function mountInline(id, target) {
+    if (inlineMounted.has(id) || inlineLoading.has(id)) return;
+    const project = PROJECTS[id];
+    const mount = renderer => {
+      inlineControllers.get(id)?.abort();
+      const controller = new AbortController();
+      inlineControllers.set(id, controller);
+      const context = { inline: true, instrumentRoot: root, signal: controller.signal };
+      const reset = () => {
+        controller.abort();
+        resetWorkbenchScenario(root, id);
+        mount(renderer).focus();
+      };
+      const resetButton = mountRenderer(renderer, target, reset, context, true);
+      inlineMounted.add(id);
+      return resetButton;
+    };
+    if (!project.load) {
+      mount(project.render);
+      return;
+    }
+    inlineLoading.add(id);
+    target.replaceChildren(el("p", { role: "status" }, "Loading the experiment…"));
+    project.load().then(mount).catch(() => {
+      const retry = button("Retry experiment", () => mountInline(id, target));
+      target.replaceChildren(el("p", { role: "status" }, "The experiment could not load. Retry or continue to the case study."), retry);
+    }).finally(() => inlineLoading.delete(id));
+  }
+  function openInline(id, trigger) {
+    if (!STATIONS.includes(id)) return;
+    const host = inlineHosts.get(id);
+    const target = host?.querySelector("[data-lab-inline-content]");
+    const heading = host?.querySelector("[data-lab-inline-title]");
+    if (!host || !target || !heading) return;
+    visited.add(id); updateProgress();
+    host.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    heading.textContent = PROJECTS[id].title;
+    heading.focus();
+    mountInline(id, target);
   }
   function showDebrief() {
     renderSequence += 1;
@@ -400,6 +545,17 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     title.focus();
   }
   launches.forEach(button => { button.hidden = false; button.addEventListener("click", () => render(button.dataset.labOpen, button, false)); });
+  tourLaunches.forEach(trigger => trigger.addEventListener("click", () => openInline(trigger.dataset.labTourOpen, trigger)));
+  for (const [id, host] of inlineHosts) {
+    host.querySelector("[data-lab-inline-close]")?.addEventListener("click", () => {
+      host.hidden = true;
+      for (const trigger of tourLaunches) {
+        if (trigger.dataset.labTourOpen === id) trigger.setAttribute("aria-expanded", "false");
+      }
+      host.closest("[data-room-brief]")?.querySelector("[data-room-tour-step]:not([hidden]) [data-lab-tour-open]")?.focus();
+    });
+    host.querySelector("[data-lab-inline-content]")?.addEventListener("labanswer", event => markCorrect(event.detail.correct, id));
+  }
   if (start) { start.hidden = false; start.addEventListener("click", () => render(start.dataset.labStart || start.value || "pico", start, true)); }
   close.addEventListener("click", () => dialog.close());
   content.addEventListener("labanswer", event => markCorrect(event.detail.correct));

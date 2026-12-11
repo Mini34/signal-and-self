@@ -275,6 +275,37 @@ try {
   assert.ok(await microgridBench.isHidden(), 'Back hides the Microgrid instrument');
   assert.equal(await stage.getAttribute('data-walk-position'), workbenchPose, 'Back restores the walking pose after the Microgrid exhibit');
 
+  await page.locator('.room-identity [data-room-tour-picker-toggle]').click();
+  await page.getByRole('link', { name: 'Start Power & controls tour' }).click();
+  const guidedStep = page.locator('[data-room-tour-step]:visible');
+  await guidedStep.getByRole('link', { name: 'Power quality', exact: true }).click();
+  await guidedStep.getByRole('button', { name: 'Run waveform experiment' }).click();
+  const inlineQuality = page.locator('[data-lab-inline="quality"]');
+  const trace = inlineQuality.getByRole('combobox', { name: 'Synthetic waveform scenario' });
+  assert.equal(await trace.inputValue(), 'swell', 'The inline trace starts with the scope’s current selection');
+  await trace.selectOption('sag');
+  assert.equal(await qualityBench.locator('[data-bench-value="voltage"]').innerText(), '96 V RMS', 'The inline trace changes the live scope');
+  const guideScope = await canvas.boundingBox();
+  await page.mouse.click(guideScope.x + (scopeScreen.x * 0.5 + 0.5) * guideScope.width,
+    guideScope.y + (-scopeScreen.y * 0.5 + 0.5) * guideScope.height);
+  assert.equal(await trace.inputValue(), 'swell', 'Clicking the rendered scope updates the inline trace');
+  assert.match(await inlineQuality.locator('.lab-chart-summary').textContent(), /144\.00 V/);
+  assert.match(await inlineQuality.locator('[data-room-tour-inline-next]').getAttribute('href'), /workshop=3d/);
+  await inlineQuality.locator('[data-room-tour-inline-next]').click();
+  assert.equal(await page.locator('[data-workshop]').getAttribute('data-room-walk'), 'true', 'Inline Next keeps the 3D room live');
+
+  await guidedStep.getByRole('button', { name: 'Run dispatch experiment' }).click();
+  const inlineDispatch = page.locator('[data-lab-inline="microgrid"]');
+  const available = inlineDispatch.getByRole('checkbox', { name: 'Grid available' });
+  assert.equal(await available.isChecked(), false, 'The inline dispatch starts with the monitor’s current outage');
+  await inlineDispatch.getByRole('slider', { name: 'Demand profile percent' }).press('End');
+  await microgridBench.locator('[data-bench-interval]').press('End');
+  assert.equal(await microgridBench.locator('[data-bench-value="demand"]').innerText(), '8.8 kW', 'The monitor reports inline demand at the selected interval');
+  await microgridBench.getByRole('button', { name: 'Connected', exact: true }).click();
+  assert.equal(await available.isChecked(), true, 'Reconnecting at the monitor updates the inline dispatch');
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.equal(await stage.getAttribute('data-walk-position'), workbenchPose);
+
   const moving = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   const walkPage = await moving.newPage();
   await walkPage.goto(`${base}/`, { waitUntil: 'networkidle' });
@@ -424,7 +455,7 @@ try {
   assert.ok(await fallback.locator('.room-hotspot').first().isVisible(), 'The illustrated fallback remains navigable');
   assert.ok(await fallback.locator('[data-pico-inspector]').isHidden(), 'The illustrated fallback keeps the 3D-only Pico inspector hidden');
   await blocked.close();
-  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, Pico parts, phone framing, live instruments, lazy loading, axe, and illustrated fallback verified.');
+  console.log('Walkable workshop: direct entry, history, canceled loading, floor travel, Pico parts, phone framing, live instruments, inline tour synchronization, lazy loading, axe, and illustrated fallback verified.');
 } finally {
   await browser.close();
 }

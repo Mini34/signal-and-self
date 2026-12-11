@@ -1,9 +1,10 @@
 // Reveal the progressive controls without downloading the experiment engine.
 const root = document.querySelector("[data-lab]");
-const selector = "[data-lab-open], [data-lab-start], [data-lab-sound], [data-lab-motion]";
+const controlsSelector = "[data-lab-open], [data-lab-start], [data-lab-sound], [data-lab-motion]";
+const selector = `${controlsSelector}, [data-lab-tour-open]`;
 
 if (root) {
-  const controls = [...root.querySelectorAll(selector)];
+  const controls = [...root.querySelectorAll(controlsSelector)];
   const progress = root.querySelector("[data-lab-progress]");
   const status = document.createElement("p");
   status.className = "lab-load-status";
