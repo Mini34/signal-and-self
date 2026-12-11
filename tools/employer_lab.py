@@ -73,13 +73,22 @@ def home_content(featured, project_card):
             <div class="room-map" role="group" aria-label="Workshop map">{map_pins}</div>
             <nav aria-label="Project index">{index}</nav>
             <div class="room-index-actions"><a href="#featured-work" data-room-index-close>Browse the cases</a>
-            <button type="button" data-lab-start hidden>Run all four experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
+            <button type="button" data-lab-start hidden>Run all six experiments</button><button type="button" data-lab-sound aria-pressed="false" hidden>Experiment sound</button></div>
             <p data-lab-progress class="room-progress" aria-live="polite"></p>
           </div>
           {tour_picker(project_titles)}
         </aside>
       </div>
-      <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
+      <dialog data-lab-dialog aria-labelledby="lab-dialog-title">
+        <div class="lab-console">
+          <header>
+            <div><p class="lab-kicker" data-lab-kicker>Project experiment</p><h2 id="lab-dialog-title" data-lab-title></h2></div>
+            <button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button>
+          </header>
+          <div data-lab-content></div>
+          <footer><a data-lab-case>Read the case study</a><button type="button" data-lab-next hidden>Next experiment →</button></footer>
+        </div>
+      </dialog>
     </section>
     {EVIDENCE_DIALOG}
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
@@ -103,8 +112,6 @@ def home_content(featured, project_card):
 
 
 def project_brief(key, number, title, kind, href, summary, body, evidence, guided_steps):
-    experiment = (f'<button type="button" data-lab-open="{key}" hidden>Run the experiment</button>'
-                  if key in ('pico', 'microgrid', 'quality', 'can') else '')
     model = f'''<details class="room-model">
         <summary>Inspect an illustrative 3D model</summary>
         <p>The study model highlights the parts. See the project photos and case study for the documented build.</p>
@@ -116,7 +123,8 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         <p class="room-brief-lede">{summary}</p>
         {guided_steps}
         <div class="room-brief-actions">
-          {experiment}<a href="{href}">Full case study</a>
+          <button type="button" data-lab-open="{key}" hidden>Run the experiment</button>
+          <a href="{href}">Full case study</a>
           <button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button>
         </div>
         {exhibit_gallery(key)}

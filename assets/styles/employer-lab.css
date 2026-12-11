@@ -247,8 +247,8 @@ body[data-page="home"] .site-footer :is(span, a) {
 
 .employer-lab dialog {
   width: min(94vw, 52rem);
-  max-height: min(89vh, 58rem);
-  overflow: auto;
+  max-block-size: min(89dvh, 58rem);
+  overflow: hidden;
   padding: 0;
   border: 1px solid #708d80;
   border-radius: 12px;
@@ -259,26 +259,43 @@ body[data-page="home"] .site-footer :is(span, a) {
   background: #020b0ad9;
 }
 .lab-console {
-  padding: clamp(0.9rem, 3.4vw, 2rem);
+  --lab-gutter: clamp(0.8rem, 3vw, 1.65rem);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-block-size: calc(min(89dvh, 58rem) - 2px);
+}
+.lab-console > [data-lab-content] {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .5rem var(--lab-gutter) 1rem;
 }
 .lab-console :is(header, footer) {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.8rem;
-  align-items: start;
+  align-items: center;
+  padding: .65rem var(--lab-gutter);
 }
 .lab-console header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   border-bottom: 1px solid #587568;
-  padding-bottom: 1rem;
+}
+.lab-console header button {
+  white-space: nowrap;
 }
 .lab-console h2 {
-  font-size: clamp(2rem, 4.5vw, 3.4rem);
+  font-size: clamp(1.65rem, 4.3vw, 2.7rem);
 }
 .lab-console footer {
   border-top: 1px solid #587568;
-  margin-top: 1rem;
-  padding-top: 1rem;
+  gap: .45rem;
+}
+.lab-console [data-lab-next][hidden] {
+  display: none;
 }
 .lab-console :is(.lab-task, .lab-results, .lab-status) {
   line-height: 1.55;
@@ -338,7 +355,17 @@ body[data-page="home"] .site-footer :is(span, a) {
   height: auto;
 }
 .lab-console footer a {
-  color: #192418;
+  border-color: #6f8a7e;
+  background: #233833;
+  color: #edf3ed;
+}
+@media (max-width: 430px) {
+  .lab-console h2 {
+    font-size: 1.38rem;
+  }
+  .lab-console header button {
+    padding-inline: .5rem;
+  }
 }
 .lab-console table {
   width: 100%;

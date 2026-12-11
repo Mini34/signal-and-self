@@ -3,13 +3,13 @@
 [![Live site](https://img.shields.io/badge/Live_site-Visit-3155e8)](https://mini34.github.io/signal-and-self/)
 [![Pages deployment](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Mini34/signal-and-self/actions/workflows/deploy-pages.yml)
 
-Signal & Self is Mina Soliman’s employer portfolio. Explore six projects through an illustrated engineering workshop, run four experiments, or go directly to the project library and web résumé.
+Signal & Self is Mina Soliman’s employer portfolio. Explore six projects through an illustrated engineering workshop, run an experiment in each exhibit, or go directly to the project library and web résumé.
 
 **Live site:** [mini34.github.io/signal-and-self](https://mini34.github.io/signal-and-self/)
 
 ## Explore the portfolio
 
-- **Workshop:** Pan around the illustration or choose **Walk in 3D** for first-person exploration. Drag to look and use the keyboard or on-screen arrows to walk. Open Projects for a map and list of all six exhibits. Each exhibit supports a direct link, back-and-next navigation, and an evidence gallery with zoom. Pico and Aries include orbitable study models. Four exhibits include experiments, with progress held in the open tab.
+- **Workshop:** Pan around the illustration or choose **Walk in 3D** for first-person exploration. Drag to look and use the keyboard or on-screen arrows to walk. Open Projects for a map and list of all six exhibits. Each exhibit supports a direct link, an evidence gallery with zoom, and a hands-on experiment. Pico and Aries include orbitable study models. The six-experiment sequence keeps progress in the open tab.
 - **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Guided tours:** Follow three exhibits for embedded systems, power and controls, or technical operations. Each stop explains what to look for in the project evidence. Tour stop links restore the same route and project.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.

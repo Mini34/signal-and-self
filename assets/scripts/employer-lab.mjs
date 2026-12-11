@@ -1,12 +1,40 @@
-const STATIONS = ["pico", "microgrid", "quality", "can"];
 export const projectCaseUrl = (file, moduleUrl = import.meta.url) => new URL(`../../pages/${file}`, moduleUrl).href;
 const CASE_URL = projectCaseUrl;
+
+function loadExperiment(stem, renderer) {
+  let loaded;
+  return () => {
+    if (loaded) return loaded;
+    const url = new URL(`../styles/workshop-${stem}-experiment.css`, import.meta.url);
+    url.search = new URL(import.meta.url).search;
+    const stylesheet = document.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = url.href;
+    const styles = new Promise((resolve, reject) => {
+      stylesheet.addEventListener("load", resolve, { once: true });
+      stylesheet.addEventListener("error", reject, { once: true });
+      document.head.append(stylesheet);
+    });
+    loaded = Promise.all([renderer(), styles]).then(([render]) => render).catch(error => {
+      stylesheet.remove();
+      loaded = undefined;
+      throw error;
+    });
+    return loaded;
+  };
+}
+
 const PROJECTS = {
-  pico: { title: "Pico 2 W bench lab", href: CASE_URL("project-pico-2w-ee-lab-tool.html") },
-  microgrid: { title: "Microgrid dispatch", href: CASE_URL("project-microgrid-controller-sim.html") },
-  quality: { title: "Power quality", href: CASE_URL("project-power-quality-lab.html") },
-  can: { title: "CAN anomaly monitor", href: CASE_URL("project-can-bus-anomaly-lab.html") },
+  pico: { title: "Pico 2 W bench lab", href: CASE_URL("project-pico-2w-ee-lab-tool.html"), render: renderPico },
+  microgrid: { title: "Microgrid dispatch", href: CASE_URL("project-microgrid-controller-sim.html"), render: renderMicrogrid },
+  quality: { title: "Power quality", href: CASE_URL("project-power-quality-lab.html"), render: renderQuality },
+  can: { title: "CAN anomaly monitor", href: CASE_URL("project-can-bus-anomaly-lab.html"), render: renderCan },
+  aries: { title: "Aries ball intake", href: CASE_URL("project-spartan-apex-aries.html"),
+    load: loadExperiment("aries", () => import("./workshop-aries-experiment.mjs").then(module => module.renderAries)) },
+  trailhead: { title: "Trailhead support replay", href: CASE_URL("project-trailhead-support-api.html"),
+    load: loadExperiment("trailhead", () => import("./workshop-trailhead-experiment.mjs").then(module => module.renderTrailhead)) },
 };
+const STATIONS = Object.keys(PROJECTS);
 
 // Kept in lockstep with engineering-demo.mjs; employer-lab.test.mjs checks parity.
 const LOAD_KW = [6, 6, 7, 7, 7, 8, 8, 7];
@@ -316,6 +344,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   if (!root || root.dataset.labInitialized === "true") return () => {};
   const dialog = root.querySelector("[data-lab-dialog]");
   const title = root.querySelector("[data-lab-title]");
+  const kicker = root.querySelector("[data-lab-kicker]");
   const content = root.querySelector("[data-lab-content]");
   const close = root.querySelector("[data-lab-close]");
   const next = root.querySelector("[data-lab-next]");
@@ -331,8 +360,9 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   let opener = null;
   let audioEnabled = false;
   let tutorial = false;
+  let renderSequence = 0;
   function updateProgress() {
-    const text = `Stations visited: ${visited.size} of 4. Completed: ${completed.size} of 4.`;
+    const text = `Experiments visited: ${visited.size} of ${STATIONS.length}. Completed: ${completed.size} of ${STATIONS.length}.`;
     if (progress) progress.textContent = text;
     root.dispatchEvent(new CustomEvent("labprogress", { detail: { visited: [...visited], completed: [...completed] } }));
   }
@@ -348,28 +378,45 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   }
   function markCorrect(isCorrect) { if (isCorrect) { completed.add(active); updateProgress(); ping(); } }
   function open(id, trigger, guided = false) {
+    const sequence = ++renderSequence;
     active = STATIONS.includes(id) ? id : "pico"; tutorial = guided; opener = trigger;
     visited.add(active); updateProgress();
     const project = PROJECTS[active]; title.textContent = project.title;
+    const index = STATIONS.indexOf(active);
+    const following = STATIONS[index + 1];
+    if (kicker) kicker.textContent = guided ? `Experiment ${index + 1} of ${STATIONS.length}` : "Project experiment";
     content.replaceChildren(); next.hidden = false;
+    next.textContent = following ? `Next experiment · ${PROJECTS[following].title} →` : "View debrief →";
     const caseLink = root.querySelector("[data-lab-case]");
-    if (caseLink) { caseLink.href = project.href; caseLink.textContent = "Read the case study"; }
-    ({ pico: renderPico, microgrid: renderMicrogrid, quality: renderQuality, can: renderCan })[active](content);
-    content.prepend(button("Reset station", () => render(active, opener, tutorial), "lab-reset"));
-    if (guided) {
-      const note = el("p", { class: "lab-task" }, "Guided start: inspect the evidence, try a choice, then explore controls freely. Use Reset station to replay from the beginning.");
-      content.prepend(note);
-    }
+    if (caseLink) { caseLink.href = project.href; caseLink.textContent = "Case study"; }
     if (!dialog.open) {
       if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
     }
+    content.scrollTop = 0;
     close.focus();
+    const mount = renderer => {
+      if (sequence !== renderSequence || !dialog.open) return;
+      content.replaceChildren();
+      renderer(content, { el, button, makeChoice });
+      content.prepend(button("Reset station", () => render(active, opener, tutorial), "lab-reset"));
+      content.scrollTop = 0;
+    };
+    if (project.load) {
+      content.append(el("p", { role: "status" }, "Loading the experiment…"));
+      project.load().then(mount).catch(() => {
+        if (sequence !== renderSequence || !dialog.open) return;
+        const retry = button("Retry experiment", () => render(id, trigger, guided));
+        content.replaceChildren(el("p", { role: "status" }, "The experiment could not load. The case study is available below."), retry);
+      });
+    } else mount(project.render);
   }
   function render(id, trigger = opener, guided = false) {
     open(id, trigger, guided);
   }
   function showDebrief() {
+    renderSequence += 1;
     title.textContent = "Lab debrief";
+    if (kicker) kicker.textContent = `${completed.size} of ${STATIONS.length} experiments completed`;
     title.setAttribute("tabindex", "-1");
     next.hidden = true;
     content.replaceChildren();
@@ -387,6 +434,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     }, "lab-reset");
     const finish = button("Close debrief", () => dialog.close(), "lab-choice");
     content.append(revisit, reset, finish);
+    content.scrollTop = 0;
     const caseLink = root.querySelector("[data-lab-case]");
     if (caseLink) { caseLink.href = CASE_URL("initiatives.html"); caseLink.textContent = "Explore all project case studies"; }
     title.focus();
@@ -421,8 +469,9 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     });
   }
   next.addEventListener("click", () => {
-    if (active === "can") showDebrief();
-    else render(STATIONS[(STATIONS.indexOf(active) + 1) % STATIONS.length], opener, tutorial);
+    const following = STATIONS[STATIONS.indexOf(active) + 1];
+    if (following) render(following, opener, tutorial);
+    else showDebrief();
   });
   const reset = () => render(active, opener, tutorial);
   root.addEventListener("click", event => { if (event.target.closest("[data-lab-reset]")) reset(); });

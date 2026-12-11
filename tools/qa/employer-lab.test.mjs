@@ -95,5 +95,9 @@ test("lab runtime contains no storage, identity, network, or auto-play side effe
   assert.match(source, /function showDebrief\(/);
   assert.match(source, /aria-hidden.: \"true\"/);
   assert.match(source, /https:\/\/github\.com\/Mini34\/pico-2w-power-transient-analyzer#verified-example-results/);
-  for (const id of ["pico", "microgrid", "quality", "can"]) assert.match(source, new RegExp(`${id}: \\{ title:`));
+  for (const id of ["pico", "microgrid", "quality", "can", "aries", "trailhead"]) assert.match(source, new RegExp(`${id}: \\{ title:`));
+  for (const id of ["aries", "trailhead"]) {
+    const experiment = await readFile(new URL(`../../assets/scripts/workshop-${id}-experiment.mjs`, import.meta.url), "utf8");
+    assert.doesNotMatch(experiment, /localStorage|sessionStorage|fetch\s*\(|XMLHttpRequest|WebSocket|\.play\s*\(/);
+  }
 });
