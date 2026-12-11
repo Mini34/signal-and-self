@@ -604,6 +604,11 @@ body[data-page="home"] .brand-mark {
   color: #f6f5e9;
   background: #101d19;
 }
+.room-station-target {
+  display: block;
+  height: 0;
+}
+
 .workshop-stage {
   position: relative;
   overflow-anchor: none;

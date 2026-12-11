@@ -6,6 +6,24 @@ from workshop_bench import bench_controls
 from workshop_tours import tour_picker, tour_steps
 
 
+def experiment_dialog(*, include_navigation=True):
+    footer = (
+        '<footer><a data-lab-case>Read the case study</a>'
+        '<button type="button" data-lab-next hidden>Next experiment →</button></footer>'
+        if include_navigation else ''
+    )
+    return f"""<dialog data-lab-dialog aria-labelledby="lab-dialog-title">
+      <div class="lab-console">
+        <header>
+          <div><p class="lab-kicker" data-lab-kicker>Project experiment</p><h2 id="lab-dialog-title" data-lab-title></h2></div>
+          <button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button>
+        </header>
+        <div data-lab-content></div>
+        {footer}
+      </div>
+    </dialog>"""
+
+
 def home_content(featured, project_card):
     cards = ''.join(project_card(p, compact=True) for p in featured)
     projects = [
@@ -18,6 +36,10 @@ def home_content(featured, project_card):
     ]
     hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" draggable="false" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     project_titles = {key: title for key, _, title, *_ in projects}
+    station_targets = ''.join(
+        f'<span class="room-station-target" id="station-{key}" aria-hidden="true"></span>'
+        for key in project_titles
+    )
     briefs = ''.join(project_brief(key, number, title, kind, href, summary, body, evidence,
                                   tour_steps(key, project_titles))
                      for key, number, title, kind, href, _, _, summary, body, evidence in projects)
@@ -43,6 +65,7 @@ def home_content(featured, project_card):
     {pico_evidence()}
     {featured_work}
     <section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
+      {station_targets}
       <div class="workshop-stage" id="workbench" tabindex="-1">
         <div class="room-window" data-room-window aria-label="Engineering workshop. Use the arrow keys to look around.">
           <div class="room-world" data-room-world>
@@ -95,16 +118,7 @@ def home_content(featured, project_card):
           {tour_picker(project_titles)}
         </aside>
       </div>
-      <dialog data-lab-dialog aria-labelledby="lab-dialog-title">
-        <div class="lab-console">
-          <header>
-            <div><p class="lab-kicker" data-lab-kicker>Project experiment</p><h2 id="lab-dialog-title" data-lab-title></h2></div>
-            <button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button>
-          </header>
-          <div data-lab-content></div>
-          <footer><a data-lab-case>Read the case study</a><button type="button" data-lab-next hidden>Next experiment →</button></footer>
-        </div>
-      </dialog>
+      {experiment_dialog()}
     </section>
     {EVIDENCE_DIALOG}
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>

@@ -26,6 +26,7 @@ if (dialog && typeof dialog.showModal === 'function') {
   function show(gallery, index) {
     gallery.index = (index + gallery.items.length) % gallery.items.length
     gallery.items.forEach((item, i) => { item.hidden = i !== gallery.index })
+    gallery.picks?.forEach((button, i) => button.setAttribute('aria-pressed', String(i === gallery.index)))
     if (gallery.counter) gallery.counter.textContent = `${gallery.index + 1} / ${gallery.items.length}`
     if (active !== gallery || !dialog.open) return
     const item = gallery.items[gallery.index]
@@ -44,10 +45,15 @@ if (dialog && typeof dialog.showModal === 'function') {
   galleries.forEach(element => {
     const items = [...element.querySelectorAll('[data-room-evidence-item]')]
     if (!items.length || items.some(item => !item.querySelector('[data-room-evidence-open] img'))) return
-    const gallery = { items, index: 0, counter: element.querySelector('[data-room-evidence-counter]') }
+    const picker = element.querySelector('[data-room-evidence-picker]')
+    const picks = [...element.querySelectorAll('[data-room-evidence-pick]')]
+    if (picks.length && (picks.length !== items.length || picks.some((button, index) => Number(button.dataset.roomEvidencePick) !== index))) return
+    const gallery = { items, index: 0, counter: element.querySelector('[data-room-evidence-counter]'), picks }
     element.classList.add('room-evidence-ready')
     const controls = element.querySelector('[data-room-evidence-controls]')
     if (controls && items.length > 1) controls.hidden = false
+    if (picker && picks.length) picker.hidden = false
+    picks.forEach(button => button.addEventListener('click', () => show(gallery, Number(button.dataset.roomEvidencePick))))
     element.querySelector('[data-room-evidence-prev]')?.addEventListener('click', () => show(gallery, gallery.index - 1))
     element.querySelector('[data-room-evidence-next]')?.addEventListener('click', () => show(gallery, gallery.index + 1))
     items.forEach((item, index) => item.querySelector('[data-room-evidence-open]').addEventListener('click', event => {

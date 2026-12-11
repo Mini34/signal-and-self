@@ -307,7 +307,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
   const next = root.querySelector("[data-lab-next]");
   const progress = root.querySelector("[data-lab-progress]");
   const soundToggle = root.querySelector("[data-lab-sound]");
-  if (!dialog || !title || !content || !close || !next) return () => {};
+  if (!dialog || !title || !content || !close) return () => {};
   root.dataset.labInitialized = "true";
   const launches = [...root.querySelectorAll("[data-lab-open]")];
   const start = root.querySelector("[data-lab-start]");
@@ -342,8 +342,11 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
     const index = STATIONS.indexOf(active);
     const following = STATIONS[index + 1];
     if (kicker) kicker.textContent = guided ? `Experiment ${index + 1} of ${STATIONS.length}` : "Project experiment";
-    content.replaceChildren(); next.hidden = false;
-    next.textContent = following ? `Next experiment · ${PROJECTS[following].title} →` : "View debrief →";
+    content.replaceChildren();
+    if (next) {
+      next.hidden = false;
+      next.textContent = following ? `Next experiment · ${PROJECTS[following].title} →` : "View debrief →";
+    }
     const caseLink = root.querySelector("[data-lab-case]");
     if (caseLink) { caseLink.href = project.href; caseLink.textContent = "Case study"; }
     if (!dialog.open) {
@@ -363,7 +366,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
       project.load().then(mount).catch(() => {
         if (sequence !== renderSequence || !dialog.open) return;
         const retry = button("Retry experiment", () => render(id, trigger, guided));
-        content.replaceChildren(el("p", { role: "status" }, "The experiment could not load. The case study is available below."), retry);
+        content.replaceChildren(el("p", { role: "status" }, "The experiment could not load. Retry or close the experiment to continue reading."), retry);
       });
     } else mount(project.render);
   }
@@ -425,7 +428,7 @@ export function initializeEmployerLab(root = document.querySelector("[data-lab]"
       motionToggle.textContent = paused ? "Resume motion" : "Pause motion";
     });
   }
-  next.addEventListener("click", () => {
+  next?.addEventListener("click", () => {
     const following = STATIONS[STATIONS.indexOf(active) + 1];
     if (following) render(following, opener, tutorial);
     else showDebrief();

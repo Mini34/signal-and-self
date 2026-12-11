@@ -31,12 +31,77 @@ try {
  check('Space advances the opening charge with keyboard access',await openingCharge.innerText()==='95.0%'&&await openingTime.innerText()==='3.228 s');
  await openingNext.click();
  check('OLED input cycles back to the first reading',await openingCharge.innerText()==='0.0%'&&await openingTime.innerText()==='0.000 s');
+ // Case studies are independently useful landing pages as well as workshop destinations.
+ const casePages=[
+  ['pico','project-pico-2w-ee-lab-tool.html','Prototype photo'],
+  ['quality','project-power-quality-lab.html','Voltage waveforms'],
+  ['microgrid','project-microgrid-controller-sim.html','Dispatch during an outage'],
+  ['can','project-can-bus-anomaly-lab.html','Baseline replay'],
+  ['trailhead','project-trailhead-support-api.html','Policy and sources'],
+ ];
+ for(const [station,path,firstPick] of casePages) {
+  await page.goto(`${base}/pages/${path}`,{waitUntil:'networkidle'});
+  const gallery=page.locator('[data-room-evidence]');
+  const picks=gallery.locator('[data-room-evidence-pick]');
+  check(`${station} case loads two named evidence picks`,await picks.count()===2&&await picks.nth(0).innerText()===firstPick&&(await picks.nth(1).innerText()).trim().length>0);
+  check(`${station} first evidence image loads with useful caption`,await gallery.locator('[data-room-evidence-item]').first().locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)&&await gallery.locator('[data-room-evidence-item]').first().locator('figcaption span').innerText().then(t=>t.trim().length>35));
+  check(`${station} case states its limits and source links`,await page.locator('#limits').isVisible()&&await page.locator('#limits').innerText().then(t=>t.trim().length>40)&&await page.locator('#sources a[href]').count()>0&&await page.locator('#sources a[href]').evaluateAll(as=>as.every(a=>!/[?&]utm_[^=]+=/.test(a.href))));
+  check(`${station} links back to its exact workshop exhibit`,(await page.locator('.case-project-links a[href*="#station-"]').getAttribute('href')).endsWith(`#station-${station}`));
+ }
+ await page.goto(`${base}/pages/project-pico-2w-ee-lab-tool.html`,{waitUntil:'networkidle'});
+ const caseGallery=page.locator('[data-room-evidence]');
+ const casePicks=caseGallery.locator('[data-room-evidence-pick]');
+ check('Case evidence picker exposes its initial selected state',await casePicks.nth(0).getAttribute('aria-pressed')==='true'&&await casePicks.nth(1).getAttribute('aria-pressed')==='false');
+ await casePicks.nth(1).focus(); await page.keyboard.press('Enter');
+ check('Keyboard evidence selection changes caption, image and pressed state',await casePicks.nth(1).getAttribute('aria-pressed')==='true'&&await casePicks.nth(0).getAttribute('aria-pressed')==='false'&&await caseGallery.locator('[data-room-evidence-item]:visible figcaption strong').innerText()==='RC time constants'&&(await caseGallery.locator('[data-room-evidence-item]:visible img').getAttribute('src')).endsWith('/exhibits/pico-rc.webp'));
+ await caseGallery.locator('[data-room-evidence-item]:visible [data-room-evidence-open]').click();
+ const caseViewer=page.locator('[data-room-evidence-dialog]');
+ check('Current evidence opens in the same-page modal',await caseViewer.isVisible()&&page.url().endsWith('project-pico-2w-ee-lab-tool.html'));
+ await caseViewer.getByRole('button',{name:'Next evidence image'}).click();
+ check('Modal gallery navigation syncs the selected evidence pick',await caseViewer.locator('[data-room-evidence-title]').innerText()==='Annotated hardware prototype'&&await casePicks.nth(0).getAttribute('aria-pressed')==='true');
+ await page.keyboard.press('Escape');
+ check('Escape closes evidence modal and restores focus to selected image',!await caseViewer.isVisible()&&await caseGallery.locator('[data-room-evidence-item]:visible [data-room-evidence-open]').evaluate(n=>n===document.activeElement));
+ const caseExp=page.locator('[data-lab-dialog]');
+ const caseLaunch=page.locator('[data-lab-open="pico"]');
+ await caseLaunch.click();
+ await caseExp.waitFor({state:'visible'});
+ check('Pico experiment launches in its case study without navigating',page.url().endsWith('project-pico-2w-ee-lab-tool.html')&&await caseExp.locator('[data-lab-title]').innerText()==='Pico 2 W bench lab');
+ const experimentAction=caseExp.getByRole('button',{name:/Start|Run|Begin|Charge|Measure|Reset station/i}).first();
+ await experimentAction.click();
+ check('Pico experiment action produces visible same-page output',await caseExp.locator('[data-lab-content]').innerText().then(t=>t.trim().length>30)&&page.url().endsWith('project-pico-2w-ee-lab-tool.html'));
+ await caseExp.locator('[data-lab-close]').click();
+ check('Closing experiment restores focus to its launcher',!await caseExp.isVisible()&&await caseLaunch.evaluate(n=>n===document.activeElement));
+ const caseActions={
+  pico:async d=>{const slider=d.getByRole('slider',{name:'RC sample cursor'});await slider.press('End');return d.locator('.lab-chart .lab-status').innerText();},
+  quality:async d=>{await d.getByRole('combobox',{name:'Synthetic waveform scenario'}).selectOption('sag');return d.locator('.lab-chart-summary').innerText();},
+  microgrid:async d=>{const result=d.locator('.lab-results').first();const before=await result.innerText();await d.getByRole('checkbox',{name:'Grid available'}).uncheck();return `${before} → ${await result.innerText()}`;},
+  can:async d=>{await d.getByRole('button',{name:'Replay synthetic anomaly'}).click();return d.locator('.lab-results').innerText();},
+  trailhead:async d=>{await d.getByRole('combobox',{name:'Support scenario'}).selectOption('cancel');await d.getByRole('button',{name:'Confirm it was cancelled',exact:true}).click();return d.locator('.trailhead-trace').innerText();},
+ };
+ for(const [station,path] of casePages) {
+  await page.goto(`${base}/pages/${path}`,{waitUntil:'networkidle'});
+  const launch=page.locator(`[data-lab-open="${station}"]`);
+  await launch.click();
+  const dialog=page.locator('[data-lab-dialog]');
+  await dialog.waitFor({state:'visible'});
+  await dialog.getByRole('button',{name:'Reset station'}).waitFor();
+  const experimentUrl=page.url();
+  const evidenceBefore=await dialog.locator('[data-lab-content]').innerText();
+  const actionOutput=await caseActions[station](dialog);
+  check(`${station} case experiment responds to an action on the same page`,page.url()===experimentUrl&&evidenceBefore.trim().length>40&&actionOutput.trim().length>5);
+  await dialog.locator('[data-lab-close]').click();
+ }
+ await page.goto(base+'/',{waitUntil:'networkidle'});
+ const openingHome=page.locator('[data-pico-opening]');
+ const openingHomeCharge=page.locator('[data-opening-charge]');
+ const openingHomeTime=page.locator('[data-opening-time]');
+ const openingHomeNext=page.locator('[data-opening-next]');
  await page.setViewportSize({width:390,height:844});
- check('Pico opening and readout remain available at phone size',await opening.isVisible()&&await openingCharge.isVisible()&&await openingTime.isVisible());
+ check('Pico opening and readout remain available at phone size',await openingHome.isVisible()&&await openingHomeCharge.isVisible()&&await openingHomeTime.isVisible());
  await page.emulateMedia({reducedMotion:'reduce'});
- await openingNext.click();
- check('OLED remains interactive with reduced motion enabled',await openingCharge.innerText()==='63.2%'&&await openingTime.innerText()==='1.076 s');
- check('Reduced motion keeps the Pico stage still',await opening.locator('[data-opening-stage]').evaluate(n=>n.style.getPropertyValue('--opening-x')==='0px'&&n.style.getPropertyValue('--opening-y')==='0px'));
+ await openingHomeNext.click();
+ check('OLED remains interactive with reduced motion enabled',await openingHomeCharge.innerText()==='86.5%'&&await openingHomeTime.innerText()==='2.152 s');
+ check('Reduced motion keeps the Pico stage still',await openingHome.locator('[data-opening-stage]').evaluate(n=>n.style.getPropertyValue('--opening-x')==='0px'&&n.style.getPropertyValue('--opening-y')==='0px'));
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.getByRole('link',{name:/See the Pico build/}).click();
  await page.waitForFunction(()=>location.hash==='#pico-evidence');
@@ -383,6 +448,18 @@ try {
  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const staticPage=await nojs.newPage();
  for(const route of routes) { await staticPage.goto(base+route); if (route.endsWith('engineering-demo.html')) { check('Standalone engineering demo retains plain project links',await staticPage.locator('h1').isVisible()&&await staticPage.getByRole('link',{name:'Projects',exact:true}).isVisible()); continue; } if (route.endsWith('project-spartan-apex-aries.html')) { check('Aries has static navigation',await staticPage.getByRole('heading',{name:'Aries',exact:true}).isVisible()&&await staticPage.getByRole('link',{name:'Workshop',exact:true}).isVisible()); continue; } await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
+ for(const [,path] of casePages) {
+  await staticPage.goto(`${base}/pages/${path}`);
+  const staticGallery=staticPage.locator('[data-room-evidence]');
+  check(`${path} no-JS evidence figures link to original images`,await staticGallery.locator('figure').count()===2&&await staticGallery.locator('figure a[href] img').count()===2&&await staticGallery.locator('figure a[href]').evaluateAll(as=>as.every(a=>new URL(a.href).pathname.match(/\.(webp|png|jpe?g)$/i)))&&await staticGallery.locator('figure a img').evaluateAll(imgs=>imgs.every(img=>img.naturalWidth>0)));
+  check(`${path} no-JS page retains chapter anchors, limits and sources`,await staticPage.locator('.case-index a[href="#validation"]').count()===1&&await staticPage.locator('#validation').isVisible()&&await staticPage.locator('#limits').isVisible()&&await staticPage.locator('#sources a[href]').count()>0);
+  await staticPage.locator('.case-index a[href="#validation"]').click();
+  check(`${path} no-JS chapter anchor reaches validation`,new URL(staticPage.url()).hash==='#validation');
+  const station=staticPage.locator('.case-project-links a[href*="#station-"]').first();
+  const stationUrl=new URL(await station.getAttribute('href'),staticPage.url());
+  await staticPage.goto(stationUrl.href);
+  check(`${path} no-JS workshop link uses its exact existing exhibit`,new URL(staticPage.url()).hash===stationUrl.hash&&await staticPage.locator('.room-hotspot[href$="'+path+'"]').count()===1);
+ }
  await staticPage.goto(base+'/');
  const staticOpening=staticPage.locator('[data-pico-opening]');
  check('No-JS opening renders the responsive Pico still image',await staticOpening.locator('img').evaluate(image=>image.naturalWidth>0&&image.currentSrc.endsWith('/pico-opening-hero-small.webp')));

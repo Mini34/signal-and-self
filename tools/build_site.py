@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from employer_lab import home_content, resume_content
+from project_case import PRESENTATION, project_case, project_social_image
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = 'career-20260904'
@@ -28,7 +29,7 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'pico-opening-20261210b'
+CAREER_CSS_VERSION = 'case-evidence-20261210'
 WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening')
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
@@ -78,10 +79,11 @@ def header(page, root):
     nav = ''.join(nav_items)
     brand_title = 'Signal &amp; Self' if page == 'home' else 'Mina Soliman'
     mobile_links = ''
-    if page == 'home':
+    if page in {'home', 'case-study'}:
+        index_toggle = ' data-room-index-toggle' if page == 'home' else ''
         mobile_links = (
-            '<a class="room-mobile-index" href="pages/initiatives.html" data-room-index-toggle>Projects</a>'
-            '<a class="portfolio-mobile-resume" href="pages/resume.html">Résumé</a>'
+            f'<a class="room-mobile-index" href="{root}pages/initiatives.html"{index_toggle}>Projects</a>'
+            f'<a class="portfolio-mobile-resume" href="{root}pages/resume.html">Résumé</a>'
         )
     return f'''<div class="site-header-wrap site-shell" id="site-header"><header class="site-header">
       <a class="brand" href="{root}index.html" aria-label="S/S · Mina Soliman · Signal &amp; Self · Engineering portfolio home"><span class="brand-mark" aria-hidden="true">S/S</span><span class="brand-copy"><strong>{brand_title}</strong><small>Signal &amp; Self · Engineering portfolio</small></span></a>
@@ -136,7 +138,7 @@ def dialogs(root):
 <dialog class="dialog" id="reader-dialog" aria-labelledby="reader-title"><div class="dialog-inner"><div class="dialog-header"><h2 id="reader-title">Field note</h2><button class="dialog-close" data-close-dialog type="button" aria-label="Close field note">×</button></div><div id="reader-content"></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>'''
 
-def page(path, key, title, description, content, module=None, schema=None):
+def page(path, key, title, description, content, module=None, schema=None, social_image=None):
     root='../' if '/' in path else ''
     show_auth = key in {'privacy', 'profile', 'notes', 'insights', 'journey'}
     auth_scripts = '' if not show_auth else f'<script src="{root}assets/scripts/auth-config.js?v={VERSION}" defer></script><script src="{root}assets/scripts/auth.js?v={VERSION}" defer></script>'
@@ -148,20 +150,28 @@ def page(path, key, title, description, content, module=None, schema=None):
         page_dialogs = re.sub(r'<dialog class="dialog account-dialog".*?</dialog>', '', page_dialogs, flags=re.S)
     if key == 'home':
         career_styles = f'<link rel="stylesheet" href="{root}assets/styles/workshop-home.css?v={CAREER_CSS_VERSION}">'
-    elif key == 'resume':
-        career_styles = f'<link rel="stylesheet" href="{root}assets/styles/employer-lab.css?v={CAREER_CSS_VERSION}">'
+    elif key in {'resume', 'case-study'}:
+        names = ('employer-lab',) if key == 'resume' else ('employer-lab', 'workshop-evidence', 'project-case')
+        career_styles = ''.join(
+            f'<link rel="stylesheet" href="{root}assets/styles/{name}.css?v={CAREER_CSS_VERSION}">'
+            for name in names
+        )
     else:
         career_styles = ''
-    career_script = ''
-    if key == 'home':
-        career_script = ''.join(
-            f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
-            for name in ('pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence')
-        )
+    career_modules = {
+        'home': ('pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence'),
+        'case-study': ('workshop-experiment-launcher', 'workshop-evidence'),
+    }
+    career_script = ''.join(
+        f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
+        for name in career_modules.get(key, ())
+    )
     fonts = '' if key == 'home' else f'<link rel="stylesheet" href="{root}assets/styles/fonts.css">'
     noindex = '<meta name="robots" content="noindex,follow">' if key in ARCHIVE_KEYS or key == 'not-found' else ''
     canonical = BASE + (path if path != 'index.html' else '')
-    social_art = 'workshop-room-social.webp' if (ROOT / 'assets/images/workshop-room-social.webp').is_file() else 'signal-and-self-og.png'
+    default_social_art = 'workshop-room-social.webp' if (ROOT / 'assets/images/workshop-room-social.webp').is_file() else 'signal-and-self-og.png'
+    social_art = social_image or default_social_art
+    og_type = 'article' if key == 'case-study' else 'website'
     if key == 'home':
         social_art = 'pico-opening-hero.webp'
         page_preloads = (
@@ -173,7 +183,7 @@ def page(path, key, title, description, content, module=None, schema=None):
             f'<link rel="preload" href="{root}assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>'
             for font in ('newsreader-600', 'manrope-400')
         )
-    theme_color = '#0b1417' if key == 'home' else '#f4f0e8'
+    theme_color = '#0b1417' if key in {'home', 'case-study'} else '#f4f0e8'
     analytics = '' if key == 'reflection' else f'<script src="{root}assets/scripts/analytics.js?v=reflection-20261004" defer></script>'
     person={'@type':'Person','@id':BASE+'#mina','name':'Mina Soliman','url':BASE,'sameAs':[D['profile']['github'],D['profile']['linkedin']],'description':D['profile']['tagline']}
     structured={'@context':'https://schema.org','@graph':[person,{'@type':'WebSite','name':'Signal & Self','url':BASE,'author':{'@id':BASE+'#mina'}}]}
@@ -183,7 +193,7 @@ def page(path, key, title, description, content, module=None, schema=None):
 <!-- Generated by tools/build_site.py; edit the records or generator, then regenerate. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(description)}"><meta name="theme-color" content="{theme_color}">{noindex}<meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="canonical" href="{canonical}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}"><meta property="og:type" content="website"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{BASE}assets/images/{social_art}">
+<link rel="canonical" href="{canonical}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}"><meta property="og:type" content="{og_type}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{BASE}assets/images/{social_art}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(description)}">
 <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml">
 {page_preloads}
@@ -339,24 +349,24 @@ def privacy():
     page('pages/privacy.html','privacy','Privacy & Data — Signal & Self','How Signal & Self separates anonymous aggregate analytics, device-local preferences, and optional session-only Google identity. No persistent named visitor tracking.',content)
 
 def case_studies():
+    projects = {p['id']: p for p in ENGINEERING}
     for p in ENGINEERING:
-        badge=p.get('statusLabel','Completed · Tested')
-        content=hero(p['domain'],p['title'],p['problem'],f'<p class="status-badge" data-status="{p["status"]}">{badge} · {p["year"]}</p>')
-        if p['id'] == 'project-microgrid-controller-sim':
-            content+='<div class="site-shell">'+link("Try the outage simulator","engineering-demo.html?focus=power#simulator",cls="button button-primary")+'</div>'
-        if p.get('image'):
-            content+=f'<figure class="case-photo site-shell"><img src="../{p["image"]}" width="{p["imageWidth"]}" height="{p["imageHeight"]}" alt="{e(p["imageAlt"])}" loading="lazy"><figcaption>Real prototype photograph with component callouts and two original close-up insets; leaders do not indicate electrical connections. {link("Original overview",p["imageOriginalSource"])} · {link("Capacitor close-up",p["imageCapacitorSource"])} · {link("Load-resistor close-up",p["imageResistorSource"])} · {link("Image accuracy review",p["imageReviewSource"])}.</figcaption></figure>'
-        headings=[('Context','impact'),('Design problem','problem'),('Approach','approach'),('Validation','evidence'),('Result','result'),('Limitations','limitations'),('What I would improve next','nextStep')]
-        findings = [('What I built', 'built'), ('Evidence', 'evidence'), ('Limits', 'limitations')]
-        if p.get('role'):
-            findings.insert(1, ('My role', 'role'))
-        summary = ''.join(f'<dt>{label}</dt><dd>{e(p[key])}</dd>' for label, key in findings)
-        content += f'<div class="site-shell"><dl class="project-evidence case-evidence">{summary}</dl></div>'
-        content+='<div class="case-article site-shell">'+''.join(f'<section><h2>{label}</h2><p>{e(p[key])}</p></section>' for label,key in headings)
-        if p.get('role'): content+=f'<section><h2>My role</h2><p>{e(p["role"])}</p></section>'
-        content+=f'<section><h2>Repository & documentation</h2><p>Documentation checked {dt(p["evidenceCheckedAt"])}. The summaries describe the repository’s validation approach; they do not claim new hardware or deployment results.</p><div class="button-row">{link("Repository",p["repository"],cls="button button-primary")}{link("README",p["documentation"],cls="button button-quiet")}</div></section>{link("All engineering work","pages/initiatives.html","../","button button-quiet")}</div>'
-        schema={'@type':'SoftwareSourceCode','name':p['title'],'description':p['built'],'codeRepository':p['repository'],'programmingLanguage':p.get('programmingLanguage','Python'),'author':{'@id':BASE+'#mina'},'url':BASE+p['caseStudyPath']}
-        page(p['caseStudyPath'],'case-study',p['title']+' — Signal & Self',p['built'],content,schema=schema)
+        related = projects[PRESENTATION[p['id']]['related']]
+        content = project_case(p, related, dt(p['evidenceCheckedAt']))
+        schema = {
+            '@type': 'SoftwareSourceCode',
+            'name': p['title'],
+            'description': p['built'],
+            'codeRepository': p['repository'],
+            'programmingLanguage': p.get('programmingLanguage', 'Python'),
+            'author': {'@id': BASE + '#mina'},
+            'url': BASE + p['caseStudyPath'],
+        }
+        page(
+            p['caseStudyPath'], 'case-study', p['title'] + ' — Signal & Self', p['built'],
+            content, schema=schema, social_image=project_social_image(p),
+        )
+
 
 def reflection():
     if not REFLECTION_ACTIVE:

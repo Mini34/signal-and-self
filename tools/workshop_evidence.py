@@ -64,24 +64,48 @@ EVIDENCE = {
 }
 
 
-def exhibit_gallery(project):
+def exhibit_gallery(project, *, root='', view_names=(), lead_preview=None, lead_alt=None):
+    case_view = bool(view_names)
+    evidence = EVIDENCE[project]
+    if case_view and len(view_names) != len(evidence):
+        raise ValueError(f'{project}: {len(view_names)} evidence view names for {len(evidence)} items')
     figures = []
-    for src, width, height, title, caption in EVIDENCE[project]:
+    for index, (src, width, height, title, caption) in enumerate(evidence):
+        image_src = f'{root}{src}'
+        if index == 0 and lead_preview is not None:
+            preview, preview_width, preview_height = lead_preview
+            image_src = f'{root}{preview}'
+            width, height = preview_width, preview_height
+        alt = lead_alt if index == 0 and lead_alt is not None else title
+        loading = 'eager' if case_view and index == 0 else 'lazy'
+        priority = ' fetchpriority="high"' if case_view and index == 0 else ''
         figures.append(f'''
           <figure data-room-evidence-item>
-            <a href="{src}" data-room-evidence-open aria-label="Enlarge {escape(title)}">
-              <img src="{src}" width="{width}" height="{height}" loading="lazy" decoding="async" alt="{escape(title)}">
+            <a href="{root}{src}" data-room-evidence-open aria-label="Enlarge {escape(title)}">
+              <img src="{image_src}" width="{width}" height="{height}" loading="{loading}" decoding="async"{priority} alt="{escape(alt)}">
               <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
             </a>
             <figcaption><strong>{escape(title)}</strong><span>{escape(caption)}</span></figcaption>
           </figure>''')
-    return f'''<section class="room-evidence" data-room-evidence aria-label="Project evidence">
+    picker = ''
+    if case_view:
+        buttons = ''.join(
+            f'<button type="button" data-room-evidence-pick="{index}" aria-pressed="{"true" if index == 0 else "false"}">{escape(name)}</button>'
+            for index, name in enumerate(view_names)
+        )
+        picker = f'<div class="case-evidence-picker" data-room-evidence-picker hidden role="group" aria-label="Choose evidence view">{buttons}</div>'
+    if not case_view:
+        return f'''<section class="room-evidence" data-room-evidence aria-label="Project evidence">
         <div class="room-evidence-track">{''.join(figures)}</div>
         <div class="room-evidence-controls" data-room-evidence-controls hidden>
           <button type="button" data-room-evidence-prev aria-label="Previous evidence">←</button>
           <span data-room-evidence-counter aria-live="polite"></span>
           <button type="button" data-room-evidence-next aria-label="Next evidence">→</button>
         </div>
+      </section>'''
+    return f'''<section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        {picker}
+        <div class="room-evidence-track">{''.join(figures)}</div>
       </section>'''
 
 
