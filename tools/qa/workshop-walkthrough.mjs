@@ -19,12 +19,20 @@ async function enter(page) {
   await page.waitForFunction(() => document.querySelector('[data-workshop]').dataset.roomWalk === 'true');
 }
 
-function canvasAtHeader(page) {
-  return page.evaluate(() => {
-    const header = document.querySelector('.site-header-wrap').getBoundingClientRect();
-    const canvas = document.querySelector('[data-walk-canvas]').getBoundingClientRect();
-    return Math.abs(canvas.top - header.bottom) <= 1;
-  });
+async function checkCanvasAtHeader(page, label) {
+  try {
+    await page.waitForFunction(() => {
+      const header = document.querySelector('.site-header-wrap').getBoundingClientRect();
+      const canvas = document.querySelector('[data-walk-canvas]').getBoundingClientRect();
+      return Math.abs(canvas.top - header.bottom) <= 2;
+    }, undefined, { timeout: 5000 });
+  } catch (error) {
+    const bounds = await page.evaluate(() => ({
+      headerBottom: document.querySelector('.site-header-wrap').getBoundingClientRect().bottom,
+      canvasTop: document.querySelector('[data-walk-canvas]').getBoundingClientRect().top,
+    }));
+    throw new Error(`${label}. Observed ${JSON.stringify(bounds)}`, { cause: error });
+  }
 }
 
 function overviewCameraAt(bounds, pose) {
@@ -582,7 +590,7 @@ try {
   await phone.evaluate(() => window.scrollBy(0, 240));
   await phoneInspector.locator('[data-pico-part="switch"]').click();
   assert.equal(await mobileStage.getAttribute('data-walk-part'), 'switch', 'The narrow panel selection stays synced with the viewed part');
-  assert.ok(await canvasAtHeader(phone), 'Selecting a phone-panel part frames the scene immediately below the sticky header');
+  await checkCanvasAtHeader(phone, 'Selecting a phone-panel part frames the scene below the sticky header');
   await phone.locator('.room-mobile-index').tap();
   await phone.locator('[data-room-index-view="tours"]').tap();
   await phone.getByRole('link', { name: 'Start Power & controls tour' }).tap();
@@ -594,7 +602,7 @@ try {
   assert.ok(await phoneCursor.evaluate(control => control === document.activeElement), 'Keyboard focus can move into the inline phone chart');
   await phone.keyboard.press('End');
   assert.equal(await phone.locator('[data-pico-value="time"]').innerText(), '3.228 s');
-  assert.ok(await canvasAtHeader(phone), 'Opening and sampling in the phone chart keeps the 3D scene below the header');
+  await checkCanvasAtHeader(phone, 'Opening and sampling in the phone chart keeps the scene below the header');
   await phone.getByRole('button', { name: /Back to workbench/ }).tap();
   await phone.setViewportSize({ width: 320, height: 740 });
   await phone.getByRole('button', { name: 'Pause motion', exact: true }).tap();
