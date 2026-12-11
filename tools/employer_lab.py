@@ -34,7 +34,7 @@ def home_content(featured, project_card):
         ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A competition robot that gathers and carries up to three game balls.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.'),
         ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.'),
     ]
-    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" draggable="false" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
+    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" draggable="false" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true"></span><span class="room-hotspot-label">{title}</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     project_titles = {key: title for key, _, title, *_ in projects}
     station_targets = ''.join(
         f'<span class="room-station-target" id="station-{key}" aria-hidden="true"></span>'
@@ -50,8 +50,8 @@ def home_content(featured, project_card):
     )
     walk_pins = ''.join(
         f'<a class="room-walk-pin" href="{href}" data-room-open="{key}" aria-label="{title}" hidden>'
-        f'<span aria-hidden="true">{number}</span>{title}</a>'
-        for key, number, title, _, href, *_ in projects
+        f'{title}</a>'
+        for key, _, title, _, href, *_ in projects
     )
     index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     featured_work = f"""<section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
@@ -63,7 +63,6 @@ def home_content(featured, project_card):
       <a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>"""
     return f'''{pico_opening()}
     {pico_evidence()}
-    {featured_work}
     <section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
       {station_targets}
       <div class="workshop-stage" id="workbench" tabindex="-1">
@@ -81,7 +80,9 @@ def home_content(featured, project_card):
             <canvas data-walk-canvas tabindex="0" aria-label="Walkable engineering workshop" aria-describedby="walk-help"></canvas>
             <div class="room-walk-anchors" data-walk-anchors role="group" aria-label="Projects in view">{walk_pins}</div>
             <div class="room-walk-controls" data-walk-controls role="group" aria-label="Walk controls">
-              <p id="walk-help">Click or tap the floor to move. Drag to look.<br>
+              <p id="walk-help">
+                <span class="room-walk-mouse-help">Click the floor to move. Drag to look.</span>
+                <span class="room-walk-touch-help">Tap the floor.<br>Drag to look.</span>
                 <span class="room-walk-hold-help">Hold arrows or WASD to walk.</span>
                 <span class="room-walk-step-help">Use arrows or WASD to step.</span>
               </p>
@@ -99,8 +100,8 @@ def home_content(featured, project_card):
           <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
         </div>
         <p class="room-walk-status" data-walk-status role="status"></p>
-        <div class="room-hint"><span class="room-hint-mark" aria-hidden="true">✳</span><span>Choose an object<br><small>Drag or swipe to look around</small></span></div>
-        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" class="room-view-toggle" data-walk-toggle-detail hidden>Walk in 3D</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook">Recruiter overview</a></div>
+        <p class="room-hint">Choose an object or drag to look around.</p>
+        <div class="room-toolbar" aria-label="Workbench controls"><button type="button" data-room-back hidden>← Back to workbench</button><button type="button" data-room-prev hidden aria-label="Previous project">←</button><button type="button" data-room-next hidden aria-label="Next project">→</button><button type="button" class="room-view-toggle" data-walk-toggle-detail hidden>Walk in 3D</button><button type="button" data-room-reset hidden>Reset view</button><button type="button" data-room-labels aria-pressed="true" hidden>Hide labels</button><button type="button" data-room-motion aria-pressed="false" hidden>Pause motion</button><a href="#fieldbook" aria-label="Recruiter overview">Overview</a></div>
         <aside class="room-panel" data-room-panel aria-label="Project details">{briefs}</aside>
         <aside class="room-index" id="workshop-index" data-room-index hidden aria-label="Project index">
           <div class="room-index-head"><div><h2>Project index</h2></div><button type="button" data-room-index-close aria-label="Close project index">×</button></div>
@@ -120,6 +121,7 @@ def home_content(featured, project_card):
       </div>
       {experiment_dialog()}
     </section>
+    {featured_work}
     {EVIDENCE_DIALOG}
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-skills site-shell" id="skills"><span id="now" class="lab-anchor"></span>

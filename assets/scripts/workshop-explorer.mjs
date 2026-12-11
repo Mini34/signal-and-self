@@ -248,8 +248,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     const loading = root.dataset.roomWalkLoading === "true";
     const label = loading ? "Cancel loading" : walkRuntime ? "Return to illustrated view" : "Walk in 3D";
     for (const toggle of walkToggles) {
-      toggle.textContent = walkRuntime && toggle.hasAttribute("data-walk-toggle-detail") && !loading
-        ? "Illustrated view" : label;
+      toggle.textContent = walkRuntime && !loading ? "Illustrated view" : label;
       toggle.setAttribute("aria-label", label);
     }
     for (const link of root.querySelectorAll("a[data-room-tour][href]")) {

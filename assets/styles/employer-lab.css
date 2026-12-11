@@ -89,6 +89,10 @@ body[data-page="home"] .site-footer :is(span, a) {
     var(--font-display, Georgia, serif);
   letter-spacing: -0.035em;
 }
+body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .lab-contact) h2 {
+  font: 720 clamp(2.05rem, 4.4vw, 4rem)/1.02 system-ui, sans-serif;
+  letter-spacing: -.055em;
+}
 .lab-quicklinks,
 .resume-actions {
   display: flex;

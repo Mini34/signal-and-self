@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop_aries_exhibit import build_aries_exhibit
 from workshop_pico_exhibit import build_pico_exhibit
 from workshop_surface_materials import apply_workshop_surface_materials
+from workshop_room_finishes import add_workshop_room_finishes
 
 random.seed(17)
 bpy.ops.object.select_all(action="SELECT")
@@ -288,6 +289,8 @@ for y in [3.96, 4.01, 4.06, 4.11]:
 cube("component tray", (2.45, 4.45, 1.085), (0.42, 0.30, 0.05), "black")
 for x in [2.31, 2.45, 2.59]:
     cyl("tray component", (x, 4.45, 1.12), 0.035, 0.04, "amber", verts=8)
+
+add_workshop_room_finishes(cube, cyl, bar, M)
 
 # The floor exhibit models Aries from its competition and mechanism photos.
 cube("robot bay mat", (-4.66, 0.64, 0.013), (1.87, 1.9, 0.008), "black")

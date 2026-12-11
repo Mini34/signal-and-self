@@ -1,7 +1,6 @@
 .room-walkthrough {
   position: absolute;
   inset: 0;
-  z-index: 1;
   background: #10201b;
 }
 .workshop:not([data-room-walk="true"]) .room-walkthrough {
@@ -116,6 +115,7 @@
 }
 .room-walk-anchors {
   position: absolute;
+  z-index: 2;
   inset: 0;
   overflow: clip;
   pointer-events: none;
@@ -126,23 +126,27 @@
   align-items: center;
   min-height: 44px;
   max-width: min(180px, calc(100% - 1rem));
-  gap: .45rem;
-  padding: .35rem .6rem;
+  gap: .4rem;
+  padding: .4rem .72rem;
   transform: translate(-50%, -50%);
-  border: 1px solid #e5d5a0;
-  border-radius: 4px;
-  background: #142b22f0;
+  border: 1px solid #d9ebc768;
+  border-radius: 999px;
+  background: #0e201cf0;
   color: #f7f6e9;
-  box-shadow: 0 4px 14px #090e0ace;
+  box-shadow: 0 3px 13px #0006;
   font: 750 .75rem system-ui, sans-serif;
   line-height: 1.12;
   text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;
 }
-.room-walk-pin span {
-  color: #fbe1a9;
-  font-size: .66rem;
+.room-walk-pin::before {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #e7cb94;
+  content: "";
 }
 .room-walk-pin:hover {
   background: #2d4938;
@@ -151,8 +155,8 @@
   background: #e0edb6;
   color: #192b21;
 }
-.room-walk-pin[data-room-pointed] span {
-  color: inherit;
+.room-walk-pin[data-room-pointed]::before {
+  background: #526239;
 }
 .room-walk-pin:focus-visible,
 .room-walk-controls button:focus-visible {
@@ -161,6 +165,7 @@
 }
 .room-walk-controls {
   position: absolute;
+  z-index: 2;
   right: 3%;
   bottom: 18px;
   display: grid;
@@ -170,30 +175,33 @@
 }
 .room-walk-controls p {
   margin: 0;
-  padding: .45rem .55rem;
-  background: #152820f5;
+  padding: .42rem .58rem;
+  border-radius: 6px;
+  background: #0e201cf0;
   color: #f7f6e9;
-  font: 650 .7rem/1.3 system-ui, sans-serif;
+  font: 620 .7rem/1.36 system-ui, sans-serif;
   pointer-events: auto;
 }
+.room-walk-hold-help { display: block; }
+.room-walk-touch-help,
 .room-walk-step-help,
 .room-walkthrough[data-walk-motion-off="true"] .room-walk-hold-help {
   display: none;
 }
 .room-walkthrough[data-walk-motion-off="true"] .room-walk-step-help {
-  display: inline;
+  display: block;
 }
 .room-walk-direction {
   display: grid;
   grid-template-columns: repeat(3, 44px);
-  gap: 4px;
+  gap: 3px;
 }
 .room-walk-direction button {
   width: 44px;
   height: 44px;
-  border: 1px solid #a2baa3;
-  border-radius: 4px;
-  background: #142a20ef;
+  border: 1px solid #a2baa36e;
+  border-radius: 7px;
+  background: #0e201cf0;
   color: #f3f6e5;
   font: 700 1.12rem system-ui, sans-serif;
   cursor: pointer;
@@ -221,27 +229,6 @@
   visibility: hidden;
   pointer-events: none;
 }
-.workshop[data-room-walk="true"] .room-identity {
-  top: 18px;
-  left: 18px;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  max-width: calc(100% - 36px);
-}
-.workshop[data-room-walk="true"] .room-identity > :not(.room-walk-button, .room-tour-trigger) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.workshop[data-room-walk="true"] .room-identity :is(.room-walk-button, .room-tour-trigger) {
-  margin: 0;
-}
 .workshop[data-room-walk="true"]:not([data-room-motion-off="true"]) .room-walkthrough canvas {
   animation: room-walk-enter 220ms ease-out;
 }
@@ -267,6 +254,10 @@
   visibility: hidden;
 }
 @media (max-width: 760px) {
+  .workshop:not([data-room-active]) .workshop-stage {
+    height: clamp(29rem, calc(72svh - 58px), 36rem);
+    min-height: 0;
+  }
   .room-walk-status {
     top: auto;
     bottom: 78px;
@@ -278,9 +269,23 @@
     max-width: calc(100% - 32px);
   }
   .room-walk-controls {
-    right: 11px;
-    bottom: 63px;
+    right: 12px;
+    bottom: 66px;
+    left: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    justify-items: start;
   }
+  .room-walk-direction {
+    grid-template-columns: repeat(4, 44px);
+  }
+  .room-walk-direction button:nth-child(n) {
+    grid-column: auto;
+  }
+  .room-walk-touch-help { display: inline; }
+  .room-walk-mouse-help,
+  .room-walkthrough .room-walk-hold-help,
+  .room-walkthrough[data-walk-motion-off="true"] .room-walk-step-help { display: none; }
   .workshop[data-room-walk="true"]:is([data-room-active="pico"], [data-room-active="quality"], [data-room-active="microgrid"]) .workshop-stage {
     height: calc(100svh - 58px);
     min-height: 0;
@@ -299,9 +304,6 @@
   }
 }
 @media (max-width: 430px) {
-  .room-walk-controls {
-    bottom: 108px;
-  }
   .room-walk-pin {
     padding-inline: .42rem;
     font-size: .71rem;

@@ -24,17 +24,21 @@ _SURFACES = {
 
 def _make_map(name, color, kind):
     """Create a periodic low-contrast color map in linear color space."""
-    size = 256
+    # A 512px packed map keeps the long oak grain legible in a close three-
+    # quarter bench view without materially inflating the self-contained GLB.
+    size = 512
     y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
     if kind in {"wood", "floor"}:
         # Continuous, slightly meandering grain: variation runs predominantly
         # across the board, with long fibers instead of monochrome speckles.
         drift = 0.006 * np.sin(math.tau * y) + 0.002 * np.sin(math.tau * (3 * y + x))
         fibers = x + drift
-        phases = np.random.default_rng(49).uniform(0, math.tau, 6)
+        phases = np.random.default_rng(49).uniform(0, math.tau, 9)
         value = np.ones_like(x)
         for frequency, weight, phase in zip(
-            (5, 11, 19, 31, 47, 73), (0.039, 0.028, 0.022, 0.016, 0.010, 0.008), phases
+            (5, 11, 19, 31, 47, 73, 121, 173, 239),
+            (0.039, 0.028, 0.022, 0.016, 0.010, 0.008, 0.0048, 0.0034, 0.0024),
+            phases
         ):
             value += weight * np.sin(math.tau * frequency * fibers + phase)
     elif kind == "paint":

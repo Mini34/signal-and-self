@@ -25,7 +25,7 @@ const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
 const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
 const EYE_HEIGHT = 1.62;
-const SPAWN = { x: 0, z: 3.4, yaw: 0, pitch: 0 };
+const SPAWN = { x: 0.45, z: 2.6, yaw: -0.36, pitch: -0.07 };
 const INSTRUMENT_SCREENS = {
   pico: { width: 0.148, height: 0.098, pixels: [600, 400], paint: paintPico },
   quality: { width: 0.936, height: 0.55, pixels: [800, 480], paint: paintScope },
@@ -135,7 +135,7 @@ export async function createWalkthrough(host, {
   }
 
   const scene = new Scene();
-  scene.background = new Color("#182723");
+  scene.background = new Color("#101d1d");
   const floorMarker = new Mesh(
     new RingGeometry(0.145, 0.186, 40),
     new MeshBasicMaterial({ color: 0xe7f8b3, toneMapped: false }),
@@ -153,10 +153,14 @@ export async function createWalkthrough(host, {
   const picoParts = new Map();
   const instruments = new Map();
   const camera = new PerspectiveCamera(56, 1, 0.08, 120);
-  const position = new Vector3(0, EYE_HEIGHT, 3.4);
-  const lookTarget = new Vector3(0, EYE_HEIGHT, 2.4);
-  let yaw = 0;
-  let pitch = 0;
+  const position = new Vector3(SPAWN.x, EYE_HEIGHT, SPAWN.z);
+  const lookTarget = new Vector3();
+  const pointerOffset = new Vector3();
+  const pointerTarget = new Vector3();
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  let pointerFrameTime = 0;
+  let yaw = SPAWN.yaw;
+  let pitch = SPAWN.pitch;
   let currentStation = null;
   let picoPart = null;
   let picoHover = null;
@@ -181,7 +185,7 @@ export async function createWalkthrough(host, {
 
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 0.97;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.35 : 1.75));
 
   // Room geometry is static. Build its shadow map once, even while walking.
@@ -189,12 +193,12 @@ export async function createWalkthrough(host, {
   renderer.shadowMap.autoUpdate = false;
   const shadowSize = window.innerWidth < 760 ? 512 : 1024;
 
-  scene.add(new HemisphereLight(0xd7e5f2, 0x655543, 0.86));
-  scene.add(new AmbientLight(0xffffff, 0.18));
+  scene.add(new HemisphereLight(0xc6d9ef, 0x675142, 0.67));
+  scene.add(new AmbientLight(0xffffff, 0.15));
 
-  const key = new DirectionalLight(0xffe8cb, 1.4);
-  key.position.set(-3.6, 4.18, 2.4);
-  key.target.position.set(0, 0.6, -2.15);
+  const key = new DirectionalLight(0xffdfb4, 1.30);
+  key.position.set(-4.9, 4.0, 1.95);
+  key.target.position.set(-0.7, 0.75, -2.7);
   key.castShadow = true;
   key.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(key.shadow.camera, { left: -7.5, right: 7.5, top: 6, bottom: -6, near: 0.1, far: 16 });
@@ -202,39 +206,77 @@ export async function createWalkthrough(host, {
   key.shadow.bias = -0.0003;
   key.shadow.normalBias = 0.022;
   key.shadow.radius = 2.4;
-  key.shadow.intensity = 0.53;
+  key.shadow.intensity = 0.64;
   scene.add(key, key.target);
 
-  const windowFill = new DirectionalLight(0xadcaff, 0.76);
+  const windowFill = new DirectionalLight(0x9cbdf4, 0.56);
   windowFill.position.set(1.8, 3.8, -5.25);
   windowFill.target.position.set(0, 0.8, 1.3);
   scene.add(windowFill, windowFill.target);
 
   for (const [x, z, intensity] of [
-    [-4.8, -3.8, 15], [-2.4, -3.8, 15], [0, -3.8, 15], [2.4, -3.8, 15], [4.8, -3.8, 15],
-    [-4.55, -0.27, 14], [4.6, -0.76, 12],
+    [-4.8, -3.8, 9.5], [-2.4, -3.8, 9], [0, -3.8, 7], [2.4, -3.8, 7], [4.8, -3.8, 5.5],
+    [-4.55, -0.27, 9], [4.6, -0.76, 7],
   ]) {
     const pendant = new PointLight(0xffc38d, intensity, 5.5, 2);
     pendant.position.set(x, 3.56, z);
     scene.add(pendant);
+  }
+  const benchLamp = new PointLight(0xffcb93, 5.2, 2.8, 2);
+  benchLamp.position.set(-5.05, 1.57, -4.31);
+  scene.add(benchLamp);
+
+  // Cursor movement changes the rendered viewpoint without changing the walking pose.
+  function updateCamera() {
+    const cameraYaw = yaw + pointerOffset.x * 0.027;
+    const cameraPitch = pitch - pointerOffset.y * 0.017;
+    const horizontal = Math.cos(cameraPitch);
+    camera.position.set(
+      position.x + Math.cos(yaw) * pointerOffset.x * 0.085,
+      position.y + pointerOffset.y * 0.034,
+      position.z + Math.sin(yaw) * pointerOffset.x * 0.085,
+    );
+    lookTarget.set(
+      camera.position.x + Math.sin(cameraYaw) * horizontal,
+      camera.position.y + Math.sin(cameraPitch),
+      camera.position.z - Math.cos(cameraYaw) * horizontal,
+    );
+    camera.lookAt(lookTarget);
+    camera.updateMatrixWorld();
+    syncAnchors();
   }
 
   function setPose(nextPosition, nextYaw, nextPitch = pitch) {
     position.set(nextPosition.x, nextPosition.y ?? EYE_HEIGHT, nextPosition.z);
     yaw = nextYaw;
     pitch = clamp(nextPitch, -1.15, 0.58);
-    const horizontal = Math.cos(pitch);
-    lookTarget.set(
-      position.x + Math.sin(yaw) * horizontal,
-      position.y + Math.sin(pitch),
-      position.z - Math.cos(yaw) * horizontal,
-    );
-    camera.position.copy(position);
-    camera.lookAt(lookTarget);
-    camera.updateMatrixWorld();
+    updateCamera();
     host.dataset.walkPosition = `${position.x.toFixed(2)},${position.z.toFixed(2)},${yaw.toFixed(3)},${pitch.toFixed(3)}`;
-    syncAnchors();
     requestRender();
+  }
+
+  function centerPointerLook(immediate = false) {
+    pointerTarget.set(0, 0, 0);
+    if (immediate && pointerOffset.lengthSq()) {
+      pointerOffset.set(0, 0, 0);
+      pointerFrameTime = 0;
+      updateCamera();
+    }
+    requestRender();
+  }
+
+  function easePointerLook(now) {
+    if (pointerOffset.equals(pointerTarget)) {
+      pointerFrameTime = 0;
+      return false;
+    }
+    const delta = pointerFrameTime ? Math.min(now - pointerFrameTime, 50) : 16;
+    pointerFrameTime = now;
+    pointerOffset.lerp(pointerTarget, 1 - Math.exp(-delta / 92));
+    if (pointerOffset.distanceToSquared(pointerTarget) < 0.00006) pointerOffset.copy(pointerTarget);
+    updateCamera();
+    renderPending = true;
+    return !pointerOffset.equals(pointerTarget);
   }
 
   function measureAnchors() {
@@ -264,9 +306,10 @@ export async function createWalkthrough(host, {
       point.project(camera);
       const targetX = (point.x * 0.5 + 0.5) * viewportWidth;
       const targetY = (-point.y * 0.5 + 0.5) * viewportHeight - 23;
+      const edgeClearance = viewportWidth < 560 ? halfW * 0.55 : -12;
       const nearView = point.z > -1 && point.z < 1
-        && targetX > -halfW - 60 && targetX < viewportWidth + halfW + 60
-        && targetY > -halfH - 60 && targetY < viewportHeight + halfH + 60;
+        && targetX > edgeClearance && targetX < viewportWidth - edgeClearance
+        && targetY > 62 && targetY < viewportHeight - 42;
       let placement = null;
       if (nearView) {
         for (const [dx, dy] of LABEL_OFFSETS) {
@@ -372,11 +415,14 @@ export async function createWalkthrough(host, {
       move(side, ahead, Math.min((now - lastWalkFrame) / 1000, 0.06) * WALK_SPEED);
       lastWalkFrame = now;
     }
+    const pointerMoving = easePointerLook(now);
     if (renderPending || targetPose) {
       renderer.render(scene, camera);
       renderPending = false;
     }
-    if ((targetPose || ariesAnimation || (!motionOff && heldMoves.size)) && !raf) raf = requestAnimationFrame(frame);
+    if ((targetPose || ariesAnimation || pointerMoving || (!motionOff && heldMoves.size)) && !raf) {
+      raf = requestAnimationFrame(frame);
+    }
   }
 
   function interpolateAngle(from, to, t) {
@@ -446,6 +492,7 @@ export async function createWalkthrough(host, {
   function setStation(idOrNull, { animate = true } = {}) {
     const id = STATION_SET.has(idOrNull) ? idOrNull : null;
     if (id === currentStation) return;
+    centerPointerLook(true);
     clearHeldMoves();
     if (currentStation === "aries" && id !== "aries") applyAriesFinal();
     stopFloorTravel();
@@ -487,6 +534,7 @@ export async function createWalkthrough(host, {
   }
 
   function walkTo(point) {
+    centerPointerLook();
     clearHeldMoves();
     setHover(null);
     floorPreview = null;
@@ -496,8 +544,8 @@ export async function createWalkthrough(host, {
 
   function playArrival() {
     if (motionOff || currentStation || contextLost) return;
-    setPose({ x: 0.72, z: 4.12 }, -0.095, -0.045);
-    animateTo(SPAWN, 760);
+    setPose({ x: 0.9, z: 3.45 }, -0.28, -0.035);
+    animateTo(SPAWN, 820);
     targetPose.arrival = true;
   }
 
@@ -506,6 +554,7 @@ export async function createWalkthrough(host, {
   }
 
   function reset() {
+    centerPointerLook(true);
     clearHeldMoves();
     applyAriesFinal();
     stopFloorTravel();
@@ -530,8 +579,11 @@ export async function createWalkthrough(host, {
       setPose(target, target.yaw, target.pitch);
       syncFloorMarker();
     }
-    if (motionOff) clearHeldMoves();
-    if (motionOff) applyAriesFinal();
+    if (motionOff) {
+      centerPointerLook(true);
+      clearHeldMoves();
+      applyAriesFinal();
+    }
     host.dataset.walkMotionOff = String(motionOff);
     requestRender();
   }
@@ -554,7 +606,11 @@ export async function createWalkthrough(host, {
     if (currentStation !== "pico" && instruments.has(currentStation)) {
       // Keep the full screen in frame even when the exhibit pane is unusually tall.
       camera.fov = Math.min(88, MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 28 / 180) / Math.min(1, camera.aspect))));
-    } else camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
+    } else if (!currentStation) {
+      camera.fov = viewportWidth < 560 ? 71 : 50;
+    } else {
+      camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
+    }
     camera.updateProjectionMatrix();
   }
 
@@ -727,6 +783,7 @@ export async function createWalkthrough(host, {
 
   function stopInput() {
     drag = null;
+    centerPointerLook(true);
     clearHeldMoves();
     setAriesHover(false);
     stopFloorTravel();
@@ -737,6 +794,7 @@ export async function createWalkthrough(host, {
   function manualStep(direction) {
     stopArrival();
     if (!sceneRoot || contextLost || currentStation || (targetPose && !targetPose.floor)) return false;
+    centerPointerLook();
     stopFloorTravel();
     setHover(null);
     move(...WALK_AXES[direction], WALK_STEP);
@@ -867,6 +925,7 @@ export async function createWalkthrough(host, {
     stopArrival();
     const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : targetAt(event.clientX, event.clientY);
     if (currentStation && !hit?.part && !hit?.instrument && !hit?.picoControl && !hit?.ariesFeed) return;
+    pointerTarget.copy(pointerOffset);
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
     canvas.setPointerCapture?.(event.pointerId);
     canvas.focus({ preventScroll: true });
@@ -874,6 +933,15 @@ export async function createWalkthrough(host, {
   const onPointerMove = (event) => {
     if (!drag) {
       if (event.pointerType !== "touch" && !heldMoves.size && !targetPose) {
+        if (!currentStation && !motionOff && finePointer.matches && event.pointerType === "mouse") {
+          const bounds = canvas.getBoundingClientRect();
+          pointerTarget.set(
+            clamp((event.clientX - bounds.left) / bounds.width * 2 - 1, -1, 1),
+            clamp((event.clientY - bounds.top) / bounds.height * 2 - 1, -1, 1),
+            0,
+          );
+          requestRender();
+        }
         const target = targetAt(event.clientX, event.clientY);
         setAriesHover(Boolean(target?.ariesFeed));
         setHover(target?.equipment || target?.instrument || null);
@@ -886,6 +954,7 @@ export async function createWalkthrough(host, {
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (Math.hypot(dx, dy) > dragThreshold) drag.moved = true;
     if (!drag.moved || currentStation) return;
+    centerPointerLook(true);
     stopFloorTravel();
     setHover(null);
     const rect = canvas.getBoundingClientRect();
@@ -896,6 +965,7 @@ export async function createWalkthrough(host, {
     if (!drag || drag.id !== event.pointerId) return;
     const active = drag;
     drag = null;
+    if (!active.hit && !active.moved) centerPointerLook();
     if (active.moved || !active.hit || Math.hypot(event.clientX - active.x, event.clientY - active.y) > dragThreshold) return;
     const hit = targetAt(event.clientX, event.clientY);
     if (hit?.equipment && hit.equipment === active.hit.equipment) onPick(hit.equipment);
@@ -915,6 +985,7 @@ export async function createWalkthrough(host, {
   };
   const onPointerLeave = () => {
     if (!drag) {
+      centerPointerLook();
       setAriesHover(false);
       setHover(null);
       setPartHover(null);

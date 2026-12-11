@@ -87,10 +87,19 @@ try {
   const spawn = await stage.getAttribute('data-walk-position');
   await page.getByRole('button', { name: 'Hide labels', exact: true }).click();
   const equipmentBounds = await canvas.boundingBox();
-  const scale = equipmentBounds.height / (2 * Math.tan(28 * Math.PI / 180));
-  const depth = 3.4 + 4.63;
-  const screenX = equipmentBounds.x + equipmentBounds.width / 2 - 1.5 * scale / depth;
-  const screenY = equipmentBounds.y + equipmentBounds.height / 2 - (1.88 - 1.62) * scale / depth;
+  const microgridAnchors = glbNodeWorldPositions(modelFile, ['Approach_microgrid', 'Station_microgrid']);
+  const [spawnX, spawnZ, spawnYaw, spawnPitch] = spawn.split(',').map(Number);
+  const overviewCamera = new PerspectiveCamera(50, equipmentBounds.width / equipmentBounds.height, 0.08, 120);
+  overviewCamera.position.set(spawnX, 1.62, spawnZ);
+  overviewCamera.lookAt(new Vector3(
+    spawnX + Math.sin(spawnYaw) * Math.cos(spawnPitch),
+    1.62 + Math.sin(spawnPitch),
+    spawnZ - Math.cos(spawnYaw) * Math.cos(spawnPitch),
+  ));
+  overviewCamera.updateMatrixWorld();
+  const microgridScreen = microgridAnchors.get('Station_microgrid').clone().project(overviewCamera);
+  const screenX = equipmentBounds.x + (microgridScreen.x * 0.5 + 0.5) * equipmentBounds.width;
+  const screenY = equipmentBounds.y + (-microgridScreen.y * 0.5 + 0.5) * equipmentBounds.height;
   await page.mouse.move(screenX, screenY);
   assert.equal(await stage.getAttribute('data-walk-hover'), 'microgrid');
   await page.mouse.down();
@@ -413,6 +422,29 @@ try {
   const walkStage = walkPage.locator(host);
   const walkCanvas = walkPage.locator('[data-walk-canvas]');
   const walkBounds = await walkCanvas.boundingBox();
+  const microgridPin = walkStage.locator('[data-room-open="microgrid"]');
+  await walkPage.mouse.move(walkBounds.x - 4, walkBounds.y - 4);
+  await walkPage.waitForTimeout(180);
+  const pinAtRest = await microgridPin.boundingBox();
+  const cameraPoseAtRest = await walkStage.getAttribute('data-walk-position');
+  await walkPage.mouse.move(walkBounds.x + walkBounds.width * 0.25, walkBounds.y + walkBounds.height * 0.48);
+  await walkPage.waitForTimeout(180);
+  const pinAtLeft = await microgridPin.boundingBox();
+  assert.equal(await walkStage.getAttribute('data-walk-position'), cameraPoseAtRest, 'Pointer parallax leaves the saved walking pose unchanged');
+  await walkPage.mouse.move(walkBounds.x + walkBounds.width * 0.75, walkBounds.y + walkBounds.height * 0.48);
+  await walkPage.waitForTimeout(180);
+  const pinAtRight = await microgridPin.boundingBox();
+  assert.ok(Math.hypot(pinAtLeft.x - pinAtRight.x, pinAtLeft.y - pinAtRight.y) > 2, 'The projected Microgrid pin shifts between opposite pointer positions');
+  assert.equal(await walkStage.getAttribute('data-walk-position'), cameraPoseAtRest, 'Pointer camera shifts do not alter data-walk-position');
+  await walkPage.getByRole('button', { name: 'Pause motion', exact: true }).click();
+  await walkPage.waitForFunction(() => document.querySelector('[data-walk-host]').getAttribute('data-walk-motion-off') === 'true');
+  await walkPage.waitForTimeout(180);
+  const pinAfterPause = await microgridPin.boundingBox();
+  assert.ok(Math.hypot(pinAfterPause.x - pinAtRest.x, pinAfterPause.y - pinAtRest.y) < 2, 'Pause motion restores the projected pin to its resting position');
+  assert.equal(await walkStage.getAttribute('data-walk-position'), cameraPoseAtRest, 'Pausing motion preserves the walking pose');
+  await walkPage.getByRole('button', { name: 'Resume motion', exact: true }).click();
+  await walkPage.waitForFunction(() => document.querySelector('[data-walk-host]').getAttribute('data-walk-motion-off') === 'false');
+  await walkPage.mouse.move(walkBounds.x - 4, walkBounds.y - 4);
   const walkFloor = { x: walkBounds.x + walkBounds.width / 2, y: walkBounds.y + walkBounds.height * 0.8 };
   const initialPose = await walkStage.getAttribute('data-walk-position');
   await walkPage.mouse.click(walkFloor.x, walkBounds.y + walkBounds.height * 0.26);
