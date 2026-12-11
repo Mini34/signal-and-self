@@ -10,11 +10,11 @@
   <link rel="stylesheet" href="./workshop.css?v=20261211-10">
   <link rel="stylesheet" href="./studio-workshop.css?v=studio-3">
   <link rel="stylesheet" href="./studio-tabletop.css?v=tabletop-2">
-  <link rel="stylesheet" href="./quality-workshop.css?v=signal-2">
-  <link rel="stylesheet" href="./workshop-navigation.css?v=routes-1">
-  <link rel="modulepreload" href="./quality-scene.js?v=signal-2">
+  <link rel="stylesheet" href="./quality-workshop.css?v=startup-1">
+  <link rel="stylesheet" href="./workshop-navigation.css?v=startup-1">
+  <link rel="modulepreload" href="./quality-scene.js?v=startup-1">
   <script src="../assets/scripts/analytics.js?v=traffic-20261211-2" data-portfolio-analytics defer></script>
-  <script type="module" src="./quality-workshop.js?v=routes-1"></script>
+  <script type="module" src="./quality-workshop.js?v=startup-1"></script>
 </head>
 <body>
   <a class="skip" href="#stations">Skip to exhibits</a>
@@ -71,11 +71,11 @@
       </div>
 
       <div class="workspace-frame">
-        <div class="stage" data-view="hero" data-loading aria-busy="true">
-        <div class="workshop-loading" role="status"><span aria-hidden="true"></span>Opening the live workshop…</div>
-        <picture class="frame" hidden>
-          <source media="(max-width: 620px) and (orientation: portrait)" data-srcset="images/quality-workshop-hero-portrait.webp?v=detail-3">
-          <img class="room" draggable="false" data-src="images/quality-workshop-hero.webp?v=detail-3" alt="Three connected engineering work areas against the Toronto skyline" width="2214" height="942">
+        <div class="stage" data-view="hero">
+        <div class="workshop-loading" role="status"><span aria-hidden="true"></span>Loading live 3D…</div>
+        <picture class="frame">
+          <source media="(max-width: 620px) and (orientation: portrait)" srcset="images/workshop-start-phone.webp" width="780" height="780">
+          <img class="room" src="images/workshop-start-desktop.webp" fetchpriority="high" draggable="false" alt="Engineering prototypes and instrument benches against the Toronto skyline" width="2220" height="945">
         </picture>
         <img class="closeup" alt="" hidden>
         <div id="viewport" class="viewport" aria-hidden="true"></div>
@@ -137,7 +137,7 @@
         </article>
       </div>
       <div class="workshop-caption">
-        <p class="stage-hint"><span aria-hidden="true"></span><span id="stage-instruction">Select an exhibit to see it up close.</span></p>
+        <p class="stage-hint"><span aria-hidden="true"></span><span id="stage-instruction">Choose a bench to see its evidence and controls.</span></p>
         <p class="status" id="status" role="status"></p>
         <div class="camera-controls" aria-label="Camera controls">
           <button type="button" class="turn" id="look-left" aria-label="Look left" hidden>‹</button>
@@ -146,13 +146,7 @@
         </div>
       </div>
       <noscript>
-        <figure class="workshop-static">
-          <picture>
-            <source media="(max-width: 620px)" srcset="images/quality-workshop-hero-portrait.webp?v=detail-3">
-            <img src="images/quality-workshop-hero.webp?v=detail-3" alt="Engineering work areas, prototypes and instruments against the Toronto skyline" width="2214" height="942">
-          </picture>
-          <figcaption><a href="#selected-work">Browse project evidence <span aria-hidden="true">↓</span></a></figcaption>
-        </figure>
+        <p class="workshop-static"><a href="#selected-work">Browse project evidence <span aria-hidden="true">↓</span></a></p>
       </noscript>
     </section>
     </div></div>

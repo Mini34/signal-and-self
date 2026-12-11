@@ -1,4 +1,4 @@
-import { positions, spoolPositions } from './quality-marker-positions.js?v=detail-3';
+import { positions, spoolPositions } from './quality-marker-positions.js?v=startup-1';
 import { projects as existingProjects } from './studio-projects.js?v=studio-3';
 import { initialSpoolPart, spoolParts, spoolStill } from './studio-safespool.js?v=tabletop-2';
 import { mountBenchControls } from './quality-bench-controls.js?v=hands-on-2';
@@ -199,13 +199,13 @@ function placeMarkers(points, order) {
 }
 
 function positionStill() {
-  if (fallbackFrame.hidden || scene || !frame.naturalWidth || !frame.naturalHeight || selected) return;
+  if (stage.hasAttribute('data-live') || !frame.naturalWidth || !frame.naturalHeight || selected) return;
   const w = stage.clientWidth;
   const h = stage.clientHeight;
   const scale = Math.max(w / frame.naturalWidth, h / frame.naturalHeight);
   const sw = frame.naturalWidth * scale;
   const sh = frame.naturalHeight * scale;
-  const current = positions[portrait.matches ? 'Vertical' : 'Hero'];
+  const current = positions[frame.currentSrc.includes('workshop-start-phone.webp') ? 'Vertical' : 'Hero'];
   const points = Object.fromEntries(Object.entries(current).map(([id, [x, y]]) => {
     const px = x * sw + (w - sw) / 2;
     const py = y * sh + (h - sh) / 2;
@@ -313,7 +313,7 @@ void loadPublicResume().catch(error => console.warn('Résumé preview unavailabl
 async function openResumePreview(opener) {
   resumeOpening = true;
   try {
-    if (!await navigate(undefined, { view: 'resume' })) return;
+    if (stage.hasAttribute('data-live') && !await navigate(undefined, { view: 'resume' })) return;
     resumeOpener = opener;
     resumeDialog.showModal();
     window.dispatchEvent(new CustomEvent('portfolio:engagement', { detail: { action: 'resume-preview' } }));
@@ -401,7 +401,7 @@ function setMoving(moving, message = '') {
   stage.toggleAttribute('data-moving', moving);
   for (const button of rotationButtons) button.disabled = moving;
   windowButton.disabled = moving;
-  benchButton.disabled = moving;
+  benchButton.disabled = moving && stage.hasAttribute('data-live');
   status.textContent = message;
   if (moving) {
     picoActions.hidden = true;
@@ -413,7 +413,6 @@ function setMoving(moving, message = '') {
 
 function setLoading(loading) {
   stage.toggleAttribute('data-loading', loading);
-  stage.setAttribute('aria-busy', String(loading));
   if (loading) explore.hidden = true;
 }
 
@@ -423,11 +422,10 @@ async function revealLive(showroom, version) {
   if (previousView !== 'hero') {
     showroom.setMotion(false);
     await showroom.focus(previousView);
-    showroom.setMotion(!noMotion.matches);
   }
   if (version !== navigation) return;
-  fallbackFrame.hidden = true;
-  closeup.hidden = true;
+  showroom.setMotion(!noMotion.matches);
+  fallbackFrame.setAttribute('aria-hidden', 'true');
   explore.hidden = true;
   stage.setAttribute('data-live', '');
   stage.toggleAttribute('data-wind-bench', showroom.hasWindBench);
@@ -439,12 +437,7 @@ async function revealLive(showroom, version) {
 }
 
 function showFallback() {
-  if (fallbackFrame.hidden) {
-    const source = fallbackFrame.querySelector('source');
-    source.srcset = source.dataset.srcset;
-    frame.src = frame.dataset.src;
-    fallbackFrame.hidden = false;
-  }
+  fallbackFrame.removeAttribute('aria-hidden');
   setLoading(false);
   windowButton.hidden = true;
   explore.hidden = false;
@@ -462,7 +455,7 @@ function loadShowroom() {
   if (scene) return Promise.resolve(scene);
   if (sceneLoading) return sceneLoading;
   explore.disabled = true;
-  sceneLoading = import('./quality-scene.js?v=signal-2')
+  sceneLoading = import('./quality-scene.js?v=startup-1')
     .then(({ createShowroom }) => createShowroom({
       mount: viewport,
       url: './quality-workshop.glb?v=detail-3',
@@ -513,15 +506,18 @@ function loadStill(src) {
   if (cached) return cached;
   const image = new Image();
   image.src = src;
-  const ready = image.decode().catch(() => { imageCache.delete(src); });
+  const ready = image.decode().then(() => true, () => {
+    imageCache.delete(src);
+    return false;
+  });
   imageCache.set(src, ready);
   return ready;
 }
 
 async function syncStillState(id) {
-  if (stage.hasAttribute('data-live') || stage.hasAttribute('data-moving')) return;
+  if (stage.hasAttribute('data-live')) return;
   const url = stillImage(id);
-  await loadStill(url);
+  if (!await loadStill(url)) return;
   if (selected !== id || stage.hasAttribute('data-live') || stillImage(id) !== url) return;
   showStill(id, false);
 }
@@ -613,10 +609,10 @@ function revealProject(id) {
   }
   exhibit.hidden = false;
   windActions.hidden = id !== 'utwind' || !stage.hasAttribute('data-wind-bench');
-  scopeActions.hidden = id !== 'quality' || !scene;
+  scopeActions.hidden = id !== 'quality' || !stage.hasAttribute('data-live');
   if (id === 'safespool') {
     spoolInspector.hidden = false;
-    spoolFeedControls.hidden = !scene;
+    spoolFeedControls.hidden = !stage.hasAttribute('data-live');
     updateSpoolControls();
     scene?.setDisplay('safespool', spoolPart);
     positionSpoolMarker();
@@ -625,11 +621,29 @@ function revealProject(id) {
   if (id === 'pico') positionPicoControls();
 }
 
+function showStageView(view) {
+  stage.dataset.view = view;
+  benchButton.hidden = view === 'hero';
+  windowButton.setAttribute('aria-pressed', String(view === 'window'));
+}
+
+function openProject(id, startingFocus) {
+  revealProject(id);
+  window.dispatchEvent(new CustomEvent('portfolio:engagement', { detail: { action: 'exhibit', exhibit: id } }));
+  if (startingFocus && (document.activeElement === startingFocus || document.activeElement === document.body)) {
+    const actions = id === 'safespool' ? [spoolButtons.get(spoolPart)] :
+      [...scopeButtons, ...demo.querySelectorAll('button')];
+    const firstControl = actions.find(action => action?.getClientRects().length) ?? exhibitLink;
+    firstControl.focus({ preventScroll: !portrait.matches });
+  }
+}
+
 async function navigate(id, { opener, keyboard = false, restore = false, requestLive = false, view, tour, historyMode } = {}) {
-  const project = id ? projects[id] : undefined;
   if (id && !Object.hasOwn(projects, id)) return;
+  const project = id ? projects[id] : undefined;
   routes.update({ bench: id, tour, historyMode });
   const roomView = view === 'window' || view === 'resume' ? view : undefined;
+  const preview = !stage.hasAttribute('data-live') && !roomView;
   const version = ++navigation;
   cancelOpeningPan();
   windControls?.stop();
@@ -637,11 +651,17 @@ async function navigate(id, { opener, keyboard = false, restore = false, request
   if (id === 'can' && demo.dataset.project !== id) canReplay = 'baseline';
   if (opener) returnFocus = opener;
 
-  // The marker goes away during the flight. Keep keyboard focus on the same
-  // exhibit in the toolbar until its project link is ready.
+  // Keep focus in the navigation while the scene marker is offscreen.
   if (keyboard && opener) index.querySelector('summary').focus({ preventScroll: true });
   index.open = false;
   const startingFocus = document.activeElement;
+  const restoreRoomFocus = () => {
+    if (restore && (document.activeElement === startingFocus || document.activeElement === document.body)) {
+      const target = returnFocus?.getClientRects().length ? returnFocus : index.querySelector('summary');
+      target.focus({ preventScroll: true });
+    }
+  };
+
   for (const button of exhibitButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.exhibit === id));
   }
@@ -655,34 +675,49 @@ async function navigate(id, { opener, keyboard = false, restore = false, request
   spoolMarker.hidden = true;
   if (id !== 'safespool') scene?.setDisplay('safespool', null);
 
+  if (preview) {
+    showStageView(id ?? 'hero');
+    closeup.hidden = true;
+    stageInstruction.textContent = project
+      ? 'Explore the project evidence and instrument controls.'
+      : 'Choose a bench to see its evidence and controls.';
+    if (project) {
+      openProject(id, keyboard ? startingFocus : null);
+      void syncStillState(id);
+    } else {
+      markers.hidden = false;
+      positionStill();
+      restoreRoomFocus();
+    }
+  }
+
   const shouldOpen = scene || sceneLoading || requestLive || !sceneUnavailable;
   if (shouldOpen) {
     if (!scene) setLoading(true);
     const destination = project?.title ?? ({ window: 'the window', resume: 'the résumé frame' })[roomView] ?? 'the workshop';
-    setMoving(true, scene ? 'Moving to ' + destination + '…' : 'Opening the live workshop…');
+    const message = project || roomView ? 'Moving to ' + destination + '…' : '';
+    setMoving(true, preview ? '' : message);
     const showroom = scene || await loadShowroom();
     if (version !== navigation) return;
     if (showroom) {
       await revealLive(showroom, version);
       if (version !== navigation) return;
-      setMoving(true, project || roomView ? 'Moving to ' + destination + '…' : '');
-      if (id || roomView) await showroom.focus(id ?? roomView);
-      else await showroom.reset();
-      if (version !== navigation) return;
-      closeup.hidden = true;
+      // The live camera is already aligned to the preview when it comes into view.
+      if (!preview) {
+        if (id || roomView) await showroom.focus(id ?? roomView);
+        else await showroom.reset();
+        if (version !== navigation) return;
+        closeup.hidden = true;
+      }
     }
   }
 
   if (!scene) {
     showFallback();
-    if (project) await loadStill(stillImage(id));
-    if (version !== navigation) return;
-    showStill(id);
+    if (!preview) showStill(undefined, false);
   }
 
-  stage.dataset.view = id ?? (scene && roomView ? roomView : 'hero');
-  benchButton.hidden = stage.dataset.view === 'hero';
-  windowButton.setAttribute('aria-pressed', String(stage.dataset.view === 'window'));
+  showStageView(id ?? (scene && roomView ? roomView : 'hero'));
   if (project && scene) {
     stageInstruction.textContent = ({
       pico: 'Scrub to a sample and watch the scope and OLED.',
@@ -699,27 +734,18 @@ async function navigate(id, { opener, keyboard = false, restore = false, request
     stageInstruction.textContent = 'Drag to look across the skyline.';
   } else if (stage.dataset.view === 'resume') {
     stageInstruction.textContent = 'Click the résumé frame to view and download it.';
-  } else {
-    stageInstruction.textContent = scene ? 'Choose a bench or drag to look around.' : 'Select an exhibit to see it up close.';
+  } else if (!project) {
+    stageInstruction.textContent = scene ? 'Choose a bench or drag to look around.' : 'Choose a bench to see its evidence and controls.';
   }
   setMoving(false, !scene && sceneUnavailable ? 'Live 3D couldn’t open. You can still explore the exhibits.' : '');
   if (project) {
-    revealProject(id);
-    window.dispatchEvent(new CustomEvent('portfolio:engagement', { detail: { action: 'exhibit', exhibit: id } }));
-    if (keyboard && (document.activeElement === startingFocus || document.activeElement === document.body)) {
-      const actions = id === 'safespool' ? [spoolButtons.get(spoolPart)] :
-        [...scopeButtons, ...demo.querySelectorAll('button')];
-      const firstControl = actions.find(action => action?.getClientRects().length) ?? exhibitLink;
-      firstControl.focus({ preventScroll: !portrait.matches });
-    }
+    if (!preview) openProject(id, keyboard ? startingFocus : null);
+    else if (scene) revealProject(id);
   } else {
     markers.hidden = stage.dataset.view !== 'hero';
-    if (scene && !markers.hidden) positionLiveMarkers();
+    if (stage.hasAttribute('data-live') && !markers.hidden) positionLiveMarkers();
     else positionStill();
-    if (restore && (document.activeElement === startingFocus || document.activeElement === document.body)) {
-      const target = returnFocus?.getClientRects().length ? returnFocus : index.querySelector('summary');
-      target.focus({ preventScroll: true });
-    }
+    if (!preview) restoreRoomFocus();
   }
   return true;
 }
@@ -816,7 +842,10 @@ stage.addEventListener('lostpointercapture', endOpeningDrag);
 
 async function startOpeningView() {
   const version = navigation;
+  setLoading(true);
   stage.setAttribute('data-pan-pending', '');
+  markers.hidden = false;
+  positionStill();
   const showroom = await loadShowroom();
   if (version !== navigation) return;
   if (!showroom) {
@@ -824,7 +853,7 @@ async function startOpeningView() {
     showFallback();
     markers.hidden = false;
     positionStill();
-    stageInstruction.textContent = 'Select an exhibit to see it up close.';
+    stageInstruction.textContent = 'Choose a bench to see its evidence and controls.';
     status.textContent = 'Live 3D couldn’t open. You can still explore the exhibits.';
     return;
   }

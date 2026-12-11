@@ -215,28 +215,32 @@
 
 .workshop-loading {
   position: absolute;
-  inset: 0;
+  top: .65rem;
+  right: .65rem;
   z-index: 3;
   display: none;
-  place-content: center;
-  justify-items: center;
-  gap: .7rem;
-  color: #dce9ed;
-  background: radial-gradient(ellipse at 52% 32%, #253b46, #12212a 75%);
-  font-size: .83rem;
-  font-weight: 650;
-  letter-spacing: .015em;
+  align-items: center;
+  gap: .42rem;
+  padding: .38rem .58rem;
+  border: 1px solid #698674;
+  border-radius: .34rem;
+  color: #f0f5ec;
+  background: #192b23ed;
+  font-size: .72rem;
+  font-weight: 700;
   pointer-events: none;
 }
-.stage[data-loading] .workshop-loading { display: grid; }
+.stage[data-loading] .workshop-loading { display: flex; }
 .workshop-loading span {
-  width: 1.45rem;
-  height: 1.45rem;
-  border: 2px solid #446071;
-  border-top-color: #a8d9e3;
+  width: .78rem;
+  height: .78rem;
+  border: 2px solid #6a8271;
+  border-top-color: #d3eab4;
   border-radius: 50%;
   animation: workshop-loading-spin 900ms linear infinite;
 }
+
+.viewport { transition: opacity .22s ease-out; }
 
 .scope-actions { display: none; }
 @media (max-width: 900px) {

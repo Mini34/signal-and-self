@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { loadWorkshopModel } from './quality-model-loader.js?v=startup-1';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { simulateMicrogrid } from './studio-demos.js?v=hands-on-1';
 import { spoolParts } from './studio-safespool.js?v=tabletop-2';
@@ -11,7 +12,7 @@ import { createBenchVisuals } from './quality-bench-visuals.js?v=hands-on-2';
 import { planCameraTravel } from './quality-camera-motion.js?v=hands-on-1';
 import { defaultInstrumentState, drawInstrumentDisplay, instrumentScenario } from './quality-instrument-controls.js?v=hands-on-2';
 import { createSpoolMotion, drawSpoolDisplay } from './quality-safespool-motion.js?v=hands-on-1';
-import { loadWindBench } from './quality-ut-wind-visuals.js?v=wind-1';
+import { loadWindBench } from './quality-ut-wind-visuals.js?v=startup-1';
 
 const LIVE_PIXEL_BUDGET = 2_250_000;
 
@@ -85,7 +86,7 @@ export async function createShowroom({
   const loader = new GLTFLoader();
   let gltf;
   try {
-    gltf = await loader.loadAsync(url);
+    gltf = await loadWorkshopModel(loader, url);
   } catch (error) {
     renderer.dispose();
     renderer.domElement.remove();

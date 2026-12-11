@@ -564,7 +564,7 @@ try {
  check('The cover renders the authored sphere without JavaScript',await staticCover.locator('img').evaluate(image=>image.naturalWidth===512&&image.currentSrc.endsWith('/kinetic-cover-orb.webp'))&&await staticCover.locator('canvas').isHidden());
  await staticCover.getByRole('link',{name:'Explore the workshop',exact:true}).click();
  check('The cover links to the dedicated workshop without JavaScript',new URL(staticPage.url()).pathname.endsWith('/workshop/'));
- const workshopStill=staticPage.locator('.workshop-static img');
+ const workshopStill=staticPage.locator('.stage picture.frame img');
  check('The workshop has a visible room image and evidence link without JavaScript',await workshopStill.isVisible()&&await workshopStill.evaluate(img=>img.complete&&img.naturalWidth>0)&&await staticPage.getByRole('link',{name:'Browse project evidence',exact:true}).isVisible());
  await staticPage.goto(base+'/#station-pico');
  check('The earlier workshop still supplies direct case-study links',await staticPage.locator('.room-hotspot[href$="project-pico-2w-ee-lab-tool.html"]').isVisible());

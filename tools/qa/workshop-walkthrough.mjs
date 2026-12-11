@@ -14,6 +14,68 @@ const visited = new Set();
 const host = '[data-walk-host]';
 const toggle = '[data-walk-toggle]';
 
+async function checkWorkshopStartup() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  let releaseModel;
+  const holdModel = new Promise(resolve => { releaseModel = resolve; });
+  const modelUrls = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('.glb') || path.endsWith('.glb.gz')) modelUrls.push(path);
+  });
+  await page.addInitScript(() => {
+    window.workshopOpens = [];
+    window.addEventListener('portfolio:engagement', event => {
+      if (event.detail.action === 'exhibit') window.workshopOpens.push(event.detail.exhibit);
+    });
+  });
+  await page.route('**/quality-workshop.glb.gz?*', async route => {
+    await holdModel;
+    await route.continue().catch(() => {});
+  });
+  try {
+    await Promise.all([
+      page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/quality-workshop.glb.gz'), { timeout: 15000 }),
+      page.goto(`${base}/workshop/`, { waitUntil: 'domcontentloaded' }),
+    ]);
+    assert.ok(await page.locator('.stage[data-loading]').isVisible(), 'The live model starts loading on entry');
+    const roomImage = page.locator('.stage picture.frame img');
+    for (const [viewport, file, size] of [
+      [{ width: 1280, height: 720 }, 'workshop-start-desktop.webp', [2220, 945]],
+      [{ width: 390, height: 844 }, 'workshop-start-phone.webp', [780, 780]],
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.waitForFunction(name => document.querySelector('.room').currentSrc.endsWith(name), file);
+      const decodedSize = await roomImage.evaluate(async image => {
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+      });
+      assert.deepEqual(decodedSize, size, `${file} fully decodes at its intended size`);
+    }
+    const marker = page.locator('.markers').getByRole('button', { name: 'Pico 2 W', exact: true });
+    await marker.click();
+    const bench = page.locator('.exhibit');
+    await bench.getByRole('link', { name: 'View prototype photos and measurements', exact: true }).waitFor();
+    const sampleTime = bench.getByRole('slider', { name: 'Elapsed time in RC response, seconds' });
+    await sampleTime.press('End');
+    assert.equal(await sampleTime.inputValue(), '4');
+    assert.ok(await page.locator('.stage[data-loading]:not([data-live])').isVisible(),
+      'The evidence and model controls work before the live scene arrives');
+    assert.deepEqual(await page.evaluate(() => window.workshopOpens), ['pico']);
+
+    releaseModel();
+    await page.locator('.stage[data-live] canvas').waitFor({ timeout: 25000 });
+    assert.equal(await sampleTime.inputValue(), '4', 'Live 3D keeps the selected sample');
+    assert.deepEqual(await page.evaluate(() => window.workshopOpens), ['pico'], 'The live swap counts one exhibit open');
+    assert.ok(modelUrls.some(path => path.endsWith('/models/ut-wind-converter-wide.glb.gz')));
+    assert.ok(modelUrls.every(path => path.endsWith('.glb.gz')), 'Supported clients transfer the compressed models');
+  } finally {
+    releaseModel();
+    await context.close();
+  }
+}
+
 async function openArchive(page) {
   const archive = page.locator('[data-workshop-archive]');
   if (await archive.getAttribute('open') === null) await archive.locator(':scope > summary').click();
@@ -91,6 +153,7 @@ function projectExhibitPoint(bounds, anchors, id, offset = new Vector3()) {
 }
 
 try {
+  await checkWorkshopStartup();
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const page = await desktop.newPage();
   page.on('request', (req) => visited.add(req.url()));
