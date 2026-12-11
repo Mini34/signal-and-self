@@ -669,9 +669,11 @@ try {
   assert.ok(tapZ < keyTapBaselineZ - 0.5, 'ArrowUp remains available after the pointer hold is released');
   await walkPage.getByRole('button', { name: 'Reset view', exact: true }).click();
   await walkCanvas.focus();
+  const keyHoldBaselineZ = Number((await walkStage.getAttribute('data-walk-position')).split(',')[1]);
   await walkPage.keyboard.down('ArrowUp');
   await walkPage.waitForFunction(() => document.querySelector('[data-walk-move="forward"]').hasAttribute('data-walk-held'));
-  await walkPage.waitForFunction((tap) => Number(document.querySelector('[data-walk-host]').getAttribute('data-walk-position').split(',')[1]) < tap - 0.02, tapZ, { timeout: 5000 });
+  // A single press moves 0.58 units. A hold must continue beyond that step.
+  await walkPage.waitForFunction((before) => Number(document.querySelector('[data-walk-host]').getAttribute('data-walk-position').split(',')[1]) < before - 0.78, keyHoldBaselineZ, { timeout: 9000 });
   await walkPage.keyboard.up('ArrowUp');
   await walkPage.waitForFunction(() => !document.querySelector('[data-walk-move="forward"]').hasAttribute('data-walk-held'));
   const keyReleased = await walkStage.getAttribute('data-walk-position');
