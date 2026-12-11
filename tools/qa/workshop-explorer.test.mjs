@@ -7,11 +7,13 @@ import {
   clampRoomCamera,
   coverDimensions,
   focusRoomCamera,
+  illustratedEquipmentAt,
   moveRoomCamera,
   parseRoomPercent,
   stationFromHash,
   stationFromHref,
 } from "../../assets/scripts/workshop-explorer.mjs";
+import { EQUIPMENT_BOUNDS, pickEquipment } from "../../assets/scripts/workshop-walkthrough.mjs";
 
 test("16:9 room dimensions cover wide and portrait viewports", () => {
   for (const viewport of [{ width: 1440, height: 810 }, { width: 390, height: 700 }, { width: 1280, height: 720 }]) {
@@ -77,6 +79,28 @@ test("independent case-study fallback links map back to their room station", () 
   ];
   for (const [id, page] of pages) assert.equal(stationFromHref(`pages/${page}`), id);
   assert.equal(stationFromHref("pages/profile.html"), null);
+});
+
+test("illustrated equipment targets cover the photographed shapes and leave the floor clear", () => {
+  for (const [project, x, y] of [
+    ["pico", 330, 462], ["microgrid", 590, 280], ["quality", 924, 356],
+    ["can", 1148, 376], ["aries", 258, 682], ["trailhead", 1375, 487],
+  ]) {
+    assert.equal(illustratedEquipmentAt(x / 1536, y / 864), project);
+  }
+  assert.equal(illustratedEquipmentAt(.53, .82), null);
+  assert.equal(illustratedEquipmentAt(-.1, .3), null);
+  assert.equal(illustratedEquipmentAt(.1, NaN), null);
+});
+
+test("3D equipment rays resolve every exhibit and ignore empty space", () => {
+  const origin = [0, 1.62, 3.4];
+  for (const [project, [min, max]] of Object.entries(EQUIPMENT_BOUNDS)) {
+    const direction = origin.map((position, axis) => (min[axis] + max[axis]) / 2 - position);
+    assert.equal(pickEquipment(origin, direction), project);
+  }
+  assert.equal(pickEquipment(origin, [0, 1, 0]), null);
+  assert.equal(pickEquipment(origin, [0, 0, 0]), null);
 });
 
 test("spatial controller supports navigation, focus, drag, and lazy in-pane models", async () => {

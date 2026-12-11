@@ -14,7 +14,7 @@ def home_content(featured, project_card):
         ('aries', '05', 'Aries', 'Robotics', 'pages/project-spartan-apex-aries.html', 18, 79, 'A compact robot built for a team challenge.', 'Spartan Apex Robotics team 18444 developed Aries to collect and carry up to three game balls.', 'The team case study documents how the chassis and intake evolved for the game.'),
         ('trailhead', '06', 'Trailhead API', 'Backend', 'pages/project-trailhead-support-api.html', 89, 60, 'Build boundaries into a support workflow.', 'A FastAPI demonstration combines policy retrieval, deterministic business tools and structured escalation.', 'Automated tests mock model calls. The business and data are fictional. The demo is read-only.'),
     ]
-    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
+    hotspots = ''.join(f'<a class="room-hotspot" data-room-open="{key}" draggable="false" aria-label="{title}" data-room-x="{x}" data-room-y="{y}" style="--room-anchor-x:{x}%;--room-anchor-y:{y}%" href="{href}"><span class="room-hotspot-dot" aria-hidden="true">{number}</span><span class="room-hotspot-label">{title} <span aria-hidden="true">↗</span></span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     project_titles = {key: title for key, _, title, *_ in projects}
     briefs = ''.join(project_brief(key, number, title, kind, href, summary, body, evidence,
                                   tour_steps(key, project_titles))
@@ -37,15 +37,16 @@ def home_content(featured, project_card):
             <picture>
               <source media="(max-width: 760px)" type="image/avif" srcset="assets/images/workshop-room-small.avif">
               <source media="(max-width: 760px)" type="image/webp" srcset="assets/images/workshop-room-small.webp">
-              <img src="assets/images/workshop-room.webp" width="1536" height="864" fetchpriority="high" alt="">
+              <img src="assets/images/workshop-room.webp" width="1536" height="864" fetchpriority="high" draggable="false" alt="">
             </picture>
+            <div class="room-equipment-highlight" data-room-equipment-highlight aria-hidden="true" hidden></div>
             <div class="room-hotspots" aria-label="Explore projects in the workbench">{hotspots}</div>
           </div>
           <div class="room-walkthrough" data-walk-host hidden>
             <canvas data-walk-canvas tabindex="0" aria-label="Walkable engineering workshop" aria-describedby="walk-help"></canvas>
             <div class="room-walk-anchors" data-walk-anchors role="group" aria-label="Projects in view">{walk_pins}</div>
             <div class="room-walk-controls" data-walk-controls role="group" aria-label="Walk controls">
-              <p id="walk-help">Drag to look around. Use the arrows to walk.</p>
+              <p id="walk-help">Select equipment. Drag to look. Use arrows to walk.</p>
               <div class="room-walk-direction">
                 <button type="button" data-walk-move="forward" aria-label="Walk forward">↑</button>
                 <button type="button" data-walk-move="left" aria-label="Step left">←</button>

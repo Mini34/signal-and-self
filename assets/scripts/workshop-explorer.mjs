@@ -5,6 +5,35 @@ const MIN_SCALE = 1;
 const MAX_SCALE = 2.2;
 const DETAIL_SCALE = 1.55;
 const DRAG_THRESHOLD = 5;
+// Pixel coordinates in the uncropped 1536 × 864 workshop illustration.
+const ART_WIDTH = 1536;
+const ART_HEIGHT = 864;
+const ILLUSTRATED_EQUIPMENT = {
+  pico: [
+    [237, 461], [279, 453], [297, 433], [319, 417], [350, 408], [380, 424],
+    [393, 448], [429, 459], [434, 482], [267, 491], [247, 483],
+  ],
+  microgrid: [
+    [454, 197], [747, 217], [747, 417], [620, 424],
+    [653, 439], [550, 444], [566, 425], [458, 419],
+  ],
+  quality: [
+    [765, 318], [801, 305], [1007, 310], [1012, 422], [981, 434], [776, 431], [762, 414],
+  ],
+  can: [
+    [1053, 347], [1073, 335], [1256, 336], [1275, 351],
+    [1270, 412], [1252, 422], [1065, 424], [1048, 404],
+  ],
+  aries: [
+    [103, 663], [153, 657], [147, 603], [177, 593], [275, 585], [334, 596],
+    [351, 613], [371, 651], [415, 649], [439, 676], [446, 731], [407, 759],
+    [370, 757], [305, 774], [199, 792], [162, 763], [103, 751], [94, 710],
+  ],
+  trailhead: [
+    [1317, 397], [1465, 405], [1483, 420], [1442, 568], [1418, 581],
+    [1328, 596], [1206, 580], [1194, 557], [1243, 541], [1290, 541],
+  ],
+};
 const HREF_TO_PROJECT = new Map([
   ["project-pico-2w-ee-lab-tool.html", "pico"],
   ["project-microgrid-controller-sim.html", "microgrid"],
@@ -71,6 +100,26 @@ export function moveRoomCamera(camera, dx, dy, viewport, world) {
   return clampRoomCamera({ ...camera, x: camera.x + dx, y: camera.y + dy }, viewport, world);
 }
 
+/** Resolve a point in the rendered illustration, independent of camera scale and pan. */
+export function illustratedEquipmentAt(xRatio, yRatio) {
+  const x = xRatio * ART_WIDTH;
+  const y = yRatio * ART_HEIGHT;
+  if (!(x >= 0 && x <= ART_WIDTH && y >= 0 && y <= ART_HEIGHT)) return null;
+
+  for (const [id, outline] of Object.entries(ILLUSTRATED_EQUIPMENT)) {
+    let inside = false;
+    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+      const [startX, startY] = outline[j];
+      const [endX, endY] = outline[i];
+      if ((startY > y) === (endY > y)) continue;
+      const intersectionX = startX + (endX - startX) * (y - startY) / (endY - startY);
+      if (intersectionX > x) inside = !inside;
+    }
+    if (inside) return id;
+  }
+  return null;
+}
+
 export function stationFromHash(hash) {
   const match = /^#station-([a-z0-9-]+)$/.exec(hash || "");
   return match && PROJECT_SET.has(match[1]) ? match[1] : null;
@@ -102,6 +151,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   if (!root || root.dataset.roomReady === "true") return () => {};
   const viewportNode = root.querySelector("[data-room-window]");
   const worldNode = viewportNode?.querySelector(":scope > [data-room-world]");
+  const equipmentHighlight = worldNode?.querySelector("[data-room-equipment-highlight]");
   const panel = root.querySelector("[data-room-panel]");
   const indexToggles = [...document.querySelectorAll("[data-room-index-toggle]")];
   const indexNodes = [...root.querySelectorAll("[data-room-index]")];
@@ -199,7 +249,11 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       const { createWalkthrough } = await import("./workshop-walkthrough.mjs");
       walkRuntime = await createWalkthrough(walkHost, {
         onError: () => { if (walkRuntime) exitWalkthrough(fallback); },
+        onPick: id => {
+          if (walkRuntime && !activeId) beginDetail(id, walkCanvas);
+        },
       });
+      highlightEquipment(null);
       root.dataset.roomWalk = "true";
       viewportNode.tabIndex = -1;
       walkRuntime.setMotionOff(root.dataset.roomMotionOff === "true");
@@ -299,6 +353,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
 
   function setPanel(id, focus = true, tour = null) {
+    highlightEquipment(null);
     activeId = id;
     activeTour = tour;
     root.dataset.roomActive = id;
@@ -326,6 +381,23 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
       panel.scrollTop = 0;
       focusWithoutScroll(heading);
     }
+  }
+
+  function equipmentAtPointer(event) {
+    if (activeId || !equipmentHighlight || isInteractiveTarget(event.target)) return null;
+    const bounds = worldNode.getBoundingClientRect();
+    return illustratedEquipmentAt((event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height);
+  }
+
+  function highlightEquipment(id) {
+    if (!equipmentHighlight || (viewportNode.dataset.roomEquipmentHover || null) === id) return;
+    equipmentHighlight.hidden = !id;
+    if (id) {
+      viewportNode.dataset.roomEquipmentHover = id;
+      const points = ILLUSTRATED_EQUIPMENT[id].map(([x, y]) => `${x * 100 / ART_WIDTH}% ${y * 100 / ART_HEIGHT}%`);
+      equipmentHighlight.style.clipPath = `polygon(${points.join(", ")})`;
+    } else delete viewportNode.dataset.roomEquipmentHover;
+    for (const target of roomObjects) target.toggleAttribute("data-room-pointed", Boolean(id && eventId(target) === id));
   }
 
   function beginDetail(id, trigger, tourRequest = null) {
@@ -408,18 +480,28 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   function onPointerDown(event) {
     if (walkRuntime) return;
     if (event.button !== undefined && event.button !== 0) return;
-    if (isInteractiveTarget(event.target)) return;
-    dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: camera.x, startY: camera.y, moved: false, pointerType: event.pointerType, captureTarget: null };
+    const hotspot = event.target instanceof Element && event.target.closest(".room-hotspot");
+    if (isInteractiveTarget(event.target) && !hotspot) return;
+    const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    const station = hotspot || modified ? null : equipmentAtPointer(event);
+    dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: camera.x, startY: camera.y,
+      moved: false, station, pointerType: event.pointerType, captureTarget: null };
   }
 
   function onPointerMove(event) {
-    if (!dragging || event.pointerId !== dragging.id) return;
+    if (!dragging || event.pointerId !== dragging.id) {
+      if (!walkRuntime && event.pointerType !== "touch") highlightEquipment(equipmentAtPointer(event));
+      return;
+    }
     const dx = event.clientX - dragging.x, dy = event.clientY - dragging.y;
     if (!dragging.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     if (dragging.pointerType === "touch" && Math.abs(dy) > Math.abs(dx) * 1.2) return;
     if (!dragging.moved) {
-      dragging.captureTarget = viewportNode;
-      try { viewportNode.setPointerCapture(event.pointerId); } catch { dragging.captureTarget = null; }
+      highlightEquipment(null);
+      if (dragging.pointerType !== "touch") {
+        dragging.captureTarget = viewportNode;
+        try { viewportNode.setPointerCapture(event.pointerId); } catch { dragging.captureTarget = null; }
+      }
     }
     dragging.moved = true;
     root.dataset.roomDragging = "true";
@@ -431,6 +513,9 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (!dragging || (event.pointerId !== undefined && event.pointerId !== dragging.id)) return;
     const captureTarget = dragging.captureTarget;
     const capturedId = dragging.id;
+    const isTap = event.type === "pointerup" && !dragging.moved
+      && Math.hypot(event.clientX - dragging.x, event.clientY - dragging.y) < DRAG_THRESHOLD;
+    const station = isTap && equipmentAtPointer(event) === dragging.station ? dragging.station : null;
     if (dragging.moved) {
       suppressClick = true;
       setTimeout(() => { suppressClick = false; }, 0);
@@ -440,6 +525,12 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (captureTarget) {
       try { if (captureTarget.hasPointerCapture(capturedId)) captureTarget.releasePointerCapture(capturedId); } catch { /* Capture already released. */ }
     }
+    if (station) beginDetail(station, roomObjects.find(target => eventId(target) === station));
+  }
+
+  function leaveRoomPointer(event) {
+    highlightEquipment(null);
+    if (dragging?.id === event.pointerId && !dragging.moved) dragging = null;
   }
 
   function onKeyDown(event) {
@@ -589,6 +680,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
   }
   viewportNode.addEventListener("pointerdown", onPointerDown);
   viewportNode.addEventListener("pointermove", onPointerMove);
+  viewportNode.addEventListener("pointerleave", leaveRoomPointer);
   viewportNode.addEventListener("pointerup", endPointer);
   viewportNode.addEventListener("pointercancel", endPointer);
   viewportNode.addEventListener("lostpointercapture", endPointer);
@@ -635,6 +727,7 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     resizeObserver?.disconnect();
     if (resizeHandler) window.removeEventListener("resize", resizeHandler);
     document.removeEventListener("click", onClick);
+    viewportNode.removeEventListener("pointerleave", leaveRoomPointer);
     root.removeEventListener("keydown", onEscape, true);
     document.removeEventListener("toggle", onIndexToggle, true);
     window.removeEventListener("popstate", onPopState);

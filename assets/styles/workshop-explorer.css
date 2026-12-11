@@ -84,6 +84,9 @@ body[data-page="home"] .brand-mark {
   cursor: grab;
   background: #26342d;
 }
+.room-window[data-room-equipment-hover] {
+  cursor: pointer;
+}
 .workshop[data-room-dragging="true"] .room-window {
   cursor: grabbing;
 }
@@ -113,6 +116,14 @@ body[data-page="home"] .brand-mark {
 .room-world img {
   display: block;
   object-fit: fill;
+}
+.room-equipment-highlight {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: #d5ffb42a;
+  mix-blend-mode: screen;
 }
 .room-window:after {
   content: "";
@@ -165,6 +176,7 @@ body[data-page="home"] .brand-mark {
   box-shadow: 0 4px 15px #0007;
 }
 .room-hotspot:hover .room-hotspot-dot,
+.room-hotspot[data-room-pointed] .room-hotspot-dot,
 .room-hotspot:focus-visible .room-hotspot-dot {
   background: #f1d18a;
   color: #17291f;

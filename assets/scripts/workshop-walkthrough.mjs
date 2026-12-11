@@ -18,11 +18,45 @@ const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
 const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
 const EYE_HEIGHT = 1.62;
+// Model-space equipment bounds, in glTF coordinates (Blender x, z, -y).
+// Small padding covers projecting knobs, wires and thin surfaces without including the benches.
+export const EQUIPMENT_BOUNDS = {
+  pico: [[-4.38, 1.04, -4.43], [-2.80, 1.38, -3.90]],
+  microgrid: [[-2.49, 1.09, -4.84], [-0.51, 2.29, -4.59]],
+  quality: [[0.28, 1.03, -4.76], [1.92, 1.93, -4.08]],
+  can: [[2.73, 1.03, -4.74], [4.58, 1.70, -3.97]],
+  aries: [[-5.47, 0.01, -1.49], [-3.83, 0.92, 0.20]],
+  trailhead: [[4.22, 0.97, -1.20], [5.20, 1.74, -0.30]],
+};
+
+/** Return the nearest positive ray/box hit, or null. Direction need not be normalized. */
+export function pickEquipment(origin, direction) {
+  if (!direction.some(component => Math.abs(component) >= 1e-10)) return null;
+  let closest = Infinity;
+  let selected = null;
+  for (const [id, [min, max]] of Object.entries(EQUIPMENT_BOUNDS)) {
+    let near = -Infinity, far = Infinity;
+    for (let axis = 0; axis < 3; axis++) {
+      const o = origin[axis], d = direction[axis];
+      if (Math.abs(d) < 1e-10) {
+        if (o < min[axis] || o > max[axis]) { far = -Infinity; break; }
+        continue;
+      }
+      let a = (min[axis] - o) / d, b = (max[axis] - o) / d;
+      if (a > b) [a, b] = [b, a];
+      near = Math.max(near, a);
+      far = Math.min(far, b);
+    }
+    const distance = Math.max(near, 0);
+    if (far >= distance && distance < closest) { closest = distance; selected = id; }
+  }
+  return selected;
+}
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /** Attach the optional first-person room runtime to the host prepared by the room controller. */
-export async function createWalkthrough(host, { onError = () => {} } = {}) {
+export async function createWalkthrough(host, { onError = () => {}, onPick = () => {} } = {}) {
   const canvas = host?.querySelector("[data-walk-canvas]");
   const anchorsNode = host?.querySelector("[data-walk-anchors]");
   const controls = host?.querySelector("[data-walk-controls]");
@@ -219,6 +253,7 @@ export async function createWalkthrough(host, { onError = () => {} } = {}) {
     if (id === currentStation) return;
     targetPose = null;
     if (id) {
+      setHover(null);
       if (!previousPose) previousPose = { x: position.x, z: position.z, yaw, pitch };
       currentStation = id;
       host.dataset.walkStation = id;
@@ -246,6 +281,7 @@ export async function createWalkthrough(host, { onError = () => {} } = {}) {
 
   function move(direction, distance = 0.58) {
     if (currentStation || targetPose || !direction) return;
+    setHover(null);
     const fX = Math.sin(yaw), fZ = -Math.cos(yaw);
     const rX = Math.cos(yaw), rZ = Math.sin(yaw);
     let dx = 0, dz = 0;
@@ -263,6 +299,7 @@ export async function createWalkthrough(host, { onError = () => {} } = {}) {
     currentStation = null;
     previousPose = null;
     targetPose = null;
+    setHover(null);
     delete host.dataset.walkStation;
     setPose({ x: 0, z: 3.4 }, 0, 0);
   }
@@ -319,23 +356,67 @@ export async function createWalkthrough(host, { onError = () => {} } = {}) {
   controls.addEventListener("click", onMoveClick);
 
   let drag = null;
+  const dragThreshold = 6;
+  function hitAt(clientX, clientY) {
+    if (!sceneRoot || currentStation || targetPose || contextLost) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+    const point = new Vector3(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      1 - ((clientY - rect.top) / rect.height) * 2,
+      0.5,
+    ).unproject(camera);
+    const direction = point.sub(camera.position).normalize();
+    return pickEquipment([camera.position.x, camera.position.y, camera.position.z], [direction.x, direction.y, direction.z]);
+  }
+  function setHover(id) {
+    if ((host.dataset.walkHover || null) === id) return;
+    if (id) host.dataset.walkHover = id;
+    else delete host.dataset.walkHover;
+    for (const anchor of anchorNodes) {
+      anchor.toggleAttribute("data-room-pointed", Boolean(id && anchor.dataset.roomOpen === id));
+    }
+  }
   const onPointerDown = (event) => {
-    if (event.button !== 0 || currentStation) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch };
+    if (event.button !== 0 || currentStation || drag) return;
+    const hit = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ? null : hitAt(event.clientX, event.clientY);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, hit, moved: false };
     canvas.setPointerCapture?.(event.pointerId);
     canvas.focus({ preventScroll: true });
   };
   const onPointerMove = (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag) {
+      if (event.pointerType !== "touch") setHover(hitAt(event.clientX, event.clientY));
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) > dragThreshold) drag.moved = true;
+    if (!drag.moved) return;
+    setHover(null);
     const rect = canvas.getBoundingClientRect();
-    setPose(position, drag.yaw - ((event.clientX - drag.x) / Math.max(1, rect.width)) * 2.4,
-      drag.pitch + ((event.clientY - drag.y) / Math.max(1, rect.height)) * 1.2);
+    setPose(position, drag.yaw - (dx / Math.max(1, rect.width)) * 2.4,
+      drag.pitch + (dy / Math.max(1, rect.height)) * 1.2);
   };
-  const endDrag = () => { drag = null; };
+  const onPointerUp = (event) => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const active = drag;
+    drag = null;
+    const hit = hitAt(event.clientX, event.clientY);
+    setHover(event.pointerType === "touch" || active.moved ? null : hit);
+    if (!active.moved && Math.hypot(event.clientX - active.x, event.clientY - active.y) <= dragThreshold && active.hit && active.hit === hit) onPick(hit);
+  };
+  const cancelDrag = (event) => {
+    if (drag?.id === event.pointerId) drag = null;
+    setHover(null);
+  };
+  const onPointerLeave = () => { if (!drag) setHover(null); };
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
-  canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", cancelDrag);
+  canvas.addEventListener("lostpointercapture", cancelDrag);
+  canvas.addEventListener("pointerleave", onPointerLeave);
 
   const onKeyDown = (event) => {
     if (currentStation || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d", "W", "A", "S", "D"].includes(event.key)) return;
@@ -382,8 +463,10 @@ export async function createWalkthrough(host, { onError = () => {} } = {}) {
     controls.removeEventListener("click", onMoveClick);
     canvas.removeEventListener("pointerdown", onPointerDown);
     canvas.removeEventListener("pointermove", onPointerMove);
-    canvas.removeEventListener("pointerup", endDrag);
-    canvas.removeEventListener("pointercancel", endDrag);
+    canvas.removeEventListener("pointerup", onPointerUp);
+    canvas.removeEventListener("pointercancel", cancelDrag);
+    canvas.removeEventListener("lostpointercapture", cancelDrag);
+    canvas.removeEventListener("pointerleave", onPointerLeave);
     host.removeEventListener("keydown", onKeyDown);
     canvas.removeEventListener("webglcontextlost", onContextLost);
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
@@ -399,6 +482,7 @@ export async function createWalkthrough(host, { onError = () => {} } = {}) {
     renderer.dispose();
     delete host.dataset.walkReady;
     delete host.dataset.walkPosition;
+    setHover(null);
     delete host.dataset.walkStation;
   }
 

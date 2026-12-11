@@ -61,6 +61,26 @@ try {
  const headingBefore = await page.locator('h1').innerText();
  check('Initial scene fills most of the viewport',await page.locator('[data-room-window]').evaluate(n=>n.getBoundingClientRect().height>=innerHeight*.8));
  check('Six objects navigate directly into project exhibits',await roomLinks.count()===6);
+ const monitor = await room.locator('[data-room-world]').evaluate(node=>{
+  const bounds=node.getBoundingClientRect();
+  return {x:bounds.left+bounds.width*590/1536,y:bounds.top+bounds.height*265/864};
+ });
+ await page.mouse.move(monitor.x,monitor.y);
+ check('Hover highlights the illustrated grid monitor itself',await room.locator('[data-room-window]').getAttribute('data-room-equipment-hover')==='microgrid');
+ const panBeforeEquipmentDrag=await room.locator('[data-room-world]').evaluate(node=>node.style.getPropertyValue('--room-pan-x'));
+ await page.mouse.down();
+ await page.mouse.move(monitor.x+74,monitor.y+5,{steps:5});
+ await page.mouse.up();
+ check('Dragging from equipment pans the room without opening a project',!(await roomPanel.isVisible())&&await room.locator('[data-room-world]').evaluate(node=>node.style.getPropertyValue('--room-pan-x'))!==panBeforeEquipmentDrag);
+ await room.locator('[data-room-reset]').click();
+ await room.locator('[data-room-world]').evaluate(node=>new Promise(resolve=>{
+  const frame=()=>{if(Math.abs(parseFloat(node.style.getPropertyValue('--room-pan-x')))<.1)resolve();else requestAnimationFrame(frame);};
+  frame();
+ }));
+ await page.mouse.click(monitor.x,monitor.y);
+ await page.waitForURL('**/#station-microgrid');
+ check('Clicking the monitor opens the same project as its label',(await getPanelHeading())==='Microgrid');
+ await room.locator('[data-room-back]').click();
  await page.locator('#site-nav [data-room-index-toggle]').click();
  check('Projects opens the index inside the scene',await roomIndex.isVisible());
  check('Workshop map offers six project locations',await roomIndex.locator('[data-room-map-pin]').count()===6);
@@ -269,9 +289,27 @@ try {
  check('Escape closes mobile navigation',!await page.locator('.mobile-nav').isVisible());
  check('At most three mobile header utilities',await page.locator('.header-actions button:visible').count()<=3);
  check('Mobile utility targets at least 44 pixels',await page.locator('.header-actions button:visible').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().width>=44&&n.getBoundingClientRect().height>=44)));
- const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const touchPage=await touchContext.newPage();
  await touchPage.goto(base+'/');
+ await touchPage.locator('[data-workshop][data-room-ready="true"]').waitFor();
+ const scope=await touchPage.locator('[data-room-world]').evaluate(node=>{
+  const bounds=node.getBoundingClientRect();
+  return {x:bounds.left+bounds.width*812/1536,y:bounds.top+bounds.height*329/864};
+ });
+ const beforeSwipe=await touchPage.locator('[data-room-world]').evaluate(node=>node.style.getPropertyValue('--room-pan-x'));
+ const touch=await touchContext.newCDPSession(touchPage);
+ const scopeLabel=await touchPage.locator('.room-hotspot[data-room-open="quality"] .room-hotspot-dot').boundingBox();
+ const swipeStart={x:scopeLabel.x+scopeLabel.width/2,y:scopeLabel.y+scopeLabel.height/2};
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[swipeStart]});
+ for(const distance of [12,30,60]) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:swipeStart.x-distance,y:swipeStart.y}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ check('A phone swipe starting on the oscilloscope label pans without opening it',!(await touchPage.locator('[data-room-panel]').isVisible())&&await touchPage.locator('[data-room-world]').evaluate(node=>node.style.getPropertyValue('--room-pan-x'))!==beforeSwipe);
+ await touchPage.getByRole('button',{name:'Reset view',exact:true}).tap();
+ await touchPage.touchscreen.tap(scope.x,scope.y);
+ await touchPage.waitForURL('**/#station-quality');
+ check('Tapping the oscilloscope opens its exhibit on a phone',await touchPage.locator('[data-room-brief="quality"]').isVisible());
+ await touchPage.locator('[data-room-back]').tap();
  await touchPage.locator('.room-mobile-index').tap();
  check('Mobile project index is available without panning',await touchPage.locator('[data-room-index]').isVisible());
  await touchPage.locator('[data-room-map-pin][data-room-open="trailhead"]').tap();

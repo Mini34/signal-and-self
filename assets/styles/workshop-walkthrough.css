@@ -19,6 +19,9 @@
   cursor: grab;
   touch-action: pan-y;
 }
+.room-walkthrough[data-walk-hover] canvas {
+  cursor: pointer;
+}
 .room-walkthrough canvas:active {
   cursor: grabbing;
 }
@@ -88,6 +91,13 @@
 }
 .room-walk-pin:hover {
   background: #2d4938;
+}
+.room-walk-pin[data-room-pointed] {
+  background: #e0edb6;
+  color: #192b21;
+}
+.room-walk-pin[data-room-pointed] span {
+  color: inherit;
 }
 .room-walk-pin:focus-visible,
 .room-walk-controls button:focus-visible {
