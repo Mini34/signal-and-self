@@ -11,11 +11,46 @@ from reflection_page import reflection_content
 from datetime import date
 from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from employer_lab import home_content, resume_content
+from project_case import PRESENTATION, project_case, project_social_image
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = 'https://mini34.github.io/signal-and-self/'
 VERSION = 'career-20260904'
 D = json.loads((ROOT / 'assets/data/citizenship-records.json').read_text(encoding='utf-8'))
+LEGACY_BASE = 'https://mini34.github.io/signal-and-self/'
+BASE = D['site']['baseUrl']
+BASE_PATH = urlsplit(BASE).path
+STANDALONE_PAGES = ('pages/engineering-demo.html', 'pages/project-spartan-apex-aries.html')
+ARCHIVE_KEYS = {'profile', 'notes', 'insights', 'journey', 'reflection'}
+ARCHIVE_PAGES = {
+    'pages/profile.html', 'pages/field-notes.html', 'pages/insights.html',
+    'pages/journey.html', 'pages/digital-citizen-reflection.html',
+}
+PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
+CAREER_CSS_VERSION = 'kinetic-cover-20261211'
+WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening', 'project-gallery', 'kinetic-cover')
+LEGACY_WORKSHOP_LINKS = '''<script id="legacy-workshop-links">
+(() => {
+  const benches = {
+    '#project-aries': 'aries',
+    '#project-pico': 'pico',
+    '#project-microgrid': 'microgrid',
+    '#project-quality': 'quality',
+    '#project-can': 'can'
+  };
+  const { hash, href, search } = location;
+  const bench = benches[hash];
+  if (hash !== '#workshop' && !bench) return;
+  const workshop = new URL('workshop/', href);
+  if (bench) workshop.searchParams.set('bench', bench);
+  const source = new URLSearchParams(search).get('from');
+  if (source) workshop.searchParams.set('from', source);
+  document.documentElement.dataset.workshopHandoff = 'true';
+  location.replace(workshop);
+})();
+</script>'''
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -50,22 +85,49 @@ def hero(kicker, title, description, extra=''):
     return f'<section class="page-hero site-shell"><p class="eyebrow">{e(kicker)}</p><h1>{e(title)}</h1><p class="page-lede">{e(description)}</p>{extra}</section>'
 
 def header(page, root):
-    routes = [('initiatives','Work','pages/initiatives.html'),('profile','About','pages/profile.html'),('notes','Field Notes','pages/field-notes.html'),('insights','Evidence','pages/insights.html'),('contact','Contact','index.html#contact')]
-    nav = ''.join(f'<a href="{url(path,root)}"'+(' aria-current="page"' if key==page else '')+f'>{label}</a>' for key,label,path in routes)
+    routes = [
+        ('workshop', 'Workshop', 'workshop/'),
+        ('initiatives', 'Projects', '#featured-work' if page == 'home' else 'pages/initiatives.html'),
+        ('resume', 'Résumé', 'pages/resume.html'),
+        ('contact', 'Contact', 'index.html#contact'),
+    ]
+    nav_items = []
+    for key, label, path in routes:
+        current = ' aria-current="page"' if key == page and key != 'home' else ''
+        nav_items.append(f'<a href="{url(path, root)}"{current}>{label}</a>')
+    nav = ''.join(nav_items)
+    brand_title = 'Signal &amp; Self' if page == 'home' else 'Mina Soliman'
+    mobile_links = ''
+    if page in {'home', 'case-study'}:
+        projects_path = '#featured-work' if page == 'home' else url('pages/initiatives.html', root)
+        mobile_links = (
+            f'<a class="room-mobile-index" href="{projects_path}">Projects</a>'
+            f'<a class="portfolio-mobile-resume" href="{root}pages/resume.html">Résumé</a>'
+        )
     return f'''<div class="site-header-wrap site-shell" id="site-header"><header class="site-header">
-      <a class="brand" href="{root}index.html" aria-label="S/S · Signal &amp; Self · Mina Soliman’s fieldbook · Home"><span class="brand-mark" aria-hidden="true">S/S</span><span class="brand-copy"><strong>Mina Soliman</strong><small>Signal &amp; Self · Engineering portfolio</small></span></a>
+      <a class="brand" href="{root}index.html" aria-label="S/S · Mina Soliman · Signal &amp; Self · Engineering portfolio home"><span class="brand-mark" aria-hidden="true">S/S</span><span class="brand-copy"><strong>{brand_title}</strong><small>Signal &amp; Self · Engineering portfolio</small></span></a>
       <nav class="site-nav" id="site-nav" aria-label="Primary navigation">{nav}</nav>
       <div class="header-actions">
-        <button class="icon-button search-control js-only" data-open-search type="button" aria-label="Search the fieldbook" hidden><span aria-hidden="true">⌕</span><span class="header-label">Search</span></button>
+        {mobile_links}
+        <button class="icon-button search-control js-only" data-open-search type="button" aria-label="Search the portfolio" hidden><span aria-hidden="true">⌕</span><span class="header-label">Search</span></button>
         <button class="icon-button settings-control js-only" data-open-personalize type="button" hidden><span class="desktop-label">Settings</span><span class="mobile-label">Account / Settings</span></button>
         <button class="icon-button account-button js-only" data-open-account data-account-control type="button" hidden><span data-account-label>Sign in</span></button>
         <details class="mobile-navigation" id="mobile-navigation"><summary class="menu-button">Menu</summary><nav class="mobile-nav" aria-label="Mobile navigation">{nav}</nav></details>
       </div></header></div>'''
 
-def footer(root):
+def footer(root, archived=False):
     return f'''<footer class="site-footer site-shell" id="site-footer"><div class="footer-bottom"><span>Signal &amp; Self · Mina Soliman</span><nav aria-label="Footer navigation">
-      {link('Journey','pages/journey.html',root)} {link('Privacy & Data','pages/privacy.html',root)} {link('GitHub',D['profile']['github'])} {link('Back to top ↑','#top')}
-      </nav><span>Updated {date.fromisoformat(D['site']['lastUpdated']).strftime('%B %Y')}</span></div></footer>'''
+      {link('Privacy & Data','pages/privacy.html',root)} {link('Source code',D['profile']['github'])} {link('Back to top ↑','#top')}
+      </nav></div>
+      {archive_nav(root) if archived else ''}
+      </footer>'''
+
+def archive_nav(root):
+    routes = [
+        ('About the fieldbook', 'pages/profile.html'), ('Field notes', 'pages/field-notes.html'),
+        ('Evidence', 'pages/insights.html'), ('Journey', 'pages/journey.html'),
+    ]
+    return '<nav class="footer-bottom" aria-label="Fieldbook archive">' + ' '.join(link(label, path, root) for label, path in routes) + '</nav>'
 
 def dialogs(root):
     audiences=''.join(f'<option value="{e(a["id"])}">{e(a["label"])}</option>' for a in D['personalization']['audiences'])
@@ -84,27 +146,61 @@ def dialogs(root):
  {link('Privacy & Data','pages/privacy.html',root)}</div></dialog>
 <dialog class="dialog account-dialog" id="account-dialog" aria-labelledby="account-title"><div class="dialog-inner">
  <div class="dialog-header"><div><p class="eyebrow">Optional session identity</p><h2 id="account-title">Sign in</h2></div><button class="dialog-close" data-close-dialog type="button" aria-label="Close account">×</button></div>
- <p>Sign in with Google to personalize your greeting during this browser session. Sign-in does not unlock private content or create a permanent account. Anonymous traffic and performance metrics are measured separately through Cloudflare Web Analytics.</p>
+ <p>Sign in with Google to personalize your greeting during this browser session. The greeting stays in this browser session. Website traffic metrics do not include Google profile data.</p>
  <div data-auth-signed-out><div id="google-signin-host" class="google-signin-host"></div></div>
  <p id="auth-status" class="auth-status" role="status">Google is contacted only after you open this account panel.</p>
  <ul class="privacy-list"><li>The email claim is ignored and the ID token is not stored.</li><li>Only display name, profile image, and session expiry are retained for this browser session.</li><li>Google identity and local preferences are never attached to Cloudflare analytics.</li></ul>
  <div data-auth-signed-in hidden><div class="signed-in-card"><img class="signed-in-avatar" data-account-avatar width="54" height="54" alt="" referrerpolicy="no-referrer" hidden><strong data-account-name></strong></div><button class="button button-quiet" data-sign-out type="button">Sign out</button></div>
  {link('Review privacy details','pages/privacy.html',root)}</div></dialog>
-<dialog class="dialog" id="search-dialog" aria-labelledby="search-title"><div class="dialog-inner"><div class="dialog-header"><h2 id="search-title">Search the fieldbook</h2><button class="dialog-close" data-close-dialog type="button" aria-label="Close search">×</button></div>
- <label class="form-field" for="global-search">Search projects, notes, and practice areas<input id="global-search" type="search" autocomplete="off"></label><div id="global-search-results" class="search-results" role="status"></div></div></dialog>
+<dialog class="dialog" id="search-dialog" aria-labelledby="search-title"><div class="dialog-inner"><div class="dialog-header"><h2 id="search-title">Search the portfolio</h2><button class="dialog-close" data-close-dialog type="button" aria-label="Close search">×</button></div>
+ <label class="form-field" for="global-search">Search projects and skills<input id="global-search" type="search" autocomplete="off"></label><div id="global-search-results" class="search-results" role="status"></div></div></dialog>
 <dialog class="dialog" id="reader-dialog" aria-labelledby="reader-title"><div class="dialog-inner"><div class="dialog-header"><h2 id="reader-title">Field note</h2><button class="dialog-close" data-close-dialog type="button" aria-label="Close field note">×</button></div><div id="reader-content"></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>'''
 
-def page(path, key, title, description, content, module=None, schema=None):
+def page(path, key, title, description, content, module=None, schema=None, social_image=None):
     root='../' if '/' in path else ''
-    auth_scripts = '' if key == 'reflection' else f'<script src="{root}assets/scripts/auth-config.js?v={VERSION}" defer></script><script src="{root}assets/scripts/auth.js?v={VERSION}" defer></script>'
+    show_auth = key in {'privacy', 'profile', 'notes', 'insights', 'journey'}
+    auth_scripts = '' if not show_auth else f'<script src="{root}assets/scripts/auth-config.js?v={VERSION}" defer></script><script src="{root}assets/scripts/auth.js?v={VERSION}" defer></script>'
     page_header, page_dialogs = header(key, root), dialogs(root)
-    if key == 'reflection':
+    if not show_auth:
         page_header = re.sub(r'<button[^>]*data-open-account[^>]*>.*?</button>', '', page_header, flags=re.S)
         page_header = page_header.replace('Account / Settings', 'Settings')
         page_dialogs = re.sub(r'<button[^>]*data-open-account[^>]*>.*?</button>', '', page_dialogs, flags=re.S)
         page_dialogs = re.sub(r'<dialog class="dialog account-dialog".*?</dialog>', '', page_dialogs, flags=re.S)
-    canonical=BASE+(path if path!='index.html' else '')
+    if key == 'home':
+        career_styles = f'<link rel="stylesheet" href="{root}assets/styles/workshop-home.css?v={CAREER_CSS_VERSION}">'
+    elif key in {'resume', 'case-study'}:
+        names = ('employer-lab',) if key == 'resume' else ('employer-lab', 'workshop-evidence', 'project-case')
+        career_styles = ''.join(
+            f'<link rel="stylesheet" href="{root}assets/styles/{name}.css?v={CAREER_CSS_VERSION}">'
+            for name in names
+        )
+    else:
+        career_styles = ''
+    career_modules = {
+        'home': ('kinetic-cover', 'pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence', 'project-gallery'),
+        'case-study': ('workshop-experiment-launcher', 'workshop-evidence'),
+    }
+    career_script = ''.join(
+        f'<script type="module" src="{root}assets/scripts/{name}.mjs?v={CAREER_CSS_VERSION}"></script>'
+        for name in career_modules.get(key, ())
+    )
+    fonts = '' if key == 'home' else f'<link rel="stylesheet" href="{root}assets/styles/fonts.css">'
+    noindex = '<meta name="robots" content="noindex,follow">' if key in ARCHIVE_KEYS or key == 'not-found' else ''
+    canonical = BASE + (path if path != 'index.html' else '')
+    default_social_art = 'workshop-room-social.webp' if (ROOT / 'assets/images/workshop-room-social.webp').is_file() else 'signal-and-self-og.png'
+    social_art = social_image or default_social_art
+    og_type = 'article' if key == 'case-study' else 'website'
+    if key == 'home':
+        social_art = 'pico-opening-hero.webp'
+        page_preloads = f'<link rel="preload" href="{root}assets/images/kinetic-cover-orb.webp" as="image" fetchpriority="high">'
+    else:
+        page_preloads = ''.join(
+            f'<link rel="preload" href="{root}assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>'
+            for font in ('newsreader-600', 'manrope-400')
+        )
+    theme_color = '#0b1417' if key in {'home', 'case-study'} else '#f4f0e8'
+    analytics = '' if key == 'reflection' else f'<script src="{root}assets/scripts/analytics.js?v=traffic-20261211-2" data-portfolio-analytics defer></script>'
     person={'@type':'Person','@id':BASE+'#mina','name':'Mina Soliman','url':BASE,'sameAs':[D['profile']['github'],D['profile']['linkedin']],'description':D['profile']['tagline']}
     structured={'@context':'https://schema.org','@graph':[person,{'@type':'WebSite','name':'Signal & Self','url':BASE,'author':{'@id':BASE+'#mina'}}]}
     if key!='home': structured['@graph'].append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'Home','item':BASE},{'@type':'ListItem','position':2,'name':title.split(' — ')[0],'item':canonical}]})
@@ -112,45 +208,41 @@ def page(path, key, title, description, content, module=None, schema=None):
     output=f'''<!doctype html>
 <!-- Generated by tools/build_site.py; edit the records or generator, then regenerate. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)}</title><meta name="description" content="{e(description)}"><meta name="theme-color" content="#f4f0e8"><meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="canonical" href="{canonical}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}"><meta property="og:type" content="website"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{BASE}assets/images/signal-and-self-og.png">
+<title>{e(title)}</title><meta name="description" content="{e(description)}"><meta name="theme-color" content="{theme_color}">{noindex}<meta name="referrer" content="strict-origin-when-cross-origin">{LEGACY_WORKSHOP_LINKS if key == 'home' else ''}
+<link rel="canonical" href="{canonical}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}"><meta property="og:type" content="{og_type}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{BASE}assets/images/{social_art}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(description)}">
 <link rel="icon" href="{root}assets/images/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="{root}assets/fonts/newsreader-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{root}assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{root}assets/styles/fonts.css">
-<link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">{chr(10)+f'<link rel="stylesheet" href="{root}assets/styles/home.css?v=workbench-20261210">' if key=='home' else ''}
-<script src="{root}assets/scripts/portfolio.js?v={VERSION}" defer></script>
+{page_preloads}
+{fonts}
+<link rel="stylesheet" href="{root}assets/styles/portfolio.css?v={VERSION}">
+{career_styles}
+<script src="{root}assets/scripts/portfolio.js?v={CAREER_CSS_VERSION if key == 'home' else VERSION}" defer></script>
 {auth_scripts}
+{career_script}
 {f'<script src="{root}assets/scripts/{module}.js?v={VERSION}" defer></script>' if module else ''}
 <script type="application/ld+json">{json.dumps(structured,ensure_ascii=False).replace('<','\\u003c')}</script>
 </head><body id="top" data-page="{key}" data-root="{root or '.'}"><a class="skip-link" href="#main-content">Skip to content</a>
-{page_header}<main id="main-content" tabindex="-1">{content}</main>{footer(root)}{page_dialogs}
-<!-- Aggregate analytics load independently of optional identity, on production only. -->
-<script src="{root}assets/scripts/analytics.js?v=reflection-20261004" defer></script></body></html>
+{page_header}<main id="main-content" tabindex="-1">{content}</main>{footer(root, key in ARCHIVE_KEYS)}{page_dialogs}
+<!-- Website analytics run independently of optional identity on configured public deployments. -->
+{analytics}</body></html>
 '''
-    OUTPUT[path]=output
+    OUTPUT[path] = '\n'.join(line.rstrip() for line in output.splitlines()) + '\n'
 
 def save_button(item):
     return f'<button class="save-button js-only" type="button" data-save-item="{e(item["id"])}" aria-label="Save {e(item["title"])}" aria-pressed="false" hidden>◇</button>'
 
-def project_card(p,root='',compact=False):
+def project_card(p,root=''):
     tested=p['type']=='engineering-build'
     badge=p.get('statusLabel','Completed · Tested' if tested else p['status'])
     body=f'<p class="project-problem">{e(p.get("problem",p["description"]))}</p>'
     if tested:
         body+=f'<dl class="project-evidence"><dt>Built</dt><dd>{e(p["built"])}</dd><dt>Evidence</dt><dd>{e(p["evidence"])}</dd><dt>Boundary</dt><dd>{e(p["limitations"])}</dd></dl>'
     else: body+=f'<p class="project-impact">{e(p["impact"])}</p>'
-    details=''
-    if not compact:
-        role=f'<p><strong>My role:</strong> {e(p["role"])}</p>' if p.get('role') else ''
-        details=f'<details><summary>Project context</summary>{role}<p>{e(p["impact"])}</p></details>'
+    role=f'<p><strong>My role:</strong> {e(p["role"])}</p>' if p.get('role') else ''
+    details=f'<details><summary>Project context</summary>{role}<p>{e(p["impact"])}</p></details>'
     action=link('Read case study',p['caseStudyPath'],root,'button button-quiet') if tested else ''
-    image=''
-    if compact and p.get('image'):
-        image=f'<figure class="project-photo"><a href="{url(p["image"],root)}" aria-label="View full annotated Pico 2 W prototype photograph"><img src="{url(p["image"],root)}" width="{p["imageWidth"]}" height="{p["imageHeight"]}" alt="{e(p["imageAlt"])}" loading="lazy"></a><figcaption>From circuit theory to the workbench · {link("View the annotated prototype",p["image"],root)}</figcaption></figure>'
-    return f'''<article class="card project-card{' lead-project' if image else ''}" id="{e(p['id'])}" data-project-type="{e(p['type'])}" data-featured="{str(bool(p.get('featured'))).lower()}" data-status="{e(p['status'])}">{image}<div class="project-content">
-    <div class="card-topline"><span class="status-badge" data-status="{e(p['status'])}">{e(badge)}</span>{save_button(p) if not compact else ''}</div>
+    return f'''<article class="card project-card" id="{e(p['id'])}" data-project-type="{e(p['type'])}" data-featured="{str(bool(p.get('featured'))).lower()}" data-status="{e(p['status'])}"><div class="project-content">
+    <div class="card-topline"><span class="status-badge" data-status="{e(p['status'])}">{e(badge)}</span>{save_button(p)}</div>
     <p class="mono-label project-domain">{e(p.get('domain',TYPES[p['type']]))}{' · '+str(p['year']) if p.get('year') else ''}</p><h3>{e(p['title'])}</h3>{body}{details}{tags(p['skills'])}
     <div class="button-row">{action}{link('Repository' if tested else p['linkLabel'],p['link'],root,'button button-small')}</div></div></article>'''
 
@@ -167,66 +259,33 @@ def curated(root, count=3):
     selected=[n for n in NOTES if n.get('startHere')][:count]
     return '<div class="card-grid">'+''.join(f'<article class="card"><p class="card-date">{dt(n["date"])} · {e(n["readTime"])}</p><h3>{link(n["title"],"pages/field-notes.html#"+n["id"],root)}</h3><p>{e(n["takeaway"])}</p></article>' for n in selected)+'</div>'
 
-def workbench():
-    stations = (
-        ('aries', 'Aries robot', 'Team 18444', 'pages/project-spartan-apex-aries.html'),
-        ('pico', 'Pico 2 W lab tool', 'Bench measurements', 'pages/project-pico-2w-ee-lab-tool.html'),
-        ('microgrid', 'Microgrid simulator', 'Try an outage', 'pages/engineering-demo.html?focus=power#simulator'),
-        ('quality', 'Power Quality Lab', 'Waveform analysis', 'pages/project-power-quality-lab.html'),
-    )
-    links = ''.join(
-        f'<a class="station station-{station}" href="{e(path)}"><span class="station-marker" aria-hidden="true"></span><span><strong>{e(title)}</strong> <small>{e(detail)}</small></span></a>'
-        for station, title, detail, path in stations
-    )
-    return f'''<section class="workbench site-shell" id="workbench" aria-labelledby="workbench-title">
-      <div class="workbench-scene">
-        <img class="workbench-image" src="assets/images/engineering-workbench.webp" width="1672" height="941" alt="" fetchpriority="high">
-        <div class="workbench-intro">
-          <p class="eyebrow">Electrical Engineering · University of Toronto</p>
-          <h1 id="workbench-title">Mina Soliman</h1>
-          <p>Select a station to explore my engineering projects.</p>
-        </div>
-        <nav class="workbench-stations" aria-label="Workbench projects">{links}</nav>
-      </div>
-      <div class="workbench-footer">
-        <span>Illustrated workbench</span>
-        <div class="workbench-actions"><a href="pages/engineering-demo.html">Try the engineering demo</a><a href="#featured-work">Browse featured projects</a>
-        <button class="motion-toggle js-only" type="button" data-toggle-motion hidden>Pause animation</button></div>
-      </div>
-    </section>'''
-
 def home():
-    compass='''<div class="hero-visual" role="img" aria-label="Digital citizenship compass: verify, protect, build, and reflect. Skill plus care creates trust."><div class="orbit-stage" aria-hidden="true"><div class="orbit-core"><strong>Skill + care = trust</strong></div><span class="orbit-label">Verify</span><span class="orbit-label">Protect</span><span class="orbit-label">Build</span><span class="orbit-label">Reflect</span><span class="orbit-note">Current question → How can the safer choice become the easier default?</span></div></div>'''
-    intro='<div class="reading-progress" aria-hidden="true"></div>'+workbench()
-    phrases=D['site']['movingBar']
-    strip=''.join(f'<span>{e(text)}</span>' for text in phrases)
-    intro+=f'<div class="signal-strip" tabindex="0" role="region" aria-label="Engineering interests; focus to pause"><div class="signal-strip-track"><div class="signal-strip-group">{strip}</div><div class="signal-strip-group" aria-hidden="true">{strip}</div></div></div>'
-    intro+=section('01 / Featured engineering work','From the workbench to the code.','<div class="project-grid">'+''.join(project_card(p,compact=True) for p in FEATURED)+'</div>','A hands-on Pico 2 W lab tool leads three engineering simulations. Explore the hardware, measurements, code, and documented limits.','featured-work')
-    skills=[
-        ('Embedded systems & instrumentation','MicroPython · Pico 2 W · I²C · INA219','Five operating modes connect circuit measurements, an OLED display, a Wi-Fi dashboard, and experiment logs.','Pico 2 W case study','pages/project-pico-2w-ee-lab-tool.html'),
-        ('Power systems & analysis','Python · waveform analysis · dispatch logic','RMS and power-factor analysis, plus constrained solar, battery, and grid dispatch with explicit unserved load.','Power quality case study','pages/project-power-quality-lab.html'),
-        ('Testing & fault investigation','Automated tests · synthetic data · explainable rules','Inspectable CAN anomaly findings and deterministic simulation inputs make behavior and failure cases easier to review.','CAN bus case study','pages/project-can-bus-anomaly-lab.html'),
-    ]
-    skill_cards='<div class="card-grid">'+''.join(f'<article class="card"><p class="mono-label">{e(stack)}</p><h3>{e(title)}</h3><p>{e(proof)}</p>{link(label,path,cls="button button-quiet")}</article>' for title,stack,proof,label,path in skills)+'</div>'
-    intro+=section('02 / Skills in practice','What I can bring to an engineering team.',skill_cards,'Skills demonstrated in the projects above, with code and case studies to inspect.','skills')
-    intro+=section('03 / Let’s connect','Have a Summer 2027 opportunity?',f'<p class="contact-copy">I’m looking for an engineering internship where I can contribute to embedded systems, electrical testing, power and energy, or technical software. Reach me on LinkedIn to discuss a role and request a tailored résumé.</p><div class="button-row">{link("Connect on LinkedIn",D["profile"]["linkedin"],cls="button button-primary")}{link("Review my GitHub",D["profile"]["github"],cls="button button-quiet")}{link("More about me","pages/profile.html",cls="button button-quiet")}</div>','University of Toronto · Electrical Engineering · First year, 2026–27','contact')
-    framework=f'''<div class="fieldbook-intro"><div><p class="eyebrow">04 / Why Signal &amp; Self exists</p><h2>Skill matters.<br><span class="serif-italic">So does judgment.</span></h2><p>Engineering work raises human questions: what can I verify, who should I protect, what can I build, and what should change after reflection?</p><p>This fieldbook keeps those questions beside the code.</p><a class="button button-quiet" href="pages/profile.html#framework">Explore the framework</a></div>{compass}</div>'''
-    activity_link = '<p>Try the Digital Citizen Reflection activity: examine one habit, read the evidence, and choose a change.</p>'+link('Start your reflection','pages/digital-citizen-reflection.html',cls='button button-primary') if REFLECTION_ACTIVE else ''
-    intro+=f'<section class="section site-shell" id="fieldbook">{framework}{activity_link}</section>'
-    intro+=f'<nav class="proof-strip site-shell" aria-label="Evidence collections">{link(str(len(FEATURED))+" featured projects","pages/initiatives.html")}{link(str(len(PROJECTS))+" initiatives","pages/initiatives.html#all-work")}{link(str(len(NOTES))+" field notes","pages/field-notes.html")}<span>Updated {date.fromisoformat(D["site"]["lastUpdated"]).strftime("%B %Y")}</span></nav>'
-    now='<div class="card-grid">'+''.join(f'<article class="card"><p class="mono-label">{label}</p><h3>{e(D["now"][key])}</h3></article>' for label,key in [('Learning','learning'),('Building','building'),('Open question','question')])+'</div>'
-    intro+=section('05 / Current focus','A few questions worth following.',now,f'Last reported {dt(D["now"]["asOf"])}.','now')
-    intro+=section('06 / Selected field notes','The thinking behind the work.',curated(''),'A starting point for privacy, accessibility, and responsible AI.','selected-notes')
+    page(
+        'index.html', 'home', 'Mina Soliman — Electrical Engineering Portfolio',
+        'University of Toronto Electrical Engineering student seeking Summer 2027 internships. Explore my engineering workshop, project evidence, simulations, and résumé.',
+        home_content(FEATURED, PRESENTATION),
+    )
 
-    page('index.html','home','Mina Soliman — Electrical Engineering | Summer 2027 Internships','University of Toronto Electrical Engineering student seeking Summer 2027 internships. Explore embedded hardware, power-system simulations, Python testing, and project evidence.',intro,'home')
+
+def resume():
+    page(
+        'pages/resume.html', 'resume', 'Résumé — Mina Soliman',
+        'Education, selected electrical engineering projects, and technical skills for Mina Soliman.',
+        resume_content(PDF_AVAILABLE),
+    )
+
 
 def work():
-    content=hero('Work · public evidence','Engineering, with the decisions left in.',f'{len(FEATURED)} featured engineering builds lead a collection of {len(PROJECTS)} initiatives. Smaller tools and explorations have their own place.')
-    content+='<div class="site-shell">'+link('Aries · Spartan Apex Robotics','project-spartan-apex-aries.html',cls='button button-quiet')+'</div>'
+    content=hero('Projects','Engineering projects', 'Browse instrumentation, power systems, software, and testing. Open a case study to see the design decisions, evidence, and limitations.')
+    content += '<div class="site-shell">' + link('Aries · Spartan Apex Robotics', 'project-spartan-apex-aries.html', cls='button button-quiet') + '</div>'
     controls='''<div class="filter-toolbar js-only" hidden><label class="form-field" for="project-search">Search projects or skills<input type="search" id="project-search"></label><label class="form-field" for="project-type">Project type<select id="project-type"><option value="featured">Featured projects</option><option value="engineering-build">All engineering builds</option><option value="all">All types</option><option value="responsible-tech-tool">Responsible-tech tools</option><option value="exploration">Explorations & plans</option></select></label><label class="form-field" for="project-status">Status<select id="project-status"><option value="all">All statuses</option><option>Completed</option><option>Ongoing</option><option>Planned</option></select></label><label class="saved-filter"><input id="project-saved" type="checkbox"> Saved only</label></div>'''
     content+=f'<section class="section site-shell" id="all-work">{controls}<p id="project-result-count" role="status">{len(PROJECTS)} initiatives</p>'
     for type,label in TYPES.items():
+        if type != 'engineering-build':
+            content += f'<details class="archived-projects" data-archived-projects="{type}"><summary>{e(label)} · Archive</summary>'
         content+=f'<section class="project-group" data-group="{type}"><h2>{label}</h2><div class="project-grid">'+''.join(project_card(p,'../') for p in PROJECTS if p['type']==type)+'</div></section>'
+        if type != 'engineering-build':
+            content += '</details>'
     content+='<p id="project-empty" class="empty-state" hidden>No projects match. Try all types or a broader search.</p></section>'
     page('pages/initiatives.html','initiatives','Work — Signal & Self',f'{len(PROJECTS)} initiatives: {len(FEATURED)} featured engineering builds, responsible-technology tools, and clearly labelled explorations.',content,'collections')
 
@@ -287,30 +346,40 @@ def journey():
     page('pages/journey.html','journey','Journey — Signal & Self',f'A historical journey log of {len(UPDATES)} updates showing how Signal & Self grew through projects, reflections, and contributions.',content,'collections')
 
 def privacy():
-    content=hero('Privacy & Data','Small data. Clear purpose. Real control.','Every project and field note is public. Sign-in is optional, and aggregate analytics run independently of it.')
-    boundaries=[('Anonymous aggregate analytics','Cloudflare Web Analytics measures aggregate visits, page views, paths, referrals, devices, countries, browsers, operating systems, and performance on the production site. It works for visitors who never sign in. The site adds no analytics cookies.','Production only'),('Device-local personalization','Theme, audience, optional name and goal, and saved items remain in localStorage on this device. Settings let you reset preferences and clear saved items. These values are never forwarded to Cloudflare.','Visitor controlled'),('Session-only Google identity','Google Identity Services loads only when you deliberately open Sign in. The site ignores the email claim, discards the ID token, and retains only display name, profile image, and expiry in sessionStorage. Sign-out clears this session viewer data.','Optional'),('Persistent named viewer tracking','Not implemented. There is no database of visitors, permanent site account, account history, private content, cloud synchronization, or named analytics. Google profile data and stable Google identifiers are never attached to Cloudflare analytics.','No backend')]
+    content=hero('Privacy & Data','How this portfolio uses data.','Every project and field note is public. Sign-in is optional. Traffic measurements run independently of sign-in.')
+    boundaries=[
+        ('Portfolio traffic', 'On configured deployments, private visit logs help the site owner see where visitors arrive from and which projects they explore. They can include the page, time, referral domain or public link label, device and browser category, approximate country or region, and the network IP address supplied by Cloudflare. Cloudflare Web Analytics also measures aggregate traffic and performance on the GitHub Pages address.', 'Production only'),
+        ('Access and retention', 'Only authorized site administrators can view the private traffic report. IP addresses appear in active visit logs for up to seven days. Visit records expire after 90 days. Cloudflare keeps a rolling database recovery window. Global Privacy Control or Do Not Track disables the site’s traffic collection. This site adds no analytics cookies.', 'Private logs'),
+        ('Device-local personalization', 'Theme, audience, optional name and goal, and saved items stay on this device. Settings let you reset preferences and clear saved items.', 'Visitor controlled'),
+        ('Session-only Google identity', 'Google Identity Services loads when you open Sign in. The site retains the display name, profile image, and session expiry in this browser for the greeting. Sign out to clear them. The email address, Google ID and profile details stay out of traffic metrics.', 'Optional'),
+    ]
     content+=section('Four distinct boundaries','What happens to each kind of data.','<div class="card-grid two-up">'+''.join(f'<article class="card"><p class="mono-label">{e(c)}</p><h3>{e(a)}</h3><p>{e(b)}</p></article>' for a,b,c in boundaries)+'</div>')
-    content+=section('External requests','Know when another service is contacted.','<div class="panel"><p>GitHub Pages serves these public files. Typefaces are served with the site; opening a page does not contact Google Fonts. Cloudflare’s beacon is loaded only on mini34.github.io, never in local previews. Blocking a font, analytics, or identity request does not gate the portfolio.</p><p>Opening the account panel contacts Google to load its sign-in interface. Choosing an account is a further action. Google receives the requests needed for that interface; session personalization here does not provide authentication for private content.</p><p>A profile image may be requested from Google after sign-in. The image request uses a no-referrer policy. External links navigate in the same tab unless you choose otherwise.</p><p>Cloudflare analytics use their standard aggregate beacon configuration. No visitor identity, local name, goal, saved-item list, or audience is sent as custom analytics data.</p></div>')
+    content+=section('External requests','When the site contacts another service.','<div class="panel"><p>GitHub Pages serves the portfolio and its typefaces. Cloudflare supplies traffic measurements on configured public deployments. The portfolio remains usable if you block traffic measurements.</p><p>Opening the account panel contacts Google to load sign-in. After you choose an account, Google may serve a profile image with a no-referrer policy.</p><p>Visit logs use the referring hostname and a short list of public source labels. Private preferences, sign-in details, full referrer URLs, and résumé contents stay out of traffic records.</p></div>')
     content+=section('Your controls','Choose how personal this visit feels.','<div class="button-row js-only" hidden><button class="button button-primary" type="button" data-open-personalize>Open Settings</button><button class="button button-quiet" type="button" data-open-account>Review sign-in</button></div><p>Clearing browser storage also resets local settings and saved items. If storage is blocked, the public content remains readable and preferences can be used temporarily on the current page.</p>'+link('Inspect the source','https://github.com/Mini34/signal-and-self',cls='button button-quiet'))
     if REFLECTION_ACTIVE: content+=section('Digital Citizen Reflection','Your reflection stays with you.','<p>Reflection answers remain in memory until you enable Save on this device. Then drafts save automatically under a separate browser-storage key. Resume opens a saved draft; disabling saving removes it while keeping the current answers on the page. Clear reflection removes both. Clearing browser data also removes saved drafts. Storage does not synchronize between browsers or devices, and people sharing the same browser profile may see saved drafts.</p><p>If browser storage is blocked, the activity continues temporarily and reports that saving failed. Text downloads and printouts contain the answers you choose to keep; store or share those files with care.</p><p>The reflection page loads no Cloudflare beacon or Google identity scripts. Answers are never added to URLs, analytics, network requests, or sign-in state. Source links leave the activity with no referrer. The page has no submission endpoint or cloud account.</p>'+link('Open the activity','pages/digital-citizen-reflection.html','../','button button-quiet'))
     if REFLECTION_ACTIVE and (ROOT/'assets/scripts/guidance.js').exists():
         content+=section('Optional prepared help','You choose when to use a draft.','<p>Guided help uses prepared prompts in this browser. It has no external AI processing. An empty focused field or repeated missing-answer checks may offer help without opening it. No thanks stops further offers for this visit. Unfinished helper responses remain temporary; accepted text follows the reflection saving controls. The activity does not read portfolio identity or personalization.</p>')
-    page('pages/privacy.html','privacy','Privacy & Data — Signal & Self','How Signal & Self separates anonymous aggregate analytics, device-local preferences, and optional session-only Google identity. No persistent named visitor tracking.',content)
+    page('pages/privacy.html','privacy','Privacy & Data — Signal & Self','How Signal & Self measures portfolio traffic and handles preferences and optional sign-in.',content)
 
 def case_studies():
+    projects = {p['id']: p for p in ENGINEERING}
     for p in ENGINEERING:
-        badge=p.get('statusLabel','Completed · Tested')
-        content=hero(p['domain'],p['title'],p['problem'],f'<p class="status-badge" data-status="{p["status"]}">{badge} · {p["year"]}</p>')
-        if p['id'] == 'project-microgrid-controller-sim':
-            content+='<div class="site-shell">'+link("Try the outage simulator","engineering-demo.html?focus=power#simulator",cls="button button-primary")+'</div>'
-        if p.get('image'):
-            content+=f'<figure class="case-photo site-shell"><img src="../{p["image"]}" width="{p["imageWidth"]}" height="{p["imageHeight"]}" alt="{e(p["imageAlt"])}" loading="lazy"><figcaption>Real prototype photograph with component callouts and two original close-up insets; leaders do not indicate electrical connections. {link("Original overview",p["imageOriginalSource"])} · {link("Capacitor close-up",p["imageCapacitorSource"])} · {link("Load-resistor close-up",p["imageResistorSource"])} · {link("Image accuracy review",p["imageReviewSource"])}.</figcaption></figure>'
-        headings=[('Context','impact'),('Design problem','problem'),('Approach','approach'),('Validation','evidence'),('Result','result'),('Limitations','limitations'),('What I would improve next','nextStep')]
-        content+='<div class="case-article site-shell">'+''.join(f'<section><h2>{label}</h2><p>{e(p[key])}</p></section>' for label,key in headings)
-        if p.get('role'): content+=f'<section><h2>My role</h2><p>{e(p["role"])}</p></section>'
-        content+=f'<section><h2>Repository & documentation</h2><p>Documentation checked {dt(p["evidenceCheckedAt"])}. The summaries describe the repository’s validation approach; they do not claim new hardware or deployment results.</p><div class="button-row">{link("Repository",p["repository"],cls="button button-primary")}{link("README",p["documentation"],cls="button button-quiet")}</div></section><section><h2>Related field notes</h2>{note_links(p["relatedNotes"],"../")}</section>{link("All engineering work","pages/initiatives.html","../","button button-quiet")}</div>'
-        schema={'@type':'SoftwareSourceCode','name':p['title'],'description':p['built'],'codeRepository':p['repository'],'programmingLanguage':p.get('programmingLanguage','Python'),'author':{'@id':BASE+'#mina'},'url':BASE+p['caseStudyPath']}
-        page(p['caseStudyPath'],'case-study',p['title']+' — Signal & Self',p['built'],content,schema=schema)
+        related = projects[PRESENTATION[p['id']]['related']]
+        content = project_case(p, related, dt(p['evidenceCheckedAt']))
+        schema = {
+            '@type': 'SoftwareSourceCode',
+            'name': p['title'],
+            'description': p['built'],
+            'codeRepository': p['repository'],
+            'programmingLanguage': p.get('programmingLanguage', 'Python'),
+            'author': {'@id': BASE + '#mina'},
+            'url': BASE + p['caseStudyPath'],
+        }
+        page(
+            p['caseStudyPath'], 'case-study', p['title'] + ' — Signal & Self', p['built'],
+            content, schema=schema, social_image=project_social_image(p),
+        )
+
 
 def reflection():
     if not REFLECTION_ACTIVE:
@@ -326,30 +395,38 @@ def reflection():
 
 
 def generate():
+    if urlsplit(BASE).scheme != 'https' or not urlsplit(BASE).hostname or not BASE.endswith('/'):
+        raise ValueError('Site base URL must be an HTTPS URL ending in /')
     if REFLECTION_SITE['mode'] not in {'portfolio','dedicated'}:raise ValueError('Unknown reflection site mode')
-    home(); work(); about(); notes(); evidence(); journey(); privacy(); case_studies(); reflection()
-    page('404.html','not-found','Page not found — Signal & Self','Return to Mina Soliman’s engineering work, field notes, or homepage.',hero('404','This page is off the map.','The link may have moved. Your next useful path is still here.',f'<div class="button-row">{link("Home",BASE,cls="button button-primary")}{link("Engineering work",BASE+"pages/initiatives.html",cls="button button-quiet")}</div>'))
+    style_dir = ROOT / 'assets/styles'
+    OUTPUT['assets/styles/workshop-home.css'] = '/* Generated by tools/build_site.py. Edit the source stylesheets. */\n' + '\n'.join(
+        f'\n/* {name}.css */\n{(style_dir / f"{name}.css").read_text(encoding="utf-8").rstrip()}\n'
+        for name in WORKSHOP_STYLES
+    )
+    home(); work(); resume(); about(); notes(); evidence(); journey(); privacy(); case_studies(); reflection()
+    page('404.html','not-found','Page not found — Signal & Self','Return to Mina Soliman’s portfolio, engineering work, or résumé.',hero('404','This page is off the map.','The link may have moved. Your next useful path is still here.',f'<div class="button-row">{link("Home",BASE,cls="button button-primary")}{link("Engineering work",BASE+"pages/initiatives.html",cls="button button-quiet")}</div>'))
     # A project Pages 404 can be served at arbitrary path depth; asset URLs must be absolute.
-    for path in ('assets/','index.html','pages/'):
-        OUTPUT['404.html']=OUTPUT['404.html'].replace(f'="{path}',f'="/signal-and-self/{path}')
-    OUTPUT['404.html']=OUTPUT['404.html'].replace('data-root="."','data-root="/signal-and-self/"')
-    search=[]
-    search.append({'title':'Engineering Demo','type':'Interactive project','terms':'microgrid outage battery dispatch power portfolio', 'href':'pages/engineering-demo.html'})
-    search.append({'title':'Aries | Spartan Apex Robotics','type':'Team project','terms':'FIRST Tech Challenge FTC 18444 robot intake CAD', 'href':'pages/project-spartan-apex-aries.html'})
-    if REFLECTION_ACTIVE: search.append({'title':'Digital Citizen Reflection','type':'Guided activity','terms':'Observe evaluate identify act screen time attention social media privacy news information AI action plan','href':'pages/digital-citizen-reflection.html'})
-    for n in NOTES:
-        search.append({'title':n['title'],'type':'Field note','terms':' '.join([n['title'],n['category'],*n['tags'],*n['content']]),'href':'pages/field-notes.html#'+n['id']})
-    for p in PROJECTS:
-        search.append({'title':p['title'],'type':'Work','terms':' '.join([p['title'],p['description'],*p['skills']]),'href':p.get('caseStudyPath','pages/initiatives.html#'+p['id'])})
-    for a in D['categories']:
-        search.append({'title':a['title'],'type':'Practice area','terms':a['description']+' '+a['focus'],'href':'pages/profile.html#framework'})
+    for path in ('assets/', 'index.html', 'pages/', 'workshop/'):
+        OUTPUT['404.html']=OUTPUT['404.html'].replace(f'="{path}',f'="{BASE_PATH}{path}')
+    OUTPUT['404.html']=OUTPUT['404.html'].replace('data-root="."',f'data-root="{BASE_PATH}"')
+    search = [
+        {'title':'Aries · Spartan Apex Robotics', 'type':'Team project', 'terms':'FIRST Tech Challenge FTC 18444 robot intake chassis', 'href':'pages/project-spartan-apex-aries.html'},
+        {'title':'Engineering Workshop', 'type':'Interactive portfolio', 'terms':'pico microgrid outage battery dispatch power waveform instrumentation testing CAN Aries Trailhead', 'href':'workshop/'},
+        {'title':'Résumé', 'type':'Education and experience', 'terms':'mina soliman resume University of Toronto electrical engineering PEY internships skills contact', 'href':'pages/resume.html'},
+    ]
+    for project in ENGINEERING:
+        search.append({
+            'title':project['title'], 'type':'Project',
+            'terms':' '.join([project['title'], project['description'], *project['skills']]),
+            'href':project['caseStudyPath'],
+        })
     OUTPUT['assets/data/search.json']=json.dumps(search,ensure_ascii=False,separators=(',',':'))+'\n'
     OUTPUT['assets/data/site.json']=json.dumps({k:D[k] for k in ('site','personalization')},ensure_ascii=False,separators=(',',':'))+'\n'
     OUTPUT['assets/data/evidence.json']=json.dumps({'periods':D['dashboard']['periods'],'adoption':D['dashboard']['digitalAdoption'],'regions':REGIONS},ensure_ascii=False,separators=(',',':'))+'\n'
-    paths=[path for path in OUTPUT if path.endswith('.html') and path!='404.html' and (REFLECTION_ACTIVE or path!='pages/digital-citizen-reflection.html')]
+    paths=[path for path in OUTPUT if path.endswith('.html') and path!='404.html' and path not in ARCHIVE_PAGES]
     portfolio_urls=''.join(f'<url><loc>{BASE+(path if path!="index.html" else "")}</loc><lastmod>{D["site"]["lastUpdated"]}</lastmod></url>' for path in paths)
-    standalone_pages = ('pages/engineering-demo.html', 'pages/project-spartan-apex-aries.html')
-    portfolio_urls += ''.join(f'<url><loc>{BASE}{path}</loc></url>' for path in standalone_pages)
+    portfolio_urls += ''.join(f'<url><loc>{BASE}{path}</loc></url>' for path in STANDALONE_PAGES)
+    portfolio_urls += f'<url><loc>{BASE}workshop/</loc></url>'
     OUTPUT['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+portfolio_urls+'</urlset>\n'
     OUTPUT['robots.txt']=f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     OUTPUT['assets/data/collection-counts.json']=json.dumps({'projects':len(PROJECTS),'featuredProjects':len(FEATURED),'engineeringProjects':len(ENGINEERING),'notes':len(NOTES),'updates':len(UPDATES)},indent=2)+'\n'

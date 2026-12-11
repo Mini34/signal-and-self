@@ -5,16 +5,23 @@
   const page = document.body.dataset.page;
   if (page === 'initiatives') {
     const cards = $$('.project-card');
+    const archives = $$('[data-archived-projects]');
     function filter() {
-      const term = $('#project-search').value.trim().toLowerCase(); let count = 0;
+      const term = $('#project-search').value.trim().toLowerCase();
+      const type = $('#project-type').value;
+      let count = 0;
       cards.forEach(card => {
-        const type = $('#project-type').value;
         const visible = (type === 'all' || card.dataset.projectType === type || (type === 'featured' && card.dataset.featured === 'true'))
           && ($('#project-status').value === 'all' || card.dataset.status === $('#project-status').value)
           && (!$('#project-saved').checked || saved.has(card.id)) && card.textContent.toLowerCase().includes(term);
         card.hidden = !visible; if (visible) count++;
       });
       $$('.project-group').forEach(group => { group.hidden = !$('.project-card:not([hidden])', group); });
+      archives.forEach(archive => {
+        archive.hidden = !$('.project-card:not([hidden])', archive);
+        if (!archive.hidden) archive.open = type === archive.dataset.archivedProjects || Boolean(term) ||
+          $('#project-saved').checked || Array.from(archive.querySelectorAll('.project-card')).some(card => '#' + card.id === location.hash);
+      });
       $('#project-empty').hidden = count !== 0; $('#project-result-count').textContent = `${count} of ${cards.length} initiatives`;
     }
     function revealHash() {

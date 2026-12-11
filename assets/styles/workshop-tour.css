@@ -1,0 +1,430 @@
+/* Guided routes share the workshop's quiet, editorial palette. */
+.room-identity .room-tour-trigger,
+.lab-quicklinks .room-tour-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid #c6d9a7;
+  border-radius: 3px;
+  color: #f5f5e9;
+  font: 750 .78rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+}
+.room-identity .room-tour-trigger {
+  margin-top: .75rem;
+  background: #1d382b;
+}
+.room-identity .room-tour-trigger:hover,
+.lab-quicklinks .room-tour-trigger:hover {
+  background: #f1f7d8;
+  color: #192b21;
+}
+.room-index-views {
+  display: flex;
+  gap: .35rem;
+  margin: 1rem 0 1.25rem;
+  padding: .25rem;
+  border: 1px solid #69846d;
+  border-radius: 4px;
+  background: #10241b;
+}
+.room-index-view {
+  flex: 1;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #e2eddf;
+  font: 750 .82rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.room-index-view[aria-pressed="true"] {
+  background: #d9ebac;
+  color: #17291e;
+}
+.room-index-view:not([aria-pressed="true"]):hover {
+  background: #2c4938;
+}
+.room-tour-picker[hidden],
+.room-tour-step[hidden],
+.room-tour-trigger[hidden] {
+  display: none;
+}
+.room-tour-intro {
+  max-width: 36ch;
+  margin: 0 0 1rem;
+  color: #d6e3d9;
+  font: 400 .93rem/1.55 system-ui, sans-serif;
+}
+.room-tour-cards {
+  display: grid;
+  gap: .7rem;
+}
+.room-tour-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .45rem .6rem;
+  min-height: 44px;
+  padding: .9rem 1rem;
+  border: 1px solid #66816b;
+  border-radius: 3px;
+  background: #1c392b;
+  color: #f5f5e9;
+  text-decoration: none;
+}
+.room-tour-card:hover {
+  border-color: #d9ebac;
+  background: #264634;
+}
+.room-tour-title {
+  font: 500 1.45rem/1.1 Georgia, serif;
+  letter-spacing: -.025em;
+}
+.room-tour-summary {
+  grid-column: 1 / -1;
+  color: #e1eadc;
+  font: 400 .85rem/1.45 system-ui, sans-serif;
+}
+.room-tour-sequence {
+  grid-column: 1 / -1;
+  color: #c6d9b8;
+  font: 650 .73rem/1.45 system-ui, sans-serif;
+}
+.room-tour-start-label {
+  grid-area: 1 / 2;
+  align-self: center;
+  color: #e1f1bb;
+  font: 750 1.12rem/1 system-ui, sans-serif;
+}
+.room-brief:has(.room-tour-step:not([hidden])) .room-brief-lede {
+  display: none;
+}
+.room-tour-step {
+  margin: .9rem 0 1.2rem;
+  padding: 0 0 1rem;
+  border: 0;
+  border-bottom: 1px solid #66816b;
+  background: transparent;
+  color: #f5f5e9;
+}
+.room-tour-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem 1rem;
+}
+.room-brief .room-tour-eyebrow {
+  margin: 0;
+  color: #d9ebac;
+  font: 800 .7rem/1.4 system-ui, sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.room-tour-stops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+  margin: .7rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.room-tour-stops a {
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  min-height: 44px;
+  height: 100%;
+  padding: .4rem .45rem;
+  border: 1px solid #536e5b;
+  background: #1b3327;
+  overflow-wrap: anywhere;
+  border-radius: 3px;
+  color: #e4eee0;
+  font: 700 .68rem/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+.room-tour-stops a[aria-current="step"] {
+  border-color: #cbe697;
+  background: #314a32;
+  color: #f5f9e8;
+  box-shadow: inset 0 -2px #cbe697;
+}
+.room-tour-stops a:not([aria-current="step"]):hover {
+  background: #355440;
+}
+.room-brief .room-tour-relevance {
+  margin: .35rem 0 .85rem;
+  color: #e0eade;
+  font: 400 .88rem/1.5 system-ui, sans-serif;
+}
+.room-tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.room-tour-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border: 1px solid #d9ebac;
+  border-radius: 3px;
+  background: transparent;
+  color: #edf4e6;
+  font: 750 .78rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.room-tour-actions .room-tour-play {
+  border-color: #d9ebac;
+  background: #d9ebac;
+  color: #192b21;
+}
+.room-tour-actions .room-tour-continue {
+  border-color: #78937a;
+  background: transparent;
+  color: #edf4e6;
+}
+.room-tour-actions .room-tour-exit {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.room-tour-actions :is(a, button):hover {
+  background: #f1f7d8;
+  color: #192b21;
+}
+.room-tour-trigger:focus-visible,
+.room-index-view:focus-visible,
+.room-tour-card:focus-visible,
+.room-tour-step :is(a, button):focus-visible {
+  outline: 3px solid #f7d98b;
+  outline-offset: 3px;
+}
+@media (max-width: 430px) {
+  .room-identity {
+    top: 12px;
+    padding: 10px 12px;
+  }
+  .room-identity h2 {
+    margin-bottom: 7px;
+    font-size: 1.8rem;
+  }
+  .room-identity p:not(.room-eyebrow) {
+    margin-block: 5px;
+  }
+  .room-identity :is(.room-walk-button, .room-tour-trigger) {
+    margin-top: .52rem;
+    padding-inline: .54rem;
+    font-size: .72rem;
+  }
+  .room-tour-card {
+    padding: .9rem;
+  }
+}
+
+/* Progress and compact task details. */
+.room-tour-count,
+.room-tour-card-progress {
+  color: #c5d8b5;
+  font: 700 .7rem/1.4 system-ui, sans-serif;
+  letter-spacing: .02em;
+}
+.room-tour-card-progress { grid-column: 1 / -1; }
+.room-tour-card-progress[hidden],
+.room-tour-play[hidden],
+.room-tour-result[hidden],
+.room-tour-experiment[hidden] { display: none; }
+.room-tour-stops li { min-width: 0; }
+.room-tour-stop-number {
+  flex: 0 0 1.25rem;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid #79947a;
+  border-radius: 50%;
+  font-size: .65rem;
+}
+.room-tour-stops [data-room-tour-complete="true"] .room-tour-stop-number {
+  position: relative;
+  border-color: #cbe697;
+  background: #cbe697;
+  font-size: 0;
+}
+.room-tour-stops [data-room-tour-complete="true"] .room-tour-stop-number::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #192b21;
+  font-size: .8rem;
+}
+.room-tour-stop-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.room-brief .room-tour-task {
+  margin: .5rem 0 .35rem;
+  color: #f5f5e9;
+  font: 600 1.24rem/1.16 Georgia, serif;
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+.room-brief .room-tour-result {
+  margin: .85rem 0 0;
+  padding-left: .7rem;
+  border-left: 2px solid #d9ebac;
+  color: #edf4e6;
+  font: 500 .85rem/1.5 system-ui, sans-serif;
+}
+.room-brief:has(.room-tour-step:not([hidden])) .room-brief-actions [data-lab-open] { display: none; }
+.room-brief:not(:has(.room-tour-step:not([hidden]))) .room-tour-experiment { display: none; }
+
+/* The same experiment controls as the full console, fitted to the handrail. */
+.room-tour-experiment.lab-console {
+  --lab-gutter: .8rem;
+  display: block;
+  max-block-size: none;
+  min-width: 0;
+  margin: .8rem 0 1rem;
+  border: 1px solid #69846d;
+  border-radius: 5px;
+  background: #132a20;
+  color: #f1f7ef;
+}
+.room-tour-experiment.lab-console[hidden] { display: none; }
+.room-tour-experiment.lab-console > header {
+  display: flex;
+  align-items: center;
+  gap: .3rem .7rem;
+}
+.room-brief .room-tour-experiment h3 {
+  flex: 1 1 9rem;
+  min-width: 0;
+  margin: 0;
+  font: 600 1.12rem/1.2 Georgia, serif;
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+.room-tour-experiment.lab-console header button {
+  white-space: normal;
+  font-size: .7rem;
+}
+.room-tour-experiment [data-lab-inline-content] {
+  min-width: 0;
+  padding: .5rem var(--lab-gutter) .8rem;
+  overflow-wrap: anywhere;
+}
+.room-tour-experiment.lab-console :is(.lab-controls, .lab-choice) { gap: .45rem .7rem; }
+.room-tour-experiment.lab-console :is(.lab-controls label, input, select, textarea) { min-width: 0; max-width: 100%; }
+.room-tour-experiment.lab-console .lab-chart { max-width: 100%; }
+.room-tour-experiment.lab-console table { font-size: .78rem; }
+.room-tour-experiment.lab-console :is(td, th) { padding: .3rem; overflow-wrap: anywhere; }
+.room-tour-experiment.lab-console footer a { color: #edf3ed; }
+
+/* Keep supporting controls quiet; reserve the accent for the tour action. */
+.room-tour-experiment.lab-console [data-lab-inline-content] {
+  font: 400 .8rem/1.4 system-ui, sans-serif;
+}
+.room-tour-experiment.lab-console [data-lab-inline-content] :is(p, h3) { margin-block: .45rem; }
+.room-tour-experiment.lab-console [data-lab-inline-content] h3 {
+  font: 650 .94rem/1.25 system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.room-tour-experiment.lab-console :is(.lab-controls, .lab-choice) { margin-block: .5rem; }
+.room-tour-experiment.lab-console :is(select, input[type="range"]) { min-height: 44px; }
+.room-tour-experiment.lab-console select { width: 100%; }
+.room-tour-experiment.lab-console input[type="range"] { width: min(100%, 15rem); }
+.room-tour-experiment.lab-console [data-lab-dispatch-controls] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: .8rem .7rem;
+}
+.room-tour-experiment.lab-console [data-lab-dispatch-controls] label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 0;
+}
+.room-tour-experiment.lab-console [data-lab-dispatch-controls] output { grid-area: 1 / 2; }
+.room-tour-experiment.lab-console [data-lab-dispatch-controls] input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.room-tour-experiment.lab-console [data-lab-dispatch-controls] label:has(input[type="checkbox"]) {
+  min-height: 44px;
+  padding-inline: .45rem;
+  border: 1px solid #69846d;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.room-tour-experiment.lab-console [data-lab-dispatch-controls] input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #d9ebac;
+}
+.room-tour-experiment.lab-console :is(.lab-choice, .lab-reset, .lab-hint) {
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border-color: #78937a;
+  background: #203b2e;
+  color: #edf4e6;
+  font: 650 .76rem/1.3 system-ui, sans-serif;
+  text-align: left;
+}
+.room-tour-experiment.lab-console :is(.lab-reset, .lab-hint) {
+  border-color: transparent;
+  background: transparent;
+  color: #cbdcc8;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.room-tour-experiment.lab-console :is(.lab-choice, .lab-reset, .lab-hint):hover {
+  border-color: #cbe697;
+  background: #314a32;
+  color: #fff;
+}
+.room-tour-experiment.lab-console .lab-status[data-outcome] {
+  padding: .5rem .65rem;
+  border-left: 2px solid #d9ebac;
+  background: #203b2e;
+  color: #f1f7ef;
+}
+.room-tour-experiment.lab-console .lab-status[data-outcome="try-again"] { border-color: #e6c282; }
+.room-tour-experiment.lab-console footer { justify-content: flex-start; }
+.room-tour-experiment.lab-console footer a {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.room-tour-experiment :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #f7d98b;
+  outline-offset: 3px;
+}
+@media (max-width: 430px) {
+  .room-tour-step { padding: 0 0 .9rem; }
+  .room-tour-stops { gap: .25rem; }
+  .room-tour-stops a { gap: .22rem; padding: .35rem .3rem; font-size: .63rem; }
+  .room-tour-stop-number { flex-basis: 1.1rem; width: 1.1rem; height: 1.1rem; }
+  .room-tour-actions :is(a, button) { padding-inline: .7rem; }
+  .room-tour-experiment.lab-console { --lab-gutter: .65rem; }
+}

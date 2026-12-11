@@ -1,0 +1,114 @@
+.trailhead-board {
+  margin: 1.15rem 0 1.5rem;
+  padding: clamp(0.9rem, 2vw, 1.3rem);
+  border: 1px solid #526a5c;
+  border-radius: 12px;
+  background: #13231e;
+  color: #f2f5ee;
+}
+.trailhead-intro {
+  margin: 0 0 1rem;
+  color: #c8d8cd;
+  line-height: 1.5;
+}
+.trailhead-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 0.8rem;
+}
+.trailhead-case,
+.trailhead-trace {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #435a4d;
+  border-radius: 9px;
+  background: #1b3028;
+}
+.trailhead-label {
+  margin: 0 0 0.6rem;
+  color: #d0e9a2;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.trailhead-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem;
+  border: 1px solid #9bb378;
+  border-radius: 6px;
+  background: #102019;
+  color: #fff;
+  font: inherit;
+}
+.trailhead-request {
+  margin: 1rem 0 0.5rem;
+  font-weight: 750;
+  line-height: 1.45;
+}
+.trailhead-evidence {
+  margin: 0 0 1.2rem;
+  color: #c8d8cd;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.trailhead-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+.lab-console .trailhead-action {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  background: #263e32;
+  border-color: #74927c;
+  color: #f2f5ee;
+}
+.lab-console .trailhead-action[aria-pressed="true"] {
+  background: #dcf487;
+  border-color: #dcf487;
+  color: #17241a;
+}
+.trailhead-trace h4 {
+  margin: 0.2rem 0 0.55rem;
+  color: #eef7d4;
+  font-size: 1.1rem;
+}
+.trailhead-trace p:not(.trailhead-label) {
+  line-height: 1.5;
+}
+.trailhead-empty {
+  color: #c8d8cd;
+}
+.trailhead-outcome {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 0.8rem;
+  margin: 1rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid #526a5c;
+  font-size: 0.82rem;
+}
+.trailhead-outcome dt {
+  color: #b9cbbf;
+  font-weight: 700;
+}
+.trailhead-outcome dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .trailhead-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 430px) {
+  .trailhead-board {
+    padding: 0.55rem;
+  }
+  .trailhead-case,
+  .trailhead-trace {
+    padding: 0.65rem;
+  }
+}

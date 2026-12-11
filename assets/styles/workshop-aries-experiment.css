@@ -1,0 +1,200 @@
+.aries-experiment {
+  display: grid;
+  gap: 0.8rem;
+}
+.aries-modes,
+.aries-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lab-console .aries-mode,
+.lab-console .aries-empty {
+  background: #263e32;
+  color: #f2f5ee;
+  border-color: #74927c;
+}
+.lab-console .aries-mode[aria-pressed="true"] {
+  background: #b9edac;
+  color: #10231d;
+  border-color: #b9edac;
+}
+.aries-caption {
+  margin: 0;
+  color: #c4ddc9;
+  font-size: 0.9rem;
+}
+.aries-board {
+  overflow: hidden;
+  border: 1px solid #42644e;
+  border-radius: 1rem;
+  background: radial-gradient(circle at 50% 0, #243d2f, #0d1c15 72%);
+  padding: 1rem;
+}
+.aries-stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  color: #c5ddca;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.aries-stage span {
+  color: #83ba8a;
+  margin-right: 0.4rem;
+}
+.aries-machine {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  align-items: end;
+  min-height: 140px;
+  gap: 0.3rem;
+}
+.aries-machine span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  color: #c5ddca;
+  font-size: 0.7rem;
+  text-align: center;
+}
+.aries-bumpers,
+.aries-path,
+.aries-bay {
+  position: relative;
+  height: 120px;
+}
+.aries-bumpers i {
+  position: absolute;
+  height: 12px;
+  width: 60%;
+  background: #a5e19a;
+  border-radius: 10px;
+  top: 45%;
+}
+.aries-bumpers i:first-child {
+  left: 0;
+  transform: rotate(24deg);
+}
+.aries-bumpers i:nth-child(2) {
+  right: 0;
+  transform: rotate(-24deg);
+}
+.aries-ramp {
+  position: absolute;
+  width: 90%;
+  height: 9px;
+  top: 51%;
+  left: 4%;
+  transform: rotate(-20deg);
+  background: #aab8b1;
+  border-radius: 4px;
+}
+.aries-roller {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 5px dashed #8cce83;
+  border-radius: 50%;
+  background: #284c34;
+  top: 37%;
+}
+.aries-roller-one {
+  left: 9%;
+}
+.aries-roller-two {
+  right: 8%;
+  top: 18%;
+}
+.aries-travel-ball {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  top: 31%;
+  left: 7%;
+  border-radius: 50%;
+  background: #d5b2f0;
+  opacity: 0;
+}
+.aries-experiment[data-aries-outcome="fed"] .aries-travel-ball {
+  opacity: 1;
+  left: 70%;
+  top: 9%;
+}
+.aries-experiment[data-aries-outcome="catch"] .aries-travel-ball {
+  opacity: 1;
+}
+.aries-bay {
+  border: 2px solid #5b8366;
+  border-radius: 0.5rem 0.5rem 1rem 1rem;
+  height: 75px;
+  margin-bottom: 22px;
+  background: #152b20;
+}
+.aries-bay span {
+  bottom: -20px;
+}
+.aries-slots {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+}
+.aries-slots i {
+  width: min(23px, 27%);
+  aspect-ratio: 1;
+  border: 1px dashed #85a88b;
+  border-radius: 50%;
+}
+.aries-slots i.is-filled {
+  background: #d5b2f0;
+  border: 1px solid #e8d2f8;
+}
+.aries-status {
+  margin: 0;
+  border-left: 3px solid #a5e19a;
+  padding: 0.6rem 0.8rem;
+  background: #172c20;
+  color: #e1eee3;
+}
+.aries-experiment[data-aries-outcome="full"] .aries-status,
+.aries-experiment[data-aries-outcome="catch"] .aries-status {
+  border-color: #e4bd7b;
+}
+.aries-question h3 {
+  margin-top: 0.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aries-experiment * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.workshop[data-room-motion-off="true"] .aries-experiment * {
+  transition: none !important;
+  animation: none !important;
+}
+@media (max-width: 420px) {
+  .aries-board {
+    padding: 0.7rem;
+  }
+  .aries-stages {
+    font-size: 0.65rem;
+    letter-spacing: 0;
+  }
+  .aries-stage span {
+    display: block;
+  }
+  .aries-machine span {
+    font-size: 0.6rem;
+  }
+  .aries-roller {
+    width: 26px;
+    height: 26px;
+    border-width: 4px;
+  }
+}

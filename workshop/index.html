@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14221e">
+  <meta name="description" content="Mina Soliman’s Toronto engineering studio. Explore nine projects in robotics, electronics, power systems, and software.">
+  <title>3D Workshop — Signal &amp; Self</title>
+  <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./workshop.css?v=20261211-10">
+  <link rel="stylesheet" href="./studio-workshop.css?v=studio-3">
+  <link rel="stylesheet" href="./studio-tabletop.css?v=tabletop-2">
+  <link rel="stylesheet" href="./quality-workshop.css?v=startup-1">
+  <link rel="stylesheet" href="./workshop-navigation.css?v=startup-1">
+  <link rel="modulepreload" href="./quality-scene.js?v=startup-1">
+  <script src="../assets/scripts/analytics.js?v=traffic-20261211-2" data-portfolio-analytics defer></script>
+  <script type="module" src="./quality-workshop.js?v=startup-1"></script>
+</head>
+<body>
+  <a class="skip" href="#stations">Skip to exhibits</a>
+  <header class="masthead">
+    <div class="page-width masthead-inner">
+      <a class="brand" href="../" aria-label="Signal &amp; Self portfolio"><span class="mark" aria-hidden="true">S/S</span><strong>Signal &amp; Self</strong></a>
+      <nav aria-label="Portfolio">
+        <a href="#selected-work">Selected work</a>
+        <a id="resume-link" href="../pages/resume.html" aria-label="View résumé" aria-haspopup="dialog">Résumé</a>
+        <a href="../#contact">Contact <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="workshop">
+    <div class="workshop-opening"><div class="page-width">
+    <section class="introduction" aria-labelledby="workshop-title">
+      <div>
+        <h1 id="workshop-title">Inside the workshop<span>.</span></h1>
+        <p>Mina Soliman · Electrical engineering at the University of Toronto</p>
+      </div>
+      <a class="recognition" href="#utek">
+        <span class="recognition-medal" aria-hidden="true">3</span>
+        <span><strong>3rd place at UTEK</strong> <span>Consulting · 2026</span></span>
+        <span class="recognition-arrow" aria-hidden="true">↓</span>
+      </a>
+    </section>
+
+    <section class="workbench" aria-label="Interactive workshop">
+      <div class="toolbar" id="stations" tabindex="-1">
+        <div class="workshop-choices">
+          <details class="studio-index">
+            <summary aria-label="All 9 exhibits"><span class="workshop-label-full">All 9 exhibits</span><span class="workshop-label-short">Exhibits</span><span aria-hidden="true">⌄</span></summary>
+            <nav class="studio-index-panel exhibits" aria-label="Exhibits by work area"></nav>
+          </details>
+          <details class="workshop-guide" hidden>
+            <summary aria-label="Guided tours"><span class="workshop-label-full">Guided tours</span><span class="workshop-label-short">Tours</span><span aria-hidden="true">⌄</span></summary>
+            <div class="guide-options" role="group" aria-label="Choose a guided tour"></div>
+          </details>
+        </div>
+        <div class="toolbar-views">
+          <button type="button" id="bench-view" aria-label="Back to benches" hidden><span class="workshop-label-full">Back to benches</span><span class="workshop-label-short">Benches</span></button>
+          <button type="button" id="window-view" aria-label="Window view" aria-pressed="false" hidden><span class="workshop-label-full">Window view</span><span class="workshop-label-short">Window</span></button>
+          <button type="button" id="explore" hidden>Retry live 3D</button>
+        </div>
+      </div>
+      <div class="guide-current" role="group" aria-label="Guided tour controls" hidden>
+        <span data-guide-name aria-live="polite" aria-atomic="true"></span>
+        <div class="guide-actions">
+          <button type="button" data-guide-previous aria-label="Previous tour stop">←</button>
+          <button type="button" data-guide-next class="guide-next"></button>
+          <button type="button" data-guide-exit>End tour</button>
+        </div>
+      </div>
+
+      <div class="workspace-frame">
+        <div class="stage" data-view="hero">
+        <div class="workshop-loading" role="status"><span aria-hidden="true"></span>Loading live 3D…</div>
+        <picture class="frame">
+          <source media="(max-width: 620px) and (orientation: portrait)" srcset="images/workshop-start-phone.webp" width="780" height="780">
+          <img class="room" src="images/workshop-start-desktop.webp" fetchpriority="high" draggable="false" alt="Engineering prototypes and instrument benches against the Toronto skyline" width="2220" height="945">
+        </picture>
+        <img class="closeup" alt="" hidden>
+        <div id="viewport" class="viewport" aria-hidden="true"></div>
+        <div class="markers" aria-label="Exhibit locations" hidden></div>
+        <a class="resume-frame-action" id="resume-frame-action" href="../pages/resume.html" aria-label="View the framed résumé" aria-haspopup="dialog" hidden>Résumé <span aria-hidden="true">↗</span></a>
+        <div class="bench-actions" id="pico-actions" role="group" aria-label="Pico controls on the bench" hidden>
+          <button type="button" data-pico-mode="dc" aria-pressed="false">DC check</button>
+          <button type="button" data-pico-mode="charge" aria-pressed="false">Charge</button>
+          <button type="button" data-pico-mode="discharge" aria-pressed="false">Discharge</button>
+        </div>
+        <div class="scope-actions" id="scope-actions" role="group" aria-label="Controls on the power-quality scope" hidden>
+          <button type="button" data-scope-action="nominal" aria-pressed="false">Nominal</button>
+          <button type="button" data-scope-action="sag" aria-pressed="false">Sag</button>
+          <button type="button" data-scope-action="swell" aria-pressed="false">Swell</button>
+          <button type="button" data-scope-action="compare" aria-label="Toggle nominal reference" aria-pressed="false">Reference</button>
+          <button type="button" data-scope-action="zoom" aria-label="Toggle one-cycle zoom" aria-pressed="false">1 cycle</button>
+        </div>
+        <div class="scope-actions wind-stage-actions" id="wind-actions" role="group" aria-label="Controls on the converter bench" hidden>
+          <button type="button" data-wind-action="case:low" aria-label="Select 20 V at the bench" aria-pressed="false">20 V</button>
+          <button type="button" data-wind-action="case:nominal" aria-label="Select 65 V at the bench" aria-pressed="false">65 V</button>
+          <button type="button" data-wind-action="case:high" aria-label="Select 68 V at the bench" aria-pressed="false">68 V</button>
+          <button type="button" data-wind-action="step:bypass" aria-label="Jump to K1 bypass at the bench">K1</button>
+          <button type="button" data-wind-action="step:load" aria-label="Check K2 load connection at the bench">K2</button>
+        </div>
+        <span id="spool-marker" aria-hidden="true" hidden></span>
+        </div>
+        <section class="spool-inspector" id="spool-inspector" aria-labelledby="spool-title" hidden>
+          <h2 id="spool-title">Follow the cable path</h2>
+          <div class="spool-controls" role="group" aria-label="SafeSpool cable stages">
+            <button type="button" data-spool-part="payoff" aria-pressed="true">Payoff</button>
+            <button type="button" data-spool-part="guidance" aria-pressed="false">Guidance</button>
+            <button type="button" data-spool-part="takeup" aria-pressed="false">Take-up</button>
+          </div>
+          <p id="spool-description" role="status" aria-atomic="true"></p>
+          <div class="instrument-tools spool-feed" id="spool-feed-controls" hidden>
+            <button type="button" id="spool-jog">Run one pass</button>
+            <label for="spool-feed">Feed position</label>
+            <input id="spool-feed" type="range" min="0" max="100" value="0">
+            <output for="spool-feed" id="spool-feed-value" aria-live="off">0%</output>
+          </div>
+        </section>
+        <article class="exhibit" aria-labelledby="exhibit-title" hidden>
+          <div class="exhibit-content">
+            <p class="discipline" id="exhibit-discipline"></p>
+            <h2 id="exhibit-title" tabindex="-1"></h2>
+            <p class="description" id="exhibit-description"></p>
+            <a class="case-link" id="exhibit-link" href="../pages/initiatives.html"><span id="exhibit-link-label">Read the project</span><span aria-hidden="true">↗</span></a>
+            <p class="guide-instruction" data-guide-instruction hidden></p>
+            <div id="exhibit-demo" hidden></div>
+            <details class="exhibit-figure" hidden>
+              <summary>View source figure</summary>
+              <figure>
+                <img loading="lazy" decoding="async" alt="">
+                <figcaption hidden></figcaption>
+              </figure>
+            </details>
+          </div>
+          <button class="back" type="button" aria-label="Return to workshop">×</button>
+        </article>
+      </div>
+      <div class="workshop-caption">
+        <p class="stage-hint"><span aria-hidden="true"></span><span id="stage-instruction">Choose a bench to see its evidence and controls.</span></p>
+        <p class="status" id="status" role="status"></p>
+        <div class="camera-controls" aria-label="Camera controls">
+          <button type="button" class="turn" id="look-left" aria-label="Look left" hidden>‹</button>
+          <button type="button" class="turn" id="look-right" aria-label="Look right" hidden>›</button>
+          <button type="button" id="reset" hidden>Overview</button>
+        </div>
+      </div>
+      <noscript>
+        <p class="workshop-static"><a href="#selected-work">Browse project evidence <span aria-hidden="true">↓</span></a></p>
+      </noscript>
+    </section>
+    </div></div>
+
+    <section class="selected-work page-width" id="selected-work" aria-labelledby="selected-title">
+      <h2 id="selected-title">Selected work</h2>
+      <nav class="studio-evidence-index" aria-label="Project case studies"></nav>
+      <div class="project-grid">
+        <article class="project" id="utek" aria-labelledby="utek-title" tabindex="-1">
+          <div class="award-art" aria-hidden="true">
+            <span class="award-event">UTEK <span>2026</span></span>
+            <span class="award-value">3<span>rd</span></span>
+            <span class="award-track">Consulting</span>
+          </div>
+          <div class="project-body">
+            <p class="discipline">University of Toronto Engineering Kompetitions</p>
+            <h3 id="utek-title">Third place in Consulting</h3>
+            <p>Our team proposed a power-supply strategy for a 100 MW data centre in Sault Ste. Marie as part of the UTEK case competition.</p>
+            <details class="project-notes" id="utek-evidence">
+              <summary>Read the case notes</summary>
+              <p>We compared grid supply, on-site generation, and emergency backup. We estimated costs and emissions and tested which assumptions would have to hold for the proposal to reach net zero.</p>
+              <a href="https://utek.skule.ca/#komps">About the competition <span aria-hidden="true">↗</span></a>
+            </details>
+          </div>
+        </article>
+
+        <article class="project" id="safespool" aria-labelledby="safespool-title">
+          <img class="project-image" src="images/safespool.webp" alt="CAD view of the preliminary guarded cell, with two cable reels and the traverse assembly inside the enclosure" width="1200" height="900" loading="lazy" decoding="async">
+          <div class="project-body">
+            <p class="discipline">Mechanical design · FYIC</p>
+            <h3 id="safespool-title">SafeSpool</h3>
+            <p>A preliminary CAD concept for a guarded cable respooling cell, from the payoff reel to the take-up reel.</p>
+            <details class="project-notes" id="safespool-evidence">
+              <summary>Read the design notes</summary>
+              <p>The layout includes a dancer pulley system, a traverse carriage, and a perimeter guard. We used CAD to check how the components fit together. The concept has yet to be tested as a machine.</p>
+              <p>The later CAD revision adds an adapted cable clip at the traverse carriage. We checked its clearance in CAD.</p>
+              <figure class="spool-cad-detail">
+                <img src="images/safespool-clip-detail.jpg" width="596" height="917" alt="CAD close-up of the cable clip mounted beside the traverse guide" loading="lazy" decoding="async">
+                <figcaption>Cable clip in the later CAD revision</figcaption>
+              </figure>
+            </details>
+          </div>
+        </article>
+
+        <article class="project" id="power-quality" aria-labelledby="quality-title">
+          <img class="project-image" src="images/power-quality.webp" alt="Simulated AC voltage waveform with a voltage sag in the middle of the trace" width="1150" height="840" loading="lazy" decoding="async">
+          <div class="project-body">
+            <p class="discipline">Signal analysis · Simulation</p>
+            <h3 id="quality-title">Power Quality Lab</h3>
+            <p>I built a lab that measures RMS voltage and frequency from simulated AC waveforms and flags voltage sags and swells.</p>
+            <a class="case-link" href="../pages/project-power-quality-lab.html">Try the waveform demo <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+
+        <article class="project" id="utwind-study" aria-labelledby="utwind-title">
+          <img class="project-image" src="images/quality-ut-wind.webp?v=wind-1" alt="3D model of the UT Wind converter bench with five keys, two contacts, and an oscilloscope" width="1100" height="760" loading="lazy" decoding="async">
+          <div class="project-body">
+            <p class="discipline">UT Wind · Power Systems</p>
+            <h3 id="utwind-title">Converter cold-start investigation</h3>
+            <p>On the converter subteam, I studied how to limit inrush at startup, choose when to bypass the precharge resistor, and keep the load isolated until the output qualifies.</p>
+            <p>The scope replays archived LTspice runs. At 20 V the modeled converter reaches 60 V and connects the load. At 68 V the output remains above the qualification band and the load stays isolated.</p>
+            <a class="case-link" id="utwind-open" href="#stations">Explore the converter bench <span aria-hidden="true">↑</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <dialog class="resume-dialog" id="resume-dialog" aria-labelledby="resume-title">
+    <header class="resume-dialog-heading">
+      <h2 id="resume-title">Mina Soliman’s résumé</h2>
+      <div class="resume-dialog-actions">
+        <a id="resume-page-link" href="../pages/resume.html">Full résumé <span aria-hidden="true">↗</span></a>
+        <a id="resume-pdf-link" download hidden>Download PDF <span aria-hidden="true">↓</span></a>
+        <form method="dialog">
+          <button type="submit" aria-label="Close résumé" autofocus>×</button>
+        </form>
+      </div>
+    </header>
+    <div class="resume-page" id="resume-preview" tabindex="0" role="region" aria-label="Résumé page preview">
+      <p><a href="../pages/resume.html">Read Mina’s résumé on its own page</a></p>
+    </div>
+  </dialog>
+  <footer class="page-width site-footer">
+    <span>Mina Soliman · Electrical Engineering</span>
+    <nav aria-label="Workshop footer">
+      <a href="../pages/privacy.html">Privacy &amp; Data</a>
+      <a href="../#contact">Get in touch <span aria-hidden="true">↗</span></a>
+    </nav>
+  </footer>
+</body>
+</html>

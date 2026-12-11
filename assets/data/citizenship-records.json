@@ -1,9 +1,10 @@
 {
   "site": {
     "name": "Signal & Self",
-    "descriptor": "Engineering portfolio & digital citizenship fieldbook",
+    "descriptor": "Engineering portfolio",
+    "baseUrl": "https://mini34.github.io/signal-and-self/",
     "version": "2.0",
-    "lastUpdated": "2026-09-04",
+    "lastUpdated": "2026-12-10",
     "headline": "Building technology that deserves trust.",
     "status": "Growing in public",
     "movingBar": [
@@ -1515,6 +1516,7 @@
       "caseStudyPath": "pages/project-pico-2w-ee-lab-tool.html",
       "evidenceCheckedAt": "2026-09-03",
       "image": "assets/images/pico-2w-physical-annotated.webp",
+      "imagePreview": "assets/images/pico-2w-featured.webp",
       "imageWidth": 2048,
       "imageHeight": 1152,
       "imageAlt": "Original Pico 2 W prototype photograph annotated with leader lines for the Pico controller, INA219 sensor, OLED, 1000 microfarad capacitor, and manual switch, with original close-ups of the capacitor and 10 ohm load resistor.",
@@ -1528,6 +1530,13 @@
     }
   ],
   "updates": [
+    {
+      "id": "update-employer-lab",
+      "date": "2026-12-10",
+      "category": "Site update",
+      "title": "Built the employer portfolio around a playable workbench",
+      "why": "The lab connects each engineering decision to a documented project. Recruiters can also go directly to project evidence, the résumé, or contact information."
+    },
     {
       "id": "update-career-focus",
       "date": "2026-09-04",

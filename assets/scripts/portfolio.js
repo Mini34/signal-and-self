@@ -89,7 +89,7 @@
       searchData = await searchRequest; renderSearch();
     } catch {
       searchRequest = null;
-      $('#global-search-results').textContent = 'Search could not load. Work and Field Notes remain available in navigation. Close and reopen to retry.';
+      $('#global-search-results').textContent = 'Search could not load. Open Projects from the navigation or reopen Search to retry.';
     }
   }
   // Native modals make the background inert; contain Tab as well as Shift+Tab.
@@ -114,7 +114,26 @@
     });
   });
   document.addEventListener('click', event => {
+    if (event.target.closest('[data-print-resume]')) {
+      window.print();
+      return;
+    }
     const target = event.target.closest('button,a'); if (!target) return;
+    if (target.matches('[data-room-share]')) {
+      const projectLink = new URL(location.pathname, location.origin);
+      projectLink.hash = 'station-' + target.dataset.roomShare;
+      if (target.dataset.roomShareTour) projectLink.searchParams.set('tour', target.dataset.roomShareTour);
+      const linkType = target.dataset.roomShareTour ? 'Tour stop' : 'Project';
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(projectLink.href).then(
+          () => toast(`${linkType} link copied.`),
+          () => toast('You can copy the link from the address bar.')
+        );
+      } else {
+        toast('You can copy the link from the address bar.');
+      }
+      return;
+    }
     if (target.matches('[data-open-personalize]')) settings();
     if (target.matches('[data-open-account]')) account();
     if (target.matches('[data-open-search]')) search();

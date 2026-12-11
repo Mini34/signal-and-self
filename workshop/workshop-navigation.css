@@ -1,0 +1,437 @@
+.masthead,
+.workshop-opening {
+  --chrome: #182720;
+  --chrome-deep: #101c17;
+  --chrome-line: #40584a;
+  --chrome-text: #f4f5eb;
+  --chrome-muted: #c1d1c4;
+  --guide-accent: #d7eab2;
+  color: var(--chrome-text);
+}
+
+.masthead {
+  background: var(--chrome-deep);
+  border-color: var(--chrome-line);
+}
+
+.masthead .mark {
+  border: 0;
+  border-radius: 50%;
+  background: var(--guide-accent);
+  color: #233421;
+  font: 800 .64rem/1 Manrope, system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.masthead nav a:hover,
+.masthead nav a:focus-visible {
+  color: var(--guide-accent);
+}
+
+.workshop-opening {
+  padding-block-end: clamp(1.15rem, 3vw, 2.65rem);
+  background:
+    radial-gradient(ellipse at 77% 0%, #294135 0, transparent 64%),
+    var(--chrome-deep);
+}
+
+.workshop-opening > .page-width {
+  width: min(1480px, calc(100% - clamp(22px, 4vw, 78px)));
+}
+
+.introduction {
+  padding-block: .9rem .75rem;
+}
+
+.introduction h1 {
+  font-size: clamp(2.8rem, 4.28vw, 4.25rem);
+  letter-spacing: -.06em;
+}
+
+.introduction h1 span,
+.recognition-arrow {
+  color: var(--guide-accent);
+}
+
+.introduction p {
+  color: var(--chrome-muted);
+}
+
+.recognition,
+.recognition:hover {
+  border-color: var(--chrome-line);
+  background: #263d32;
+  color: var(--chrome-text);
+}
+
+.recognition:hover {
+  border-color: var(--guide-accent);
+}
+
+.recognition-medal {
+  background: #3d5945;
+  color: var(--guide-accent);
+}
+
+.recognition strong + span {
+  color: var(--chrome-muted);
+}
+
+.workshop-opening .workbench {
+  overflow: clip;
+  border-color: var(--chrome-line);
+  border-radius: .78rem;
+  background: var(--chrome);
+  box-shadow: 0 20px 48px #070e0b58;
+}
+
+.workshop-opening .stage {
+  height: clamp(420px, calc(100svh - 226px), 740px);
+}
+
+.workshop-opening .toolbar,
+.workshop-opening .workshop-caption {
+  border-color: var(--chrome-line);
+}
+
+.workshop-choices,
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .42rem;
+}
+
+.workshop-choices summary,
+.workshop-opening .toolbar-views button,
+.workshop-opening .camera-controls button,
+.guide-actions button {
+  min-height: 42px;
+  padding: .32rem .67rem;
+  border: 1px solid #64806c;
+  border-radius: .36rem;
+  background: #20332a;
+  color: var(--chrome-text);
+  font: 750 .8rem/1.15 Manrope, system-ui, sans-serif;
+}
+
+.workshop-choices summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .46rem;
+  width: max-content;
+  cursor: pointer;
+  list-style: none;
+}
+
+.workshop-choices summary::-webkit-details-marker {
+  display: none;
+}
+
+.workshop-choices details[open] > summary,
+.workshop-opening .toolbar-views button[aria-pressed="true"],
+.guide-actions .guide-next {
+  border-color: var(--guide-accent);
+  background: var(--guide-accent);
+  color: #202e22;
+}
+
+.workshop-choices summary:hover,
+.workshop-opening .toolbar-views button:hover,
+.workshop-opening .camera-controls button:hover,
+.guide-actions button:not(:disabled):hover {
+  background: #e4efcc;
+  color: #1b2b21;
+}
+
+.workshop-opening .toolbar-views #bench-view {
+  background: #3b5645;
+  color: var(--chrome-text);
+}
+
+.workshop-opening .toolbar-views #bench-view:hover {
+  background: #e4efcc;
+  color: #1b2b21;
+}
+
+.workshop-opening .camera-controls .turn {
+  font-size: 1.32rem;
+  font-weight: 500;
+}
+
+.workshop-opening .workshop-caption {
+  color: var(--chrome-muted);
+}
+
+.workshop-opening .stage-hint > span:first-child {
+  background: #b6d98b;
+}
+
+.workshop-opening .workbench:has(.stage[data-view="hero"]) .workshop-caption {
+  position: relative;
+  z-index: 4;
+  min-height: 60px;
+  margin-top: -60px;
+  padding: .42rem .66rem;
+  border: 0;
+  background: linear-gradient(to top, #102019f5, #102019a6 72%, transparent);
+  color: #f5f7ef;
+  pointer-events: none;
+}
+
+.workshop-opening .camera-controls {
+  pointer-events: auto;
+}
+
+.workbench:has(.workshop-static) > :is(.toolbar, .workshop-caption) {
+  display: none;
+}
+
+.workshop-static {
+  padding: .65rem .9rem;
+}
+
+.workshop-opening :is(.workshop-choices summary, .toolbar-views button, .camera-controls button, .guide-actions button, .recognition):focus-visible,
+.masthead :is(a, button):focus-visible {
+  outline-color: #e7eebd;
+}
+
+.workshop-opening .marker {
+  color: #1b352a;
+}
+
+.workshop-opening .marker:hover,
+.workshop-opening .marker:focus-visible {
+  border-color: #46705a;
+  background: #eef7e6;
+  color: #18392b;
+}
+
+.workshop-opening :is(.exhibit, .spool-inspector, .studio-index-panel) {
+  color: var(--ink);
+}
+
+.workshop-opening .marker span {
+  background: #204b3b;
+}
+
+.workshop-opening .exhibit .case-link {
+  display: flex;
+  min-height: 44px;
+  margin-block-start: .2rem;
+  color: #235039;
+  font-weight: 800;
+}
+
+.guide-options {
+  position: absolute;
+  inset: 100% auto auto .6rem;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(705px, calc(100% - 1.2rem));
+  max-height: min(62svh, 440px);
+  gap: .48rem;
+  padding: .63rem;
+  overflow: auto;
+  border: 1px solid #aeb8aa;
+  border-radius: .55rem;
+  background: #fbfbf2;
+  color: #182c23;
+  box-shadow: 0 14px 34px #09191258;
+}
+
+.toolbar .guide-options button {
+  display: grid;
+  align-content: start;
+  gap: .43rem;
+  min-height: 70px;
+  padding: .62rem .72rem;
+  border-color: #bccaba;
+  background: #f7f9ee;
+  color: #23392b;
+  text-align: start;
+  white-space: normal;
+}
+
+.guide-options button:hover,
+.guide-options button:focus-visible {
+  border-color: #54755b;
+  background: #e4f0d6;
+}
+
+.guide-options strong {
+  font-size: .9rem;
+}
+
+.guide-options span {
+  color: #456150;
+  font-size: .76rem;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.guide-current {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .65rem;
+  min-height: 50px;
+  padding: .35rem .65rem;
+  border-bottom: 1px solid #4a6352;
+  background: #274036;
+}
+
+.guide-current > span {
+  color: #f1f5e9;
+  font-size: .83rem;
+  font-weight: 800;
+}
+
+.guide-actions button:disabled {
+  opacity: .42;
+  cursor: default;
+}
+
+.guide-actions [data-guide-previous] {
+  min-width: 42px;
+}
+
+.guide-instruction {
+  margin: .18rem 0 .58rem;
+  padding: .53rem .65rem;
+  border-inline-start: 3px solid #588763;
+  background: #ecf2e1;
+  color: #284337;
+  font-size: .78rem;
+  line-height: 1.48;
+}
+
+@media (max-width: 620px) {
+  .workshop-opening > .page-width {
+    width: calc(100% - 22px);
+  }
+
+  .introduction {
+    gap: .45rem;
+    padding-block: .8rem .64rem;
+  }
+
+  .introduction h1 {
+    font-size: clamp(2.1rem, 8.3vw, 3rem);
+  }
+
+  .introduction p {
+    text-wrap: pretty;
+  }
+
+  .recognition {
+    min-height: 32px;
+    gap: .38rem;
+    padding: .2rem .42rem;
+  }
+
+  .workshop-opening .stage {
+    height: clamp(285px, 42svh, 395px);
+  }
+
+  .workshop-opening .stage:not([data-view="hero"], [data-view="window"], [data-view="resume"]) {
+    height: clamp(250px, 37svh, 340px);
+  }
+
+  .workshop-opening:has(.stage:not([data-view="hero"], [data-view="window"], [data-view="resume"])) .recognition {
+    display: none;
+  }
+
+  .workshop-opening .toolbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: .28rem;
+  }
+
+  .workshop-choices,
+  .toolbar-views,
+  .guide-actions {
+    gap: .25rem;
+  }
+
+  .workshop-choices summary,
+  .workshop-opening .toolbar-views button,
+  .workshop-opening .camera-controls button,
+  .guide-actions button {
+    min-height: 44px;
+    padding-inline: .47rem;
+    font-size: .75rem;
+  }
+
+  .guide-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toolbar .guide-options button {
+    min-height: 54px;
+    gap: .25rem;
+    padding: .5rem .62rem;
+  }
+
+  .guide-current {
+    padding-inline: .48rem;
+  }
+
+  .guide-current > span {
+    width: 100%;
+  }
+
+  .exhibit-content {
+    padding-inline-start: .9rem;
+  }
+}
+
+.workshop-label-short {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .workshop-label-full {
+    display: none;
+  }
+
+  .workshop-label-short {
+    display: inline;
+  }
+
+  .workshop-opening .bench-actions button {
+    isolation: isolate;
+    min-height: 44px;
+    padding-inline: .47rem;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .workshop-opening .bench-actions button::after {
+    position: absolute;
+    z-index: -1;
+    inset: 7px 0;
+    border: 1px solid #6e9ca6;
+    border-radius: .38rem;
+    background: #172e3cf5;
+    box-shadow: 0 3px 8px #10242b44;
+    content: '';
+  }
+
+  .workshop-opening .bench-actions button:is(:hover, [aria-pressed="true"])::after {
+    border-color: #b0dce2;
+    background: #e9f7f8;
+  }
+}
+
+@media (max-width: 366px) {
+  .masthead .brand strong {
+    display: none;
+  }
+}

@@ -40,6 +40,17 @@ h1, h2 { font-family: "Newsreader", Georgia, serif; font-weight: 500; letter-spa
 h1 { margin-bottom: .65rem; font-size: clamp(5rem, 12vw, 10rem); line-height: .82; }
 .hero-lede { max-width: 33rem; margin-bottom: 1.55rem; color: var(--muted); font-size: clamp(1.1rem, 2.2vw, 1.42rem); line-height: 1.5; }
 .text-link { color: var(--green); font-weight: 800; text-decoration-thickness: 1px; }
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem 1.35rem;
+}
+.hero-links .text-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
 .hero-image { position: relative; z-index: 1; width: min(100%, 29rem); justify-self: end; }
 .hero-image > a, .photo-card > a, .gallery-card > a { display: block; overflow: hidden; background: #d6d5c9; }
 .hero-image img { max-height: min(70vh, 38rem); object-fit: cover; object-position: center 58%; }
