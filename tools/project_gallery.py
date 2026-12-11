@@ -50,7 +50,7 @@ def featured_projects(featured, presentation, workshop_titles):
     )
     panels = ''.join(_featured_panel(project, presentation[project['id']]) for project in featured)
     return f'''<section class="lab-projects site-shell" id="featured-work" aria-labelledby="featured-heading" data-featured-gallery>
-      <header class="featured-heading">
+      <header class="featured-heading" id="projects">
         <h2 id="featured-heading">Selected engineering work</h2>
         <a class="featured-all" href="pages/initiatives.html">All projects <span aria-hidden="true">↗</span></a>
       </header>

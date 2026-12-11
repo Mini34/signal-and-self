@@ -1,11 +1,32 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import { classifyVoltageRms, inspectCan, projectCaseUrl, simulateEvening, waveform } from "../../assets/scripts/employer-lab.mjs";
 
 test("case-study links resolve at both root and GitHub Pages subpath deployments", () => {
   assert.equal(projectCaseUrl("project-pico-2w-ee-lab-tool.html", "https://portfolio.example/assets/scripts/employer-lab.mjs?v=1"), "https://portfolio.example/pages/project-pico-2w-ee-lab-tool.html");
   assert.equal(projectCaseUrl("project-pico-2w-ee-lab-tool.html", "https://portfolio.example/signal-and-self/assets/scripts/employer-lab.mjs?v=1"), "https://portfolio.example/signal-and-self/pages/project-pico-2w-ee-lab-tool.html");
+});
+
+test("published Workshop bookmarks open the matching live bench and preserve referral tags", async () => {
+  const homePage = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  const [, script] = homePage.match(/<script id="legacy-workshop-links">([\s\S]*?)<\/script>/);
+  const targets = { workshop: "", "project-aries": "aries", "project-pico": "pico",
+    "project-microgrid": "microgrid", "project-quality": "quality", "project-can": "can" };
+  for (const base of ["https://portfolio.example/", "https://portfolio.example/signal-and-self/"]) {
+    for (const [bookmark, bench] of Object.entries(targets)) {
+      const location = new URL(base + "index.html?from=github&unrelated=ignored#" + bookmark);
+      const dataset = {};
+      let redirected;
+      location.replace = url => { redirected = url.href; };
+      runInNewContext(script, { location, URL, URLSearchParams, document: { documentElement: { dataset } } });
+      const expected = base + "workshop/?" + (bench ? `bench=${bench}&` : "") + "from=github";
+      assert.equal(redirected, expected);
+      assert.equal(dataset.workshopHandoff, "true");
+    }
+  }
+  assert.match(homePage, /<header class="featured-heading" id="projects">/);
 });
 
 test("microgrid lab matches the live portfolio demo model for supported inputs", async () => {

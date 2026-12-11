@@ -42,7 +42,7 @@ def main():
                     encoding='utf-8',
                 )
             elif page.relative_to(DEST).as_posix() in STANDALONE_PAGES:
-                script = f'<script src="../assets/scripts/analytics.js?v=traffic-20261211" {attribute} defer></script>'
+                script = f'<script src="../assets/scripts/analytics.js?v=traffic-20261211-2" {attribute} defer></script>'
                 page.write_text(content.replace('</head>', f'{script}\n</head>', 1), encoding='utf-8')
     print('Public site packaged in .site-dist; development tooling and reports excluded.')
 

@@ -2,6 +2,7 @@
   "use strict";
 
   const { location, navigator } = window;
+  if (document.documentElement?.dataset.workshopHandoff === 'true') return;
   let path = location.pathname?.replace(/^\/signal-and-self(?=\/)/, '') ?? '/';
   // The worksheet remains excluded even if this script is included by mistake.
   if (path === '/pages/digital-citizen-reflection.html') return;

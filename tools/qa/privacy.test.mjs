@@ -67,7 +67,7 @@ test('Private reflection page never loads a production analytics beacon',()=>{
  assert.equal(appended.length,0);
 });
 
-function publicTraffic(navigator = {}) {
+function publicTraffic(navigator = {}, handoff = false) {
  const sent=[], listeners=new Map();
  const window={
   location:new URL('https://portfolio.example/workshop/?from=LinkedIn&bench=utwind&name=private'),
@@ -76,6 +76,7 @@ function publicTraffic(navigator = {}) {
   addEventListener(name,fn){listeners.set(name,fn);},
  };
  const document={
+  documentElement:{dataset:{workshopHandoff:String(handoff)}},
   referrer:'https://www.linkedin.com/in/visitor?unshared=private',
   currentScript:{dataset:{endpoint:'https://traffic.example/v1/event'}},
   addEventListener(name,fn){listeners.set(name,fn);},
@@ -101,4 +102,8 @@ test('Portfolio measurements only send known details and the referrer hostname',
 test('Portfolio measurements respect browser privacy signals',()=>{
  assert.equal(publicTraffic({globalPrivacyControl:true}).sent.length,0);
  assert.equal(publicTraffic({doNotTrack:'1'}).sent.length,0);
+});
+
+test('Redirected legacy bookmarks only record visits at their destination',()=>{
+ assert.equal(publicTraffic({},true).sent.length,0);
 });
