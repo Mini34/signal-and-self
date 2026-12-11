@@ -315,6 +315,26 @@ body[data-page="home"] .site-footer :is(span, a) { color: #bbc9c1; }
 }
 .lab-project-grid .lead-project { grid-column: 1 / -1; }
 .lab-project-grid :is(.tag, .status-badge) { color: #dfedcd; background: #253a32; }
+.lab-team-case {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.65rem, 3vw, 2rem);
+  margin-block: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--lab-border);
+  border-radius: 10px;
+  background: var(--lab-panel);
+}
+.lab-team-case img {
+  width: 100%;
+  max-height: 8rem;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.lab-team-case h3 { margin: 0; }
+.lab-team-case p { margin: .45rem 0; color: var(--lab-muted); }
+.lab-team-case a { color: var(--lab-accent); text-underline-offset: .2em; }
 .lab-text-link { margin-block-start: 1rem; }
 .lab-skill-list article { border-bottom: 1px solid #52645c; padding: 0 0 .8rem; margin-bottom: .8rem; }
 .lab-contact .lab-quicklinks { margin-top: 1rem; }

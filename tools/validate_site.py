@@ -26,6 +26,7 @@ EXPECTED_PAGES = [
     PROJECT_ROOT / "pages" / "engineering-demo.html",
 ]
 EXPECTED_PAGES += [PROJECT_ROOT / '404.html'] + sorted((PROJECT_ROOT / 'pages').glob('project-*.html'))
+SELF_CONTAINED_PAGES = {Path(path).name for path in build_site.STANDALONE_PAGES}
 FEATURED_REPOSITORIES = {
     "https://github.com/Mini34/trailhead-claude-support-api",
     "https://github.com/Mini34/power-quality-lab",
@@ -112,7 +113,7 @@ def validate_page(page: Path) -> list[str]:
     for key in ('description', 'og:title', 'og:description', 'og:type', 'og:url', 'og:image', 'twitter:card', 'twitter:title', 'twitter:description', 'theme-color'):
         if len(parser.metadata.get(key, [])) != 1 or not parser.metadata[key][0].strip():
             errors.append(f'Missing or repeated {key}: {page.relative_to(PROJECT_ROOT)}')
-    expected_base = build_site.LEGACY_BASE if page.name == 'engineering-demo.html' else build_site.BASE
+    expected_base = build_site.LEGACY_BASE if page.name in SELF_CONTAINED_PAGES else build_site.BASE
     if len(parser.canonicals) != 1 or not parser.canonicals[0].startswith(expected_base):
         errors.append(f'Missing or invalid canonical: {page.relative_to(PROJECT_ROOT)}')
     elif parser.metadata.get('og:url') != parser.canonicals:
@@ -129,7 +130,7 @@ def validate_page(page: Path) -> list[str]:
         for reference in parser.references
         if urlsplit(reference).path.endswith("assets/scripts/analytics.js")
     ]
-    expected_analytics = 0 if page.name in {'engineering-demo.html', 'digital-citizen-reflection.html'} else 1
+    expected_analytics = 0 if (page.name in SELF_CONTAINED_PAGES or page.name == 'digital-citizen-reflection.html') else 1
     if len(analytics_references) != expected_analytics:
         errors.append(
             f"Expected {expected_analytics} analytics loader(s) in {page.relative_to(PROJECT_ROOT)}; "

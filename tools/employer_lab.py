@@ -27,7 +27,7 @@ def home_content(featured, project_card):
           <div class="lab-hero-actions"><a href="#fieldbook">60-second overview <span aria-hidden="true">↓</span></a><a href="pages/resume.html">View résumé <span aria-hidden="true">↗</span></a></div>
         </div>
       </div>
-      <div class="lab-frame site-shell">
+      <div class="lab-frame site-shell" id="workbench">
         <div class="lab-toolbar">
           <div><strong>The workbench</strong><span>Choose an instrument or run all four stations.</span></div>
           <div class="lab-toolbar-actions">
@@ -50,7 +50,13 @@ def home_content(featured, project_card):
       <dialog data-lab-dialog aria-labelledby="lab-dialog-title"><div class="lab-console"><header><div><p class="lab-kicker">INTERACTIVE STATION</p><h2 id="lab-dialog-title" data-lab-title></h2></div><button type="button" data-lab-close>Close <span aria-hidden="true">×</span></button></header><div data-lab-content></div><footer><a data-lab-case>Case study ↗</a><button type="button" data-lab-next hidden>Next station →</button></footer></div></dialog>
     </section>
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
-    <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div><a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>
+    <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
+      <article class="lab-team-case">
+        <img src="assets/images/aries/aries.jpg" loading="lazy" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
+        <div><h3>Aries · Spartan Apex Robotics</h3><p>Team 18444 built a compact FTC robot to collect and carry up to three game balls. The case study shows how the team adapted the chassis and intake.</p>
+        <a href="pages/project-spartan-apex-aries.html">Read the team case study</a></div>
+      </article>
+      <a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>
     <section class="lab-skills site-shell" id="skills"><span id="now" class="lab-anchor"></span>
       <div><h2>Skills in practice</h2><p>Roles I’m interested in and how my projects relate to the work.</p></div>
       <div class="lab-skill-list">
@@ -60,7 +66,7 @@ def home_content(featured, project_card):
         <article><div><h3>Technical sales and applications</h3><p>I’m interested in explaining how a product works, when it fits, and which limits a customer should know. My instrumentation work shows how I document those details.</p><a href="pages/project-pico-2w-ee-lab-tool.html">Instrumentation evidence</a></div></article>
       </div>
     </section>
-    <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2>Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">GitHub ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section>'''
+    <section class="lab-contact site-shell" id="contact"><span id="selected-notes" class="lab-anchor"></span><h2>Contact Mina</h2><p>Interested in my projects or looking for a Summer 2027 intern? I’d be glad to connect.</p><div class="lab-quicklinks"><a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn ↗</a><a href="https://github.com/Mini34">Source projects ↗</a><a href="pages/resume.html">Résumé ↗</a></div></section>'''
 
 
 def resume_content(pdf_available):
@@ -113,7 +119,7 @@ def resume_content(pdf_available):
           {pdf}
           <button type="button" class="lab-secondary js-only" data-print-resume hidden>Print résumé</button>
           <a href="https://www.linkedin.com/in/contact-mina-soliman/">LinkedIn <span aria-hidden="true">↗</span></a>
-          <a href="https://github.com/Mini34">GitHub <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/Mini34">Source projects <span aria-hidden="true">↗</span></a>
         </div>
         <p class="resume-print-links"><a href="https://www.linkedin.com/in/contact-mina-soliman/">linkedin.com/in/contact-mina-soliman</a> ·
           <a href="https://github.com/Mini34">github.com/Mini34</a></p>

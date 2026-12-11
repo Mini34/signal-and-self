@@ -21,6 +21,7 @@ D = json.loads((ROOT / 'assets/data/citizenship-records.json').read_text(encodin
 LEGACY_BASE = 'https://mini34.github.io/signal-and-self/'
 BASE = D['site']['baseUrl']
 BASE_PATH = urlsplit(BASE).path
+STANDALONE_PAGES = ('pages/engineering-demo.html', 'pages/project-spartan-apex-aries.html')
 ARCHIVE_KEYS = {'profile', 'notes', 'insights', 'journey', 'reflection'}
 ARCHIVE_PAGES = {
     'pages/profile.html', 'pages/field-notes.html', 'pages/insights.html',
@@ -81,7 +82,7 @@ def header(page, root):
 
 def footer(root, archived=False):
     return f'''<footer class="site-footer site-shell" id="site-footer"><div class="footer-bottom"><span>Signal &amp; Self · Mina Soliman</span><nav aria-label="Footer navigation">
-      {link('Privacy & Data','pages/privacy.html',root)} {link('GitHub',D['profile']['github'])} {link('Back to top ↑','#top')}
+      {link('Privacy & Data','pages/privacy.html',root)} {link('Source code',D['profile']['github'])} {link('Back to top ↑','#top')}
       </nav></div>
       {archive_nav(root) if archived else ''}
       </footer>'''
@@ -224,6 +225,7 @@ def resume():
 
 def work():
     content=hero('Projects','Engineering projects', 'Browse instrumentation, power systems, software, and testing. Open a case study to see the design decisions, evidence, and limitations.')
+    content += '<div class="site-shell">' + link('Aries · Spartan Apex Robotics', 'project-spartan-apex-aries.html', cls='button button-quiet') + '</div>'
     controls='''<div class="filter-toolbar js-only" hidden><label class="form-field" for="project-search">Search projects or skills<input type="search" id="project-search"></label><label class="form-field" for="project-type">Project type<select id="project-type"><option value="featured">Featured projects</option><option value="engineering-build">All engineering builds</option><option value="all">All types</option><option value="responsible-tech-tool">Responsible-tech tools</option><option value="exploration">Explorations & plans</option></select></label><label class="form-field" for="project-status">Status<select id="project-status"><option value="all">All statuses</option><option>Completed</option><option>Ongoing</option><option>Planned</option></select></label><label class="saved-filter"><input id="project-saved" type="checkbox"> Saved only</label></div>'''
     content+=f'<section class="section site-shell" id="all-work">{controls}<p id="project-result-count" role="status">{len(PROJECTS)} initiatives</p>'
     for type,label in TYPES.items():
@@ -346,6 +348,7 @@ def generate():
         OUTPUT['404.html']=OUTPUT['404.html'].replace(f'="{path}',f'="{BASE_PATH}{path}')
     OUTPUT['404.html']=OUTPUT['404.html'].replace('data-root="."',f'data-root="{BASE_PATH}"')
     search = [
+        {'title':'Aries · Spartan Apex Robotics', 'type':'Team project', 'terms':'FIRST Tech Challenge FTC 18444 robot intake chassis', 'href':'pages/project-spartan-apex-aries.html'},
         {'title':'Engineering Lab', 'type':'Interactive portfolio', 'terms':'pico microgrid outage battery dispatch power waveform instrumentation testing CAN', 'href':'index.html#lab'},
         {'title':'Résumé', 'type':'Education and experience', 'terms':'mina soliman resume University of Toronto electrical engineering PEY internships skills contact', 'href':'pages/resume.html'},
     ]
@@ -360,7 +363,8 @@ def generate():
     OUTPUT['assets/data/evidence.json']=json.dumps({'periods':D['dashboard']['periods'],'adoption':D['dashboard']['digitalAdoption'],'regions':REGIONS},ensure_ascii=False,separators=(',',':'))+'\n'
     paths=[path for path in OUTPUT if path.endswith('.html') and path!='404.html' and path not in ARCHIVE_PAGES]
     portfolio_urls=''.join(f'<url><loc>{BASE+(path if path!="index.html" else "")}</loc><lastmod>{D["site"]["lastUpdated"]}</lastmod></url>' for path in paths)
-    OUTPUT['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+portfolio_urls+f'<url><loc>{BASE}pages/engineering-demo.html</loc></url></urlset>\n'
+    portfolio_urls += ''.join(f'<url><loc>{BASE}{path}</loc></url>' for path in STANDALONE_PAGES)
+    OUTPUT['sitemap.xml']='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+portfolio_urls+'</urlset>\n'
     OUTPUT['robots.txt']=f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n'
     OUTPUT['assets/data/collection-counts.json']=json.dumps({'projects':len(PROJECTS),'featuredProjects':len(FEATURED),'engineeringProjects':len(ENGINEERING),'notes':len(NOTES),'updates':len(UPDATES)},indent=2)+'\n'
     return OUTPUT

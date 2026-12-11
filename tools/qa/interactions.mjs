@@ -10,7 +10,7 @@ const context=await browser.newContext({viewport:{width:1440,height:900}});
 const page=await context.newPage();
 const errors=[], checks=[], accessibility=[];
 page.on('pageerror',err=>errors.push(err.message));
-const routes=['/','/pages/resume.html','/pages/engineering-demo.html','/pages/initiatives.html','/pages/profile.html','/pages/field-notes.html','/pages/insights.html','/pages/journey.html','/pages/privacy.html','/pages/project-pico-2w-ee-lab-tool.html','/pages/project-power-quality-lab.html','/pages/project-microgrid-controller-sim.html','/pages/project-can-bus-anomaly-lab.html','/pages/project-trailhead-support-api.html','/404.html'];
+const routes=['/','/pages/resume.html','/pages/engineering-demo.html','/pages/project-spartan-apex-aries.html','/pages/initiatives.html','/pages/profile.html','/pages/field-notes.html','/pages/insights.html','/pages/journey.html','/pages/privacy.html','/pages/project-pico-2w-ee-lab-tool.html','/pages/project-power-quality-lab.html','/pages/project-microgrid-controller-sim.html','/pages/project-can-bus-anomaly-lab.html','/pages/project-trailhead-support-api.html','/404.html'];
 const check=(name,value)=>{checks.push({name,passed:Boolean(value)});assert.ok(value,name);};
 const reflectionSite=JSON.parse(await fs.readFile(new URL('../../reflection-site.json',import.meta.url),'utf8'));
 if(reflectionSite.mode==='portfolio')routes.push('/pages/digital-citizen-reflection.html');
@@ -104,6 +104,10 @@ try {
  check('Non-default project deep link is visible',await page.locator('#project-peer-support').isVisible());
  await page.locator('#project-peer-support [data-save-item]').click(); await page.locator('#project-saved').check();
  check('Saved-only project filter',await page.locator('.project-card:visible').count()===1);
+ await page.goto(base+'/');
+ await page.getByRole('link',{name:'Read the team case study',exact:true}).press('Enter');
+ await page.waitForURL(base+'/pages/project-spartan-apex-aries.html');
+ check('Aries team case study retains five full-image links',await page.locator('main figure a > img[alt]').count()===5&&await page.getByText('FIRST Tech Challenge',{exact:true}).isVisible());
  await page.goto(base+'/pages/field-notes.html',{waitUntil:'networkidle'});
  check('Full note archive retained',await page.locator('.reflection-card').count()===20);
  await page.locator('[data-read-note]').first().focus(); await page.keyboard.press('Enter');
@@ -153,7 +157,7 @@ try {
  check('Mobile utility targets at least 44 pixels',await page.locator('.header-actions button:visible').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().width>=44&&n.getBoundingClientRect().height>=44)));
  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const staticPage=await nojs.newPage();
- for(const route of routes) { await staticPage.goto(base+route); if (route.endsWith('engineering-demo.html')) { check('Standalone engineering demo retains plain project links',await staticPage.locator('h1').isVisible()&&await staticPage.getByRole('link',{name:'Projects',exact:true}).isVisible()); continue; } await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
+ for(const route of routes) { await staticPage.goto(base+route); if (route.endsWith('engineering-demo.html')) { check('Standalone engineering demo retains plain project links',await staticPage.locator('h1').isVisible()&&await staticPage.getByRole('link',{name:'Projects',exact:true}).isVisible()); continue; } if (route.endsWith('project-spartan-apex-aries.html')) { check('Aries has static navigation',await staticPage.getByRole('heading',{name:'Aries',exact:true}).isVisible()&&await staticPage.getByRole('link',{name:'Workshop',exact:true}).isVisible()); continue; } await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
  await staticPage.goto(base+'/'); check('No-JS featured repositories readable',await staticPage.locator('#featured-work .project-card').count()===4); await nojs.close();
  const blocked=await browser.newContext(); const blockedPage=await blocked.newPage();
  await blockedPage.route('**/assets/data/**',r=>r.abort()); await blockedPage.goto(base+'/pages/initiatives.html');

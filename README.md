@@ -10,7 +10,7 @@ Signal & Self is Mina Soliman’s employer portfolio. Its interactive workbench 
 ## Explore the portfolio
 
 - **Workbench:** Try the Pico 2 W bench measurements, microgrid dispatch, power-quality diagnosis, and defensive CAN analysis. Each station links to its project evidence, accepts keyboard and touch input, and supports a guided tour. Progress stays in the open tab.
-- **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits.
+- **Projects:** Browse 5 engineering projects, including 4 featured projects. Each case study describes the design, validation, and limits. The Aries team case study documents Spartan Apex Robotics’ FTC build and keeps the original team photos.
 - **Résumé:** Read or print the web résumé at `pages/resume.html`. The PDF download appears when the approved public export is present at `assets/downloads/Mina_Soliman_Resume.pdf`.
 - **Archive:** The 15 initiatives include the historical projects. The fieldbook’s 20 field notes and 22 journey records retain their original URLs. The [Digital Citizen Reflection presentation site](https://mini34.github.io/digital-citizen-reflection/) has its own deployment and keeps the existing presentation links usable.
 
