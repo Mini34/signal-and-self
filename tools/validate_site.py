@@ -15,6 +15,7 @@ import build_site
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_PAGES = [
     PROJECT_ROOT / "index.html",
+    PROJECT_ROOT / "pages" / "resume.html",
     PROJECT_ROOT / "pages" / "profile.html",
     PROJECT_ROOT / "pages" / "insights.html",
     PROJECT_ROOT / "pages" / "field-notes.html",
@@ -83,8 +84,8 @@ def local_target(page: Path, reference: str) -> Path | None:
     if reference.startswith(build_site.BASE):
         reference = reference.removeprefix(build_site.BASE) or 'index.html'
         page = PROJECT_ROOT / 'index.html'
-    if reference.startswith('/signal-and-self/'):
-        reference = reference.removeprefix('/signal-and-self/') or 'index.html'
+    if reference.startswith(build_site.BASE_PATH):
+        reference = reference.removeprefix(build_site.BASE_PATH) or 'index.html'
         page = PROJECT_ROOT / 'index.html'
     parsed = urlsplit(reference)
     if parsed.scheme or parsed.netloc or reference.startswith(("#", "mailto:")):
@@ -111,10 +112,14 @@ def validate_page(page: Path) -> list[str]:
     for key in ('description', 'og:title', 'og:description', 'og:type', 'og:url', 'og:image', 'twitter:card', 'twitter:title', 'twitter:description', 'theme-color'):
         if len(parser.metadata.get(key, [])) != 1 or not parser.metadata[key][0].strip():
             errors.append(f'Missing or repeated {key}: {page.relative_to(PROJECT_ROOT)}')
-    if len(parser.canonicals) != 1 or not parser.canonicals[0].startswith(build_site.BASE):
+    expected_base = build_site.LEGACY_BASE if page.name == 'engineering-demo.html' else build_site.BASE
+    if len(parser.canonicals) != 1 or not parser.canonicals[0].startswith(expected_base):
         errors.append(f'Missing or invalid canonical: {page.relative_to(PROJECT_ROOT)}')
     elif parser.metadata.get('og:url') != parser.canonicals:
         errors.append(f'Canonical and og:url diverge: {page.relative_to(PROJECT_ROOT)}')
+    archive = str(page.relative_to(PROJECT_ROOT).as_posix()) in build_site.ARCHIVE_PAGES
+    if archive and 'noindex,follow' not in parser.metadata.get('robots', []):
+        errors.append(f'Archive must opt out of indexing: {page.relative_to(PROJECT_ROOT)}')
     errors.extend(f'Unsafe new-tab link: {link}' for link in parser.unsafe_links)
     duplicate_ids = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
     if duplicate_ids:
@@ -124,7 +129,7 @@ def validate_page(page: Path) -> list[str]:
         for reference in parser.references
         if urlsplit(reference).path.endswith("assets/scripts/analytics.js")
     ]
-    expected_analytics = 0 if page.name == 'engineering-demo.html' else 1
+    expected_analytics = 0 if page.name in {'engineering-demo.html', 'digital-citizen-reflection.html'} else 1
     if len(analytics_references) != expected_analytics:
         errors.append(
             f"Expected {expected_analytics} analytics loader(s) in {page.relative_to(PROJECT_ROOT)}; "
@@ -136,7 +141,7 @@ def validate_page(page: Path) -> list[str]:
             for reference in parser.references
             if urlsplit(reference).path.endswith(f"assets/scripts/{auth_script}")
         ]
-        expected_auth = 0 if page.name in {'digital-citizen-reflection.html', 'engineering-demo.html'} else 1
+        expected_auth = int(page.name in {'profile.html', 'field-notes.html', 'insights.html', 'journey.html', 'privacy.html'})
         if len(auth_references) != expected_auth:
             errors.append(
                 f"Expected {expected_auth} {auth_script} loader in {page.relative_to(PROJECT_ROOT)}; "
@@ -147,6 +152,8 @@ def validate_page(page: Path) -> list[str]:
         if target is not None and not target.exists():
             errors.append(f"Broken reference in {page.relative_to(PROJECT_ROOT)}: {reference}")
         parsed = urlsplit(reference)
+        if re.search(r'(?:^|&)utm_', parsed.query, re.IGNORECASE):
+            errors.append(f'Tracking parameter in {page.relative_to(PROJECT_ROOT)}: {reference}')
         if parsed.fragment and (reference.startswith('#') or target is not None):
             anchor_page = page if reference.startswith('#') else target
             if anchor_page and anchor_page.suffix == '.html' and anchor_page.exists():

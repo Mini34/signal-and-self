@@ -387,3 +387,16 @@ legend { font-weight: 700; margin-bottom: 10px; }
  .section { padding-block: 24px; }
  .timeline-item[hidden] { display: grid !important; }
 }
+
+.case-evidence {
+  margin-block: 1.5rem 0;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  max-width: 64rem;
+}
+body[data-page="initiatives"] .archived-projects:has(:target):not([open]) > .project-group {
+  content-visibility: visible;
+}
+body[data-page="initiatives"] .archived-projects { margin-block: 1rem; }
+body[data-page="initiatives"] .archived-projects:has(:target)::details-content { content-visibility: visible; }

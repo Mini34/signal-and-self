@@ -1,9 +1,10 @@
 {
   "site": {
     "name": "Signal & Self",
-    "descriptor": "Engineering portfolio & digital citizenship fieldbook",
+    "descriptor": "Engineering portfolio",
+    "baseUrl": "https://mini34.github.io/signal-and-self/",
     "version": "2.0",
-    "lastUpdated": "2026-09-04",
+    "lastUpdated": "2026-12-10",
     "headline": "Building technology that deserves trust.",
     "status": "Growing in public",
     "movingBar": [
@@ -1528,6 +1529,13 @@
     }
   ],
   "updates": [
+    {
+      "id": "update-employer-lab",
+      "date": "2026-12-10",
+      "category": "Site update",
+      "title": "Built the employer portfolio around a playable workbench",
+      "why": "The lab connects each engineering decision to a documented project. Recruiters can also go directly to project evidence, the résumé, or contact information."
+    },
     {
       "id": "update-career-focus",
       "date": "2026-09-04",

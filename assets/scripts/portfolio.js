@@ -114,6 +114,10 @@
     });
   });
   document.addEventListener('click', event => {
+    if (event.target.closest('[data-print-resume]')) {
+      window.print();
+      return;
+    }
     const target = event.target.closest('button,a'); if (!target) return;
     if (target.matches('[data-open-personalize]')) settings();
     if (target.matches('[data-open-account]')) account();

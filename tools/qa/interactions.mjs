@@ -10,13 +10,13 @@ const context=await browser.newContext({viewport:{width:1440,height:900}});
 const page=await context.newPage();
 const errors=[], checks=[], accessibility=[];
 page.on('pageerror',err=>errors.push(err.message));
-const routes=['/','/pages/initiatives.html','/pages/profile.html','/pages/field-notes.html','/pages/insights.html','/pages/journey.html','/pages/privacy.html','/pages/project-pico-2w-ee-lab-tool.html','/pages/project-power-quality-lab.html','/pages/project-microgrid-controller-sim.html','/pages/project-can-bus-anomaly-lab.html','/pages/project-trailhead-support-api.html','/404.html'];
+const routes=['/','/pages/resume.html','/pages/engineering-demo.html','/pages/initiatives.html','/pages/profile.html','/pages/field-notes.html','/pages/insights.html','/pages/journey.html','/pages/privacy.html','/pages/project-pico-2w-ee-lab-tool.html','/pages/project-power-quality-lab.html','/pages/project-microgrid-controller-sim.html','/pages/project-can-bus-anomaly-lab.html','/pages/project-trailhead-support-api.html','/404.html'];
 const check=(name,value)=>{checks.push({name,passed:Boolean(value)});assert.ok(value,name);};
 const reflectionSite=JSON.parse(await fs.readFile(new URL('../../reflection-site.json',import.meta.url),'utf8'));
 if(reflectionSite.mode==='portfolio')routes.push('/pages/digital-citizen-reflection.html');
 const shot=async(name,fullPage=false)=>page.screenshot({path:new URL(name,output).pathname.replace(/^\/(\w:)/,'$1'),fullPage});
 try {
- await page.goto(base,{waitUntil:'networkidle'});
+ await page.goto(base+'/',{waitUntil:'networkidle'});
  check('Four featured projects',await page.locator('#featured-work .project-card').count()===4);
  check('Pico 2 W leads featured work',await page.locator('#featured-work .project-card').first().getAttribute('id')==='project-pico-2w-ee-lab-tool');
  check('Trailhead is absent from featured work',await page.locator('#featured-work #project-trailhead-support-api').count()===0);
@@ -42,7 +42,7 @@ try {
  check('Focus returns to settings opener',await page.locator('[data-open-personalize]').first().evaluate(n=>n===document.activeElement));
  await page.reload({waitUntil:'networkidle'});
  check('Theme persists locally',await page.locator('html').getAttribute('data-theme')==='midnight');
- check('Owner identity survives personalization',await page.locator('h1').innerText().then(t=>t.includes('Mina Soliman')));
+ check('Owner identity survives personalization',await page.locator('h1').innerText().then(t=>t.includes('Engineering') && t.includes('tested')));
  await page.locator('[data-open-personalize]').first().click();
  check('Local name persists',await page.locator('#visitor-name').inputValue()==='Local tester');
  await page.getByRole('button',{name:'Reset preferences',exact:true}).click(); await page.keyboard.press('Escape');
@@ -52,6 +52,48 @@ try {
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>document.querySelector('[data-open-search]')===document.activeElement);
  check('Search restores focus',await page.locator('[data-open-search]').evaluate(n=>n===document.activeElement));
+ await page.locator('[data-lab-start]').focus();
+ await page.keyboard.press('Enter');
+ check('Guided lab opens by keyboard',await page.locator('[data-lab-dialog]').evaluate(n=>n.open));
+ check('Guided lab starts at Pico',await page.locator('[data-lab-title]').innerText().then(t=>t.includes('Pico')));
+ check('Station links use the current site',new URL(await page.locator('[data-lab-case]').evaluate(n=>n.href)).origin===new URL(base).origin);
+ const labAxe = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+ accessibility.push({route:'lab-dialog',theme:'signal',violations:labAxe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>document.querySelector('[data-lab-start]')===document.activeElement);
+ check('Escape restores the original mission launcher',await page.locator('[data-lab-start]').evaluate(n=>n===document.activeElement));
+ for (const [station,title] of [['microgrid','Microgrid'],['quality','Power quality'],['can','CAN']]) {
+   const hotspot = page.locator('.lab-hotspot[data-lab-open="'+station+'"]');
+   await hotspot.click();
+   check(station+' station opens from scene',await page.locator('[data-lab-title]').innerText().then(value=>value.includes(title)));
+   await page.locator('[data-lab-close]').click();
+   await page.waitForFunction(id=>document.activeElement?.dataset.labOpen===id,station);
+   check(station+' returns focus to its hotspot',await hotspot.evaluate(n=>n===document.activeElement));
+ }
+ await page.locator('[data-lab-start]').click();
+ await page.getByRole('button',{name:/modeled 1.10 s estimate is close/}).click();
+ await page.locator('[data-lab-next]').click();
+ const dispatchBefore = await page.locator('.lab-results').last().innerText();
+ await page.getByRole('checkbox',{name:'Grid available'}).uncheck();
+ await page.getByRole('slider',{name:'Demand profile percent'}).press('End');
+ check('Grid outage changes actual dispatch', (await page.locator('.lab-results').last().innerText())!==dispatchBefore);
+ await page.getByRole('button',{name:/Report unmet load/}).click();
+ await page.locator('[data-lab-next]').click();
+ await page.getByRole('combobox',{name:'Synthetic waveform scenario'}).selectOption('swell');
+ await page.getByRole('button',{name:'Voltage sag',exact:true}).click();
+ check('Incorrect waveform answer gives feedback',await page.locator('[data-outcome="try-again"]').isVisible());
+ await page.getByRole('button',{name:'Voltage swell',exact:true}).click();
+ await page.locator('[data-lab-next]').click();
+ await page.getByRole('button',{name:'Replay synthetic anomaly'}).click();
+ await page.getByRole('slider',{name:'Synthetic CAN frame cursor'}).press('End');
+ await page.getByRole('button',{name:/At least one configured rule is violated/}).click();
+ await page.locator('[data-lab-next]').click();
+ check('Guided mission opens the debrief',await page.locator('[data-lab-title]').innerText()==='Lab debrief');
+ check('Debrief records all four completed experiments',await page.locator('[data-lab-content] ul li').filter({hasText:'Completed:'}).count()===4);
+ await page.getByRole('button',{name:'Reset debrief progress'}).click();
+ check('Debrief reset clears mission progress',await page.locator('[data-lab-content] ul li').filter({hasText:'Not visited'}).count()===4);
+ await page.getByRole('button',{name:'Close debrief'}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-lab-start]')===document.activeElement);
  await page.goto(base+'/pages/initiatives.html',{waitUntil:'networkidle'});
  check('Work defaults to four engineering builds',await page.locator('.project-card:visible').count()===4);
  await page.locator('#project-type').selectOption('engineering-build');
@@ -98,10 +140,10 @@ try {
   const mobileScan=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
   accessibility.push({route,theme:'quiet-mobile',violations:mobileScan.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
  }
- await page.goto(base,{waitUntil:'networkidle'});
+ await page.goto(base+'/',{waitUntil:'networkidle'});
  for(const width of [640,320]) { await page.setViewportSize({width,height:900}); check(`Reflow equivalent to ${width===640?'200':'400'}% at 1280`,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)); }
  await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'});
- check('Reduced motion disables compass animation',await page.locator('.orbit-stage').evaluate(n=>getComputedStyle(n,'::before').animationName==='none'));
+ check('Reduced motion disables hotspot animation',await page.locator('.lab-hotspot').first().evaluate(n=>getComputedStyle(n).animationName==='none'));
  await shot('home-forced-colors.png');
  await page.emulateMedia({reducedMotion:'no-preference',forcedColors:'none'});
  await page.setViewportSize({width:390,height:844}); await page.locator('.menu-button').focus(); await page.keyboard.press('Enter');
@@ -111,8 +153,8 @@ try {
  check('Mobile utility targets at least 44 pixels',await page.locator('.header-actions button:visible').evaluateAll(ns=>ns.every(n=>n.getBoundingClientRect().width>=44&&n.getBoundingClientRect().height>=44)));
  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const staticPage=await nojs.newPage();
- for(const route of routes) { await staticPage.goto(base+route); await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
- await staticPage.goto(base); check('No-JS featured repositories readable',await staticPage.locator('#featured-work .project-card').count()===4); await nojs.close();
+ for(const route of routes) { await staticPage.goto(base+route); if (route.endsWith('engineering-demo.html')) { check('Standalone engineering demo retains plain project links',await staticPage.locator('h1').isVisible()&&await staticPage.getByRole('link',{name:'Projects',exact:true}).isVisible()); continue; } await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
+ await staticPage.goto(base+'/'); check('No-JS featured repositories readable',await staticPage.locator('#featured-work .project-card').count()===4); await nojs.close();
  const blocked=await browser.newContext(); const blockedPage=await blocked.newPage();
  await blockedPage.route('**/assets/data/**',r=>r.abort()); await blockedPage.goto(base+'/pages/initiatives.html');
  check('Data failure keeps principal projects readable',await blockedPage.locator('.project-card:visible').count()===4); await blocked.close();
