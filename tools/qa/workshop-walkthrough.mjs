@@ -40,7 +40,7 @@ function overviewCameraAt(bounds, pose) {
   return camera;
 }
 
-function screenPoint(world, camera, bounds) {
+function projectRoomPoint(world, camera, bounds) {
   const projected = world.clone().project(camera);
   return {
     x: bounds.x + (projected.x * 0.5 + 0.5) * bounds.width,
@@ -110,7 +110,7 @@ try {
   const equipmentBounds = await canvas.boundingBox();
   const microgridAnchors = glbNodeWorldPositions(modelFile, ['Approach_microgrid', 'Station_microgrid']);
   const overviewCamera = overviewCameraAt(equipmentBounds, spawn);
-  const { x: screenX, y: screenY } = screenPoint(microgridAnchors.get('Station_microgrid'), overviewCamera, equipmentBounds);
+  const { x: screenX, y: screenY } = projectRoomPoint(microgridAnchors.get('Station_microgrid'), overviewCamera, equipmentBounds);
   await page.mouse.move(screenX, screenY);
   assert.equal(await stage.getAttribute('data-walk-hover'), 'microgrid');
   await page.mouse.down();
@@ -542,7 +542,7 @@ try {
   assert.equal(await mobileStage.getAttribute('data-walk-position'), mobileSpawn);
   const phoneBounds = await phone.locator('[data-walk-canvas]').boundingBox();
   const phoneCamera = overviewCameraAt(phoneBounds, mobileSpawn);
-  const phoneFloor = screenPoint(new Vector3(-1.35, 0.011, -1.8), phoneCamera, phoneBounds);
+  const phoneFloor = projectRoomPoint(new Vector3(-1.35, 0.011, -1.8), phoneCamera, phoneBounds);
   assert.ok(await phone.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.hasAttribute('data-walk-canvas'), phoneFloor),
     'The projected mobile floor target is visible and unobstructed');
   await phone.touchscreen.tap(phoneFloor.x, phoneFloor.y);
