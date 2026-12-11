@@ -25,6 +25,7 @@ EXPECTED_PAGES = [
     PROJECT_ROOT / "pages" / "engineering-demo.html",
 ]
 EXPECTED_PAGES += [PROJECT_ROOT / '404.html'] + sorted((PROJECT_ROOT / 'pages').glob('project-*.html'))
+SELF_CONTAINED_PAGES = {'engineering-demo.html', 'project-spartan-apex-aries.html'}
 FEATURED_REPOSITORIES = {
     "https://github.com/Mini34/trailhead-claude-support-api",
     "https://github.com/Mini34/power-quality-lab",
@@ -124,7 +125,7 @@ def validate_page(page: Path) -> list[str]:
         for reference in parser.references
         if urlsplit(reference).path.endswith("assets/scripts/analytics.js")
     ]
-    expected_analytics = 0 if page.name == 'engineering-demo.html' else 1
+    expected_analytics = 0 if page.name in SELF_CONTAINED_PAGES else 1
     if len(analytics_references) != expected_analytics:
         errors.append(
             f"Expected {expected_analytics} analytics loader(s) in {page.relative_to(PROJECT_ROOT)}; "
@@ -136,7 +137,7 @@ def validate_page(page: Path) -> list[str]:
             for reference in parser.references
             if urlsplit(reference).path.endswith(f"assets/scripts/{auth_script}")
         ]
-        expected_auth = 0 if page.name in {'digital-citizen-reflection.html', 'engineering-demo.html'} else 1
+        expected_auth = 0 if page.name == 'digital-citizen-reflection.html' or page.name in SELF_CONTAINED_PAGES else 1
         if len(auth_references) != expected_auth:
             errors.append(
                 f"Expected {expected_auth} {auth_script} loader in {page.relative_to(PROJECT_ROOT)}; "

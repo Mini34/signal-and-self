@@ -11,6 +11,7 @@ const page=await context.newPage();
 const errors=[], checks=[], accessibility=[];
 page.on('pageerror',err=>errors.push(err.message));
 const routes=['/','/pages/initiatives.html','/pages/profile.html','/pages/field-notes.html','/pages/insights.html','/pages/journey.html','/pages/privacy.html','/pages/project-pico-2w-ee-lab-tool.html','/pages/project-power-quality-lab.html','/pages/project-microgrid-controller-sim.html','/pages/project-can-bus-anomaly-lab.html','/pages/project-trailhead-support-api.html','/404.html'];
+const ariesPath='/pages/project-spartan-apex-aries.html';
 const check=(name,value)=>{checks.push({name,passed:Boolean(value)});assert.ok(value,name);};
 const reflectionSite=JSON.parse(await fs.readFile(new URL('../../reflection-site.json',import.meta.url),'utf8'));
 if(reflectionSite.mode==='portfolio')routes.push('/pages/digital-citizen-reflection.html');
@@ -23,6 +24,12 @@ try {
  check('Google library does not load before interaction',await page.locator('script[src*="accounts.google.com"]').count()===0);
  check('No Cloudflare beacon on local preview',await page.locator('script[src*="cloudflareinsights.com"]').count()===0);
  check('No monolithic records or search payload on initial load',await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>/citizenship-records|search.json|site.json/.test(r.name))));
+ const stations = page.getByRole('navigation',{name:'Workbench projects'}).getByRole('link');
+ check('Workbench offers four project stations',await stations.count()===4);
+ await page.getByRole('link',{name:/^Aries robot/}).press('Enter');
+ await page.waitForURL(base+ariesPath);
+ check('Aries is a team case study with five inspectable images',await page.locator('main figure a > img[alt]').count()===5&&await page.getByText('FIRST Tech Challenge',{exact:true}).isVisible());
+ await page.goto(base,{waitUntil:'networkidle'});
  for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,568]]) {
   await page.setViewportSize({width,height}); await shot(`home-${width}.png`);
  }
@@ -82,7 +89,7 @@ try {
  await page.goto(base+'/pages/journey.html',{waitUntil:'networkidle'});
  const download=page.waitForEvent('download'); await page.locator('#download-journey').click();
  check('Journey text download works',(await download).suggestedFilename()==='signal-and-self-journey.txt');
- for(const route of routes) {
+ for(const route of [...routes, ariesPath]) {
   await page.goto(base+route,{waitUntil:'networkidle'});
   for(const width of [320,375,390,430,768,1024,1440]) {
    await page.setViewportSize({width,height:900});
@@ -112,6 +119,8 @@ try {
  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
  const staticPage=await nojs.newPage();
  for(const route of routes) { await staticPage.goto(base+route); await staticPage.locator('.menu-button').click(); check(`${route} no-JS identity and navigation`,await staticPage.locator('h1').isVisible()&&await staticPage.locator('.mobile-nav').isVisible()); }
+ await staticPage.goto(base+ariesPath);
+ check('Aries has direct navigation without JavaScript',await staticPage.getByRole('heading',{name:'Aries',exact:true}).isVisible()&&await staticPage.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Workshop',exact:true}).isVisible());
  await staticPage.goto(base); check('No-JS featured repositories readable',await staticPage.locator('#featured-work .project-card').count()===4); await nojs.close();
  const blocked=await browser.newContext(); const blockedPage=await blocked.newPage();
  await blockedPage.route('**/assets/data/**',r=>r.abort()); await blockedPage.goto(base+'/pages/initiatives.html');
