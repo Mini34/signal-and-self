@@ -313,6 +313,7 @@ async function openResumePreview(opener) {
     if (!await navigate(undefined, { view: 'resume' })) return;
     resumeOpener = opener;
     resumeDialog.showModal();
+    window.dispatchEvent(new CustomEvent('portfolio:engagement', { detail: { action: 'resume-preview' } }));
   } finally {
     resumeOpening = false;
   }
@@ -700,6 +701,7 @@ async function navigate(id, { opener, keyboard = false, restore = false, request
   setMoving(false, !scene && sceneUnavailable ? 'Live 3D couldn’t open. You can still explore the exhibits.' : '');
   if (project) {
     revealProject(id);
+    window.dispatchEvent(new CustomEvent('portfolio:engagement', { detail: { action: 'exhibit', exhibit: id } }));
     if (keyboard && (document.activeElement === startingFocus || document.activeElement === document.body)) {
       const actions = id === 'safespool' ? [spoolButtons.get(spoolPart)] :
         [...scopeButtons, ...demo.querySelectorAll('button')];

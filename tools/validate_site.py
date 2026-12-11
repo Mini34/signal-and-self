@@ -172,16 +172,19 @@ def validate_analytics() -> list[str]:
 
     analytics = analytics_path.read_text(encoding="utf-8")
     required_fragments = [
-        'window.location.hostname !== "mini34.github.io"',
+        "location.hostname === 'mini34.github.io'",
         'https://static.cloudflareinsights.com/beacon.min.js',
         "dataset.cfBeacon",
+        "query.get('from')",
+        "referrerPolicy: 'no-referrer'",
+        "globalPrivacyControl",
     ]
     errors = [
         f"Analytics loader is missing required configuration: {fragment}"
         for fragment in required_fragments
         if fragment not in analytics
     ]
-    for forbidden in ('localStorage', 'sessionStorage', 'google', 'preferences', 'viewer', 'location.search', 'location.hash'):
+    for forbidden in ('localStorage', 'sessionStorage', 'google', 'preferences', 'viewer', 'location.hash'):
         if forbidden in analytics:
             errors.append(f'Analytics must not read personalization or identity: {forbidden}')
     return errors
@@ -225,7 +228,8 @@ def validate_auth() -> list[str]:
     if re.search(r'claims\.(email|sub)\s*[,}]', auth):
         errors.append('Do not retain email or stable subject identifiers')
     privacy = (PROJECT_ROOT / 'pages/privacy.html').read_text(encoding='utf-8')
-    for statement in ('Anonymous aggregate analytics', 'Device-local personalization', 'Session-only Google identity', 'Persistent named viewer tracking', 'visitors who never sign in', 'Sign-out clears'):
+    for statement in ('Portfolio traffic', 'Device-local personalization', 'Session-only Google identity',
+                      'Sign out to clear them', 'seven days', '90 days', 'Global Privacy Control'):
         if statement not in privacy:
             errors.append(f'Privacy disclosure missing: {statement}')
     return errors

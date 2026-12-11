@@ -30,7 +30,7 @@ jobs:
       - name: Check JavaScript syntax and privacy boundaries
         run: |
           for file in assets/scripts/*.js assets/scripts/*.mjs; do node --check "$file"; done
-          node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs tools/qa/workshop-explorer.test.mjs
+          node --test tools/qa/privacy.test.mjs tools/qa/employer-lab.test.mjs tools/qa/workshop-explorer.test.mjs analytics/worker.test.mjs
 
   browser-checks:
     runs-on: ubuntu-latest
@@ -86,6 +86,8 @@ jobs:
       - name: Verify dedicated site before hiding the portfolio activity
         run: python tools/check_reflection_destination.py
       - name: Package public website only
+        env:
+          PORTFOLIO_ANALYTICS_ENDPOINT: ${{ vars.PORTFOLIO_ANALYTICS_ENDPOINT }}
         run: python tools/package_site.py
       - name: Upload static website
         uses: actions/upload-pages-artifact@v3

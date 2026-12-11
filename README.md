@@ -71,9 +71,11 @@ The 3D workshop loads the checked-in Three.js bundle and GLB when opened. The bu
 
 The Digital Citizen Reflection page is excluded from analytics and sign-in. Its answers stay in page memory by default. Save on this device enables automatic local drafts; disabling saving removes the stored draft while retaining current answers. Clear reflection removes both. Saved reflections do not synchronize, and storage failure leaves a usable temporary session. The source records live in `assets/data/reflection.json`; the generator emits the worksheet and embeds its public examples and evidence. No participant answers belong in those records.
 
-The site uses Cloudflare Web Analytics to measure page views, visits, referral sources, countries, devices, and page-load performance. Cloudflare states that Web Analytics does not collect or use visitors' personal data, and the site does not add analytics cookies. Analytics collection began on August 21, 2026; earlier visits cannot be reconstructed. Cloudflare currently makes the previous six months available in its dashboard.
+Cloudflare Web Analytics measures aggregate page views, visits, referral sources, countries, devices, and page-load performance on the GitHub Pages address. Collection began on August 21, 2026.
 
 To review the private dashboard, sign in to [Cloudflare](https://dash.cloudflare.com/) and open **Analytics → Web analytics → mini34.github.io**.
+
+The optional private traffic report covers the portfolio and live workshop. It records arrivals, page views, exhibit opens, résumé previews and download requests, referring hostnames and source labels, device and browser categories, and approximate region where available. The owner's report shows IPs for the most recent seven days when IP collection is enabled. See [Traffic report setup](analytics/README.md) for activation, access, and retention.
 
 The public portfolio content is stored in `assets/data/citizenship-records.json`. Visitor personalization, theme choices, and saved items stay in the visitor's browser through local storage and are not included in analytics.
 
