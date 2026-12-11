@@ -618,11 +618,11 @@ export function initializeWorkshopExplorer(root = document.querySelector("[data-
     if (!activeId) return;
     activeId = null;
     activeTour = null;
+    delete root.dataset.roomActive;
     walkRuntime?.setStation(null);
     benchControls?.show(null);
     syncPicoInspector();
     for (const pin of mapPins) pin.removeAttribute("aria-current");
-    delete root.dataset.roomActive;
     panel.hidden = true;
     for (const node of briefs.values()) node.hidden = true;
     for (const control of [back, previous, next]) if (control) control.hidden = true;

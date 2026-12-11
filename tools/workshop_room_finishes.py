@@ -27,6 +27,18 @@ def add_workshop_room_finishes(cube, cyl, bar, materials):
     materials["finish_cool"] = _material("Material sample · anodized blue", (0.07, 0.19, 0.28), 0.48, 0.34)
     materials["finish_warm"] = _material("Task lamp · warm diffuser", (1.0, 0.46, 0.12), 0.0, 0.38, 2.1)
 
+    materials["finish_rubber"] = _material("Aisle mat · textured rubber", (0.075, 0.083, 0.071), 0.0, 0.91)
+    materials["finish_mat_edge"] = _material("Aisle mat · graphite edging", (0.095, 0.105, 0.089), 0.0, 0.84)
+
+    # The shallow inlaid mat keeps the working aisle legible from the entry.
+    # Its top remains below the rendered floor-travel marker.
+    cube("rubber aisle mat", (-0.42, 2.86, 0.014), (7.32, 1.62, 0.006), "finish_rubber")
+    for y in (2.08, 3.64):
+        cube("mat binding", (-0.42, y, 0.017), (7.25, 0.023, 0.002), "finish_mat_edge")
+    for x in (-4.05, 3.21):
+        cube("mat binding", (x, 2.86, 0.017), (0.023, 1.58, 0.002), "finish_mat_edge")
+    cube("recessed cabinet plinth", (0.0, 4.01, 0.049), (10.8, 0.16, 0.097), "finish_graphite")
+
     # Fine brass reveals run just inside the long front edge of the oak top.
     # They sit above the wood and outside the Pico mat and every route anchor.
     for x, length in [(-2.0, 6.95), (3.7, 3.68)]:

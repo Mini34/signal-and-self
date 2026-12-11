@@ -24,8 +24,13 @@ import { paintCan, paintMicrogrid, paintPico, paintScope, paintTrailhead, pickTr
 const STATIONS = ["pico", "microgrid", "quality", "can", "aries", "trailhead"];
 const STATION_SET = new Set(STATIONS);
 const WALK_BOUNDS = { minX: -3.7, maxX: 3.7, minZ: -3.55, maxZ: 4.5 };
-const EYE_HEIGHT = 1.62;
-const SPAWN = { x: 0.45, z: 2.6, yaw: -0.36, pitch: -0.07 };
+const EYE_HEIGHT = 1.86;
+const BENCH_OVERVIEW = Object.freeze({ x: 0.05, y: EYE_HEIGHT, z: 2.08, yaw: -0.245, pitch: -0.12, fov: 48 });
+const SCOPE_OVERVIEW = Object.freeze({ x: 0.82, y: EYE_HEIGHT, z: 1.18, yaw: 0.044, pitch: -0.155, fov: 55 });
+
+export function workshopOverview(width) {
+  return width < 560 ? SCOPE_OVERVIEW : BENCH_OVERVIEW;
+}
 const INSTRUMENT_SCREENS = {
   pico: { width: 0.148, height: 0.098, pixels: [600, 400], paint: paintPico },
   quality: { width: 0.936, height: 0.55, pixels: [800, 480], paint: paintScope },
@@ -155,14 +160,15 @@ export async function createWalkthrough(host, {
   const picoParts = new Map();
   const instruments = new Map();
   const camera = new PerspectiveCamera(56, 1, 0.08, 120);
-  const position = new Vector3(SPAWN.x, EYE_HEIGHT, SPAWN.z);
+  const arrivalPose = workshopOverview(window.innerWidth);
+  const position = new Vector3(arrivalPose.x, arrivalPose.y, arrivalPose.z);
   const lookTarget = new Vector3();
   const pointerOffset = new Vector3();
   const pointerTarget = new Vector3();
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   let pointerFrameTime = 0;
-  let yaw = SPAWN.yaw;
-  let pitch = SPAWN.pitch;
+  let yaw = arrivalPose.yaw;
+  let pitch = arrivalPose.pitch;
   let currentStation = null;
   let picoPart = null;
   let picoHover = null;
@@ -195,10 +201,10 @@ export async function createWalkthrough(host, {
   renderer.shadowMap.autoUpdate = false;
   const shadowSize = window.innerWidth < 760 ? 512 : 1024;
 
-  scene.add(new HemisphereLight(0xc6d9ef, 0x675142, 0.67));
-  scene.add(new AmbientLight(0xffffff, 0.15));
+  scene.add(new HemisphereLight(0xb6d4f7, 0x6d4c3d, 0.56));
+  scene.add(new AmbientLight(0xffffff, 0.13));
 
-  const key = new DirectionalLight(0xffdfb4, 1.30);
+  const key = new DirectionalLight(0xffe3bc, 1.26);
   key.position.set(-4.9, 4.0, 1.95);
   key.target.position.set(-0.7, 0.75, -2.7);
   key.castShadow = true;
@@ -211,13 +217,13 @@ export async function createWalkthrough(host, {
   key.shadow.intensity = 0.64;
   scene.add(key, key.target);
 
-  const windowFill = new DirectionalLight(0x9cbdf4, 0.56);
+  const windowFill = new DirectionalLight(0x9cbdf4, 0.69);
   windowFill.position.set(1.8, 3.8, -5.25);
   windowFill.target.position.set(0, 0.8, 1.3);
   scene.add(windowFill, windowFill.target);
 
   for (const [x, z, intensity] of [
-    [-4.8, -3.8, 9.5], [-2.4, -3.8, 9], [0, -3.8, 7], [2.4, -3.8, 7], [4.8, -3.8, 5.5],
+    [-4.8, -3.8, 9.5], [-2.4, -3.8, 9.8], [0, -3.8, 10.2], [2.4, -3.8, 8.5], [4.8, -3.8, 5.5],
     [-4.55, -0.27, 9], [4.6, -0.76, 7],
   ]) {
     const pendant = new PointLight(0xffc38d, intensity, 5.5, 2);
@@ -227,6 +233,10 @@ export async function createWalkthrough(host, {
   const benchLamp = new PointLight(0xffcb93, 5.2, 2.8, 2);
   benchLamp.position.set(-5.05, 1.57, -4.31);
   scene.add(benchLamp);
+
+  // A small practical light confirms a project can be selected in the scene.
+  const exhibitLight = new PointLight(0xffd8a1, 0, 2.2, 2);
+  scene.add(exhibitLight);
 
   // Cursor movement changes the rendered viewpoint without changing the walking pose.
   function updateCamera() {
@@ -522,9 +532,7 @@ export async function createWalkthrough(host, {
     }
     setPartHover(null);
     updatePartMarker();
-    updateProjection();
-    syncAnchors();
-    requestRender();
+    resize();
   }
 
   function move(side, ahead, distance) {
@@ -548,8 +556,9 @@ export async function createWalkthrough(host, {
 
   function playArrival() {
     if (motionOff || currentStation || contextLost) return;
-    setPose({ x: 0.9, z: 3.45 }, -0.28, -0.035);
-    animateTo(SPAWN, 820);
+    const pose = workshopOverview(viewportWidth || window.innerWidth);
+    setPose({ x: pose.x + 0.29, y: pose.y - 0.10, z: pose.z + 0.85 }, pose.yaw + 0.07, pose.pitch + 0.035);
+    animateTo(pose, 820);
     targetPose.arrival = true;
   }
 
@@ -572,7 +581,8 @@ export async function createWalkthrough(host, {
     setHover(null);
     delete host.dataset.walkPart;
     delete host.dataset.walkStation;
-    setPose(SPAWN, SPAWN.yaw, SPAWN.pitch);
+    const pose = workshopOverview(viewportWidth || window.innerWidth);
+    setPose(pose, pose.yaw, pose.pitch);
   }
 
   function setMotionOff(value) {
@@ -595,6 +605,14 @@ export async function createWalkthrough(host, {
   function resize() {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    const oldOverview = workshopOverview(viewportWidth);
+    const overview = workshopOverview(rect.width);
+    const atOverview = Math.hypot(position.x - oldOverview.x, position.y - oldOverview.y, position.z - oldOverview.z,
+      yaw - oldOverview.yaw, pitch - oldOverview.pitch) < 0.001;
+    if (viewportWidth && !currentStation && overview !== oldOverview && (atOverview || targetPose?.arrival)) {
+      targetPose = null;
+      setPose(overview, overview.yaw, overview.pitch);
+    }
     viewportWidth = rect.width;
     viewportHeight = rect.height;
     renderer.setSize(rect.width, rect.height, false);
@@ -611,7 +629,7 @@ export async function createWalkthrough(host, {
       // Keep the full screen in frame even when the exhibit pane is unusually tall.
       camera.fov = Math.min(88, MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.PI * 28 / 180) / Math.min(1, camera.aspect))));
     } else if (!currentStation) {
-      camera.fov = viewportWidth < 560 ? 71 : 50;
+      camera.fov = workshopOverview(viewportWidth).fov;
     } else {
       camera.fov = viewportWidth < 560 && currentStation !== "pico" ? 84 : 56;
     }
@@ -923,6 +941,26 @@ export async function createWalkthrough(host, {
     for (const anchor of anchorNodes) {
       anchor.toggleAttribute("data-room-pointed", Boolean(id && anchor.dataset.roomOpen === id));
     }
+    exhibitLight.intensity = 0;
+    const station = id && sceneRoot?.getObjectByName("Station_" + id);
+    const approach = id && sceneRoot?.getObjectByName("Approach_" + id);
+    if (station && approach) {
+      approach.getWorldPosition(exhibitLight.position);
+      exhibitLight.position.lerp(station.getWorldPosition(new Vector3()), 0.69);
+      exhibitLight.position.y = Math.max(exhibitLight.position.y, EQUIPMENT_BOUNDS[id][1][1] + 0.22);
+      exhibitLight.intensity = 1.65;
+    }
+    requestRender();
+  }
+  for (const anchor of anchorNodes) {
+    anchor.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "touch") setHover(anchor.dataset.roomOpen);
+    }, inputOptions);
+    anchor.addEventListener("pointerleave", () => {
+      if (document.activeElement !== anchor) setHover(null);
+    }, inputOptions);
+    anchor.addEventListener("focus", () => setHover(anchor.dataset.roomOpen), inputOptions);
+    anchor.addEventListener("blur", () => setHover(null), inputOptions);
   }
   function setAriesHover(active) {
     if (active) host.dataset.walkAriesFeed = "true";
@@ -1050,9 +1088,9 @@ export async function createWalkthrough(host, {
     scene.add(sceneRoot);
     sceneRoot.traverse((object) => {
       if (object.isMesh) {
-        const sky = object.name === "Geometry_sky";
-        object.castShadow = !sky && !object.name.startsWith("Geometry_ceiling");
-        object.receiveShadow = !sky;
+        const exterior = object.name === "Geometry_sky" || object.name.startsWith("Geometry_city_");
+        object.castShadow = !exterior && !object.name.startsWith("Geometry_ceiling");
+        object.receiveShadow = !exterior;
       }
     });
     renderer.shadowMap.needsUpdate = true;
@@ -1070,7 +1108,8 @@ export async function createWalkthrough(host, {
       entry.marker = sceneRoot.getObjectByName(`Station_${id}`) || sceneRoot.getObjectByName(`Approach_${id}`);
     }
     resize();
-    setPose(SPAWN, SPAWN.yaw, SPAWN.pitch);
+    const pose = workshopOverview(viewportWidth || window.innerWidth);
+    setPose(pose, pose.yaw, pose.pitch);
     host.dataset.walkReady = "true";
   } catch (error) {
     dispose();

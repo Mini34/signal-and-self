@@ -29,7 +29,7 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workshop-replays-20261211'
+CAREER_CSS_VERSION = 'workshop-window-20261211'
 WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening')
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))

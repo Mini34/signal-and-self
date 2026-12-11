@@ -19,6 +19,7 @@ _SURFACES = {
     "wall": ("paint", 3.0),
     "evergreen": ("paint", 3.0),
     "steel": ("metal", 2.0),
+    "finish_rubber": ("rubber", 1.2),
 }
 
 
@@ -41,6 +42,9 @@ def _make_map(name, color, kind):
             phases
         ):
             value += weight * np.sin(math.tau * frequency * fibers + phase)
+    elif kind == "rubber":
+        value = 0.97 + 0.034 * np.sin(math.tau * 73 * x) * np.sin(math.tau * 61 * y)
+        value += 0.021 * np.sin(math.tau * (17 * x + 31 * y))
     elif kind == "paint":
         value = (
             1.0 + 0.018 * np.sin(math.tau * (11 * x + 7 * y))
@@ -73,17 +77,20 @@ def _pack_map(name, color):
 
 
 def _window_map():
-    y, x = np.mgrid[0:192, 0:768].astype(np.float32)
-    x /= 767
-    y /= 191
-    sky = np.array([0.070, 0.130, 0.230])
-    horizon = np.array([0.61, 0.34, 0.22])
-    mix = (1 - y) ** 2.3
+    y, x = np.mgrid[0:240, 0:960].astype(np.float32)
+    x /= 959
+    y /= 239
+    sky = np.array([0.025, 0.065, 0.145])
+    horizon = np.array([0.48, 0.24, 0.18])
+    mix = np.exp(-((y - 0.26) / 0.26) ** 2)
     color = sky + mix[:, :, None] * (horizon - sky)
-    glow = np.exp(-((x - 0.66) / 0.29) ** 2 - ((y - 0.16) / 0.24) ** 2)
-    mist = np.exp(-((y - 0.43 + 0.035 * np.sin(5 * x)) / 0.045) ** 2)
-    color += glow[:, :, None] * np.array([0.27, 0.11, 0.025])
-    color += mist[:, :, None] * np.array([0.045, 0.027, 0.025])
+    glow = np.exp(-((x - 0.57) / 0.16) ** 2 - ((y - 0.31) / 0.23) ** 2)
+    color += glow[:, :, None] * np.array([0.31, 0.13, 0.025])
+    # Two soft cloud ribbons, shaped across the full window rather than per pane.
+    for offset, thickness, power in [(0.48, 0.024, 0.25), (0.60, 0.038, 0.18)]:
+        height = offset + 0.034 * np.sin(7 * x) + 0.009 * np.sin(21 * x)
+        ribbon = np.exp(-((y - height) / thickness) ** 2)
+        color *= 1 - ribbon[:, :, None] * power
     return _pack_map("Workshop sunset", color)
 
 
@@ -101,7 +108,8 @@ def _project_uv(obj, kind, period):
         for loop_index in polygon.loop_indices:
             point = matrix @ mesh.vertices[mesh.loops[loop_index].vertex_index].co
             if kind == "sky":
-                uv.data[loop_index].uv = (0.5 + point.x / 11.1, 0.5 + (point.z - 3.09) / 2.32)
+                uv.data[loop_index].uv = (0.5 + (point.x - obj.location.x) / obj.dimensions.x,
+                                          0.5 + (point.z - obj.location.z) / obj.dimensions.z)
                 continue
             if axis == 2:
                 # The rear worktop is long in X; the side desk and floors run in Y.

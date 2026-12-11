@@ -48,10 +48,12 @@ def home_content(featured, project_card):
         f'style="--room-anchor-x:{x}%;--room-anchor-y:{y}%"><span aria-hidden="true">{number}</span></a>'
         for key, number, title, _, href, x, y, *_ in projects
     )
+    first_exhibit = 'quality'
+    walk_projects = sorted(projects, key=lambda project: project[0] != first_exhibit)
     walk_pins = ''.join(
-        f'<a class="room-walk-pin" href="{href}" data-room-open="{key}" aria-label="{title}" hidden>'
-        f'{title}</a>'
-        for key, _, title, _, href, *_ in projects
+        f'<a class="room-walk-pin" href="{href}" data-room-open="{key}" hidden>'
+        f'{"Try the oscilloscope" if key == first_exhibit else title}</a>'
+        for key, _, title, _, href, *_ in walk_projects
     )
     index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
     featured_work = f"""<section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
@@ -96,6 +98,7 @@ def home_content(featured, project_card):
           </div>
         </div>
         <div class="room-identity"><h2 id="lab-heading">Engineering workshop</h2>
+          <p class="room-walk-intro">Choose an instrument to run it.</p>
           <button type="button" class="room-walk-button" data-walk-toggle hidden>Walk in 3D <span aria-hidden="true">↗</span></button>
           <a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a>
         </div>
@@ -140,9 +143,7 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
     bench = bench_controls(key)
     replay_exhibit = key in ('can', 'trailhead')
     case_link = f'<a href="{href}">Full case study</a>'
-    eyebrow = f'<p class="room-eyebrow">PROJECT {number} / {kind}</p>'
-    if replay_exhibit:
-        eyebrow = f'<div class="room-brief-topline">{eyebrow}{case_link}</div>'
+    eyebrow = f'<div class="room-brief-topline"><p class="room-eyebrow">PROJECT {number} / {kind}</p>{case_link}</div>'
     playable_bench_first = key in ('pico', 'aries', 'can', 'trailhead')
     inspector = '''<section class="pico-inspector" data-pico-inspector aria-labelledby="pico-inspector-heading" hidden>
           <h3 id="pico-inspector-heading">Inspect the prototype</h3>
@@ -180,7 +181,6 @@ def project_brief(key, number, title, kind, href, summary, body, evidence, guide
         {bench if not playable_bench_first else ''}
         <div class="room-brief-actions">
           <button type="button" data-lab-open="{key}" hidden>{'Full replay' if replay_exhibit else 'Run the experiment'}</button>
-          {'' if replay_exhibit else case_link}
           <button type="button" class="js-only room-share" data-room-share="{key}" hidden>Copy project link</button>
         </div>
         {exhibit_gallery(key)}

@@ -1715,6 +1715,16 @@ body[data-page="home"] .brand-mark {
   outline: 2px solid #eed18b;
   outline-offset: -3px;
 }
+.room-walk-intro {
+  display: none;
+  margin: .35rem 0 0;
+  color: #f3efdc;
+  font: 630 .88rem/1.35 system-ui, sans-serif;
+  text-shadow: 0 1px 6px #0a1311, 0 1px 14px #0a1311;
+}
+.workshop[data-room-walk="true"] .room-walk-intro {
+  display: block;
+}
 .room-identity .room-walk-button {
   display: inline-flex;
   min-height: 44px;
@@ -1834,6 +1844,17 @@ body[data-page="home"] .brand-mark {
 }
 .room-walk-pin:hover {
   background: #2d4938;
+}
+.room-walk-pin[data-room-open="quality"] {
+  border-color: #e3efb5;
+  background: #dbeab4;
+  color: #192b21;
+}
+.room-walk-pin[data-room-open="quality"]::before {
+  background: #526239;
+}
+.room-walk-pin[data-room-open="quality"]:is(:hover, [data-room-pointed], :focus-visible) {
+  background: #f1f6dc;
 }
 .room-walk-pin[data-room-pointed] {
   background: #e0edb6;

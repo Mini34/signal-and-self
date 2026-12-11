@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { PerspectiveCamera, Vector3 } from '../../assets/vendor/workshop-three.mjs';
+import { workshopOverview } from '../../assets/scripts/workshop-walkthrough.mjs';
 
 const base = (process.env.SITE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const browser = await chromium.launch({
@@ -37,11 +38,12 @@ async function checkCanvasAtHeader(page, label) {
 
 function overviewCameraAt(bounds, pose) {
   const [x, z, yaw, pitch] = pose.split(',').map(Number);
-  const camera = new PerspectiveCamera(bounds.width < 560 ? 71 : 50, bounds.width / bounds.height, 0.08, 120);
-  camera.position.set(x, 1.62, z);
+  const { y, fov } = workshopOverview(bounds.width);
+  const camera = new PerspectiveCamera(fov, bounds.width / bounds.height, 0.08, 120);
+  camera.position.set(x, y, z);
   camera.lookAt(new Vector3(
     x + Math.sin(yaw) * Math.cos(pitch),
-    1.62 + Math.sin(pitch),
+    y + Math.sin(pitch),
     z - Math.cos(yaw) * Math.cos(pitch),
   ));
   camera.updateMatrixWorld();
@@ -124,6 +126,17 @@ try {
   assert.ok(await canvas.evaluate(node => node.width >= 500 && node.height >= 500 && node === document.activeElement));
   const stage = page.locator(host);
   const spawn = await stage.getAttribute('data-walk-position');
+  const scopeEntry = stage.getByRole('link', { name: 'Try the oscilloscope', exact: true });
+  await canvas.press('Tab');
+  assert.ok(await scopeEntry.evaluate(link => link === document.activeElement && link.matches(':focus-visible')),
+    'The first keyboard link from the canvas opens the featured oscilloscope');
+  assert.equal(await stage.getAttribute('data-walk-hover'), 'quality', 'Keyboard focus lights the featured instrument');
+  await scopeEntry.press('Enter');
+  await page.waitForURL('**/#station-quality');
+  const scopeCase = page.locator('[data-room-brief="quality"]').getByRole('link', { name: 'Full case study', exact: true });
+  assert.ok(await scopeCase.isVisible(), 'The featured station links directly to its case study');
+  await page.getByRole('button', { name: /Back to workbench/ }).click();
+  assert.equal(await stage.getAttribute('data-walk-position'), spawn, 'Returning from the featured station restores the entry view');
   await page.getByRole('button', { name: 'Hide labels', exact: true }).click();
   const equipmentBounds = await canvas.boundingBox();
   const microgridAnchors = glbNodeWorldPositions(modelFile, ['Approach_microgrid', 'Station_microgrid']);
@@ -188,11 +201,10 @@ try {
   ariesCamera.position.copy(ariesAnchors.get('Approach_aries'));
   ariesCamera.lookAt(ariesAnchors.get('Station_aries'));
   ariesCamera.updateMatrixWorld();
-  const stagedBallScreen = ariesAnchors.get('AriesFeed').clone().project(ariesCamera);
-  await page.mouse.click(
-    ariesBounds.x + (stagedBallScreen.x * 0.5 + 0.5) * ariesBounds.width,
-    ariesBounds.y + (-stagedBallScreen.y * 0.5 + 0.5) * ariesBounds.height,
-  );
+  const stagedBallScreen = projectRoomPoint(ariesAnchors.get('AriesFeed'), ariesCamera, ariesBounds);
+  await page.mouse.move(stagedBallScreen.x, stagedBallScreen.y);
+  assert.equal(await stage.getAttribute('data-walk-aries-feed'), 'true', 'The projected staged ball is selectable');
+  await page.mouse.click(stagedBallScreen.x, stagedBallScreen.y);
   assert.equal(await stage.getAttribute('data-walk-aries-outcome'), 'catch', 'Clicking the projected staged ball runs the live early intake catch');
   assert.equal(await ariesStatus.innerText(), 'The early intake catches in a hole in the ball and holds it at the rollers.');
   await ariesBench.locator('[data-aries-action="revised"]').click();
@@ -477,8 +489,12 @@ try {
   await walkPage.mouse.move(walkBounds.x - 4, walkBounds.y - 4);
   const walkFloor = { x: walkBounds.x + walkBounds.width / 2, y: walkBounds.y + walkBounds.height * 0.8 };
   const initialPose = await walkStage.getAttribute('data-walk-position');
-  await walkPage.mouse.click(walkFloor.x, walkBounds.y + walkBounds.height * 0.26);
-  assert.equal(await walkStage.getAttribute('data-walk-position'), initialPose, 'Clicking the ceiling leaves the visitor in place');
+  const upperWindow = { x: walkBounds.x + walkBounds.width * 0.66, y: walkBounds.y + walkBounds.height * 0.10 };
+  assert.ok(await walkPage.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.hasAttribute('data-walk-canvas'), upperWindow),
+    'The point above the workbench lands in the scene instead of on a label');
+  await walkPage.mouse.click(upperWindow.x, upperWindow.y);
+  assert.equal(await walkStage.getAttribute('data-walk-position'), initialPose, 'Clicking above the workbench leaves the visitor in place');
+  assert.equal(await walkStage.getAttribute('data-walk-traveling'), null, 'An upward ray does not start a floor route');
   await walkPage.mouse.move(walkFloor.x, walkFloor.y);
   assert.equal(await walkStage.getAttribute('data-walk-floor'), 'true', 'The normal-motion floor target is available');
   const floorTrace = await walkStage.evaluateHandle(stage => {
@@ -604,13 +620,23 @@ try {
   assert.equal(await mobileStage.getAttribute('data-walk-position'), mobileSpawn);
   const phoneBounds = await phone.locator('[data-walk-canvas]').boundingBox();
   const phoneCamera = overviewCameraAt(phoneBounds, mobileSpawn);
-  const phoneFloor = projectRoomPoint(new Vector3(-1.35, 0.011, -1.8), phoneCamera, phoneBounds);
+  const phoneFloor = projectRoomPoint(new Vector3(0.54, 0.011, -2.95), phoneCamera, phoneBounds);
   assert.ok(await phone.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.hasAttribute('data-walk-canvas'), phoneFloor),
     'The projected mobile floor target is visible and unobstructed');
   await phone.touchscreen.tap(phoneFloor.x, phoneFloor.y);
   await phone.waitForFunction((before) => document.querySelector('[data-walk-host]').getAttribute('data-walk-position') !== before,
     mobileSpawn, { timeout: 8000 });
   await phone.waitForFunction(() => !document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'));
+  await phone.getByRole('button', { name: 'Reset view', exact: true }).click();
+  const phoneScopeEntry = mobileStage.getByRole('link', { name: 'Try the oscilloscope', exact: true });
+  assert.ok(await phoneScopeEntry.evaluate(link => {
+    const hitbox = link.getBoundingClientRect();
+    return hitbox.height >= 44 && hitbox.left >= 0 && hitbox.right <= window.innerWidth
+      && document.elementFromPoint(hitbox.x + hitbox.width / 2, hitbox.y + hitbox.height / 2) === link;
+  }), 'The scope entry is a clear phone touch target');
+  await phoneScopeEntry.tap();
+  await phone.waitForURL('**/#station-quality');
+  await phone.getByRole('button', { name: /Back to workbench/ }).click();
   await phone.getByRole('button', { name: 'Reset view', exact: true }).click();
   const beforeTap = await mobileStage.getAttribute('data-walk-position');
   await phone.getByRole('button', { name: 'Walk forward', exact: true }).tap();

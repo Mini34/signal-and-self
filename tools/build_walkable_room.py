@@ -15,6 +15,7 @@ from workshop_aries_exhibit import build_aries_exhibit
 from workshop_pico_exhibit import build_pico_exhibit
 from workshop_surface_materials import apply_workshop_surface_materials
 from workshop_room_finishes import add_workshop_room_finishes
+from workshop_window_view import add_workshop_window_view
 
 random.seed(17)
 bpy.ops.object.select_all(action="SELECT")
@@ -47,11 +48,11 @@ def mat(n, c, metal=0, rough=0.6, emit=0):
 M = {}
 for args in [
     ("evergreen", (0.035, 0.105, 0.085)),
-    ("wall", (0.085, 0.15, 0.125)),
+    ("wall", (0.066, 0.132, 0.120)),
     ("ceiling", (0.064, 0.083, 0.084), 0, 0.84),
     ("ceiling_beam", (0.038, 0.054, 0.053), 0, 0.76),
-    ("wood", (0.29, 0.15, 0.075)),
-    ("woodlight", (0.42, 0.245, 0.12)),
+    ("wood", (0.29, 0.137, 0.061), 0, 0.51),
+    ("woodlight", (0.43, 0.220, 0.096), 0, 0.46),
     ("floor", (0.13, 0.115, 0.09)),
     ("floor_alt", (0.16, 0.135, 0.10)),
     ("floor_seam", (0.077, 0.066, 0.051)),
@@ -63,12 +64,12 @@ for args in [
     ("teal", (0.045, 0.72, 0.57), 0.1, 0.35, 1.5),
     ("amber", (0.95, 0.49, 0.12), 0.1, 0.4, 2),
     ("sky", (0.21, 0.25, 0.30), 0, 0.8, 0.5),
-    ("city_far", (0.105, 0.15, 0.20), 0, 0.95, 0.30),
-    ("city_mid", (0.075, 0.105, 0.14), 0, 0.95, 0.18),
-    ("city_near", (0.035, 0.055, 0.07), 0, 0.95, 0.10),
-    ("city_glass", (0.12, 0.20, 0.24), 0.12, 0.68, 0.35),
-    ("city_warm", (0.85, 0.47, 0.19), 0, 0.75, 0.75),
-    ("city_cool", (0.37, 0.61, 0.65), 0, 0.75, 0.55),
+    ("city_far", (0.075, 0.091, 0.131), 0, 0.95, 0.64),
+    ("city_mid", (0.028, 0.047, 0.073), 0, 0.95, 0.51),
+    ("city_near", (0.017, 0.025, 0.035), 0, 0.95, 0.47),
+    ("city_glass", (0.044, 0.078, 0.113), 0.22, 0.58, 0.39),
+    ("city_warm", (0.78, 0.36, 0.14), 0, 0.75, 1.0),
+    ("city_cool", (0.26, 0.44, 0.60), 0, 0.75, 0.72),
     ("screen", (0.012, 0.030, 0.028), 0, 0.47),
     ("screen_rule", (0.065, 0.24, 0.19), 0, 0.66, 0.22),
     ("paper", (0.72, 0.68, 0.51)),
@@ -157,55 +158,12 @@ for i in range(20):
             (0.592, end - start - 0.008, 0.012),
             "floor_alt" if (2 * i + j) % 5 in (0, 3) else "floor",
         )
-cube("back wall", (0, 5.52, 2.25), (12, 0.18, 4.5), "wall")
 cube("left wall", (-5.92, 0, 2.25), (0.16, 11, 4.5), "evergreen")
 cube("right wall", (5.92, 0, 2.25), (0.16, 11, 4.5), "evergreen")
 cube("ceiling deck", (0, 0, 4.55), (12, 11, 0.16), "ceiling")
 for y in [-4.6, -2.3, 0, 2.3, 4.6]:
     cube("ceiling beam", (0, y, 4.39), (11.7, 0.18, 0.19), "ceiling_beam", 0.012)
-# The emissive skyline behind the glazing leaves the instruments readable.
-sky = cube("dusk sky", (0, 5.405, 3.09), (11.1, 0.035, 2.32), "sky")
-# A layered, invented city at dusk: silhouettes rise into the open sky, with
-# setbacks, rooflines and sparse warm windows. All detail stays behind glazing.
-city_rng = random.Random(43)
-for layer, (y, material, base, h_range, width_range) in enumerate([
-    (5.375, "city_far", 2.02, (0.42, 1.23), (0.19, 0.42)),
-    (5.350, "city_mid", 2.02, (0.30, 0.96), (0.24, 0.50)),
-    (5.325, "city_near", 2.02, (0.17, 0.57), (0.30, 0.63)),
-]):
-    x = -5.50 - layer * 0.11
-    index = 0
-    while x < 5.40:
-        w = city_rng.uniform(*width_range)
-        h = city_rng.uniform(*h_range)
-        cx = x + w / 2
-        cube("city silhouette", (cx, y, base + h / 2), (w, 0.014, h), material)
-        if layer < 2 and index % 3 == 0:
-            cube("tower setback", (cx, y, base + h + 0.045), (w * 0.62, 0.014, 0.09), material)
-        if layer == 0 and index % 7 == 2:
-            cube("tower antenna", (cx, y, base + h + 0.15), (0.015, 0.014, 0.22), material)
-        if layer == 1:
-            # A few vertical bands catch the last light and distinguish the
-            # tower faces without turning the skyline into a bright billboard.
-            if index % 3 == 1:
-                cube("glass facade strip", (cx - w * 0.24, y - 0.009, base + h * 0.53),
-                     (0.018, 0.004, h * 0.78), "city_glass")
-            for wz in range(3, int(h / 0.105)):
-                for wx in range(1, max(2, int(w / 0.085))):
-                    if city_rng.random() < 0.27:
-                        cube("lit office window", (x + wx * 0.075, y - 0.010, base + wz * 0.105),
-                             (0.018, 0.005, 0.025), "city_warm" if city_rng.random() < 0.7 else "city_cool")
-        x += w + city_rng.uniform(0.015, 0.055)
-        index += 1
-# A slender communications tower gives the skyline a legible focal silhouette,
-# while remaining an original, imagined city rather than a literal landmark.
-cube("city needle shaft", (2.92, 5.337, 2.89), (0.065, 0.018, 1.74), "city_mid")
-cube("city needle crown", (2.92, 5.327, 3.48), (0.25, 0.022, 0.065), "city_mid")
-cube("city needle beacon", (2.92, 5.315, 3.78), (0.022, 0.009, 0.035), "city_warm")
-for x in [i * 1.38 - 5.52 for i in range(9)]:
-    cube("window mullion", (x, 5.30, 3.12), (0.06, 0.10, 2.4), "black")
-for z in [1.95, 3.05, 4.25]:
-    cube("window rail", (0, 5.28, z), (11.2, 0.10, 0.06), "black")
+sky = add_workshop_window_view(cube, M)
 # bench cabinetry across rear, clear depth
 for x in [-4.45, -2.65, -0.85, 0.95, 2.75, 4.55]:
     cube("cabinet", (x, 4.55, 0.48), (1.62, 1.1, 0.92), "evergreen", 0.025)
