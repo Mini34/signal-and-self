@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f5ee">
+  <meta name="theme-color" content="#14221e">
   <meta name="description" content="Mina Soliman’s Toronto engineering studio. Explore nine projects in robotics, electronics, power systems, and software.">
   <title>3D Workshop — Signal &amp; Self</title>
   <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml">
@@ -11,14 +11,15 @@
   <link rel="stylesheet" href="./studio-workshop.css?v=studio-3">
   <link rel="stylesheet" href="./studio-tabletop.css?v=tabletop-2">
   <link rel="stylesheet" href="./quality-workshop.css?v=signal-2">
+  <link rel="stylesheet" href="./workshop-navigation.css?v=routes-1">
   <link rel="modulepreload" href="./quality-scene.js?v=signal-2">
-  <script type="module" src="./quality-workshop.js?v=signal-2"></script>
+  <script type="module" src="./quality-workshop.js?v=routes-1"></script>
 </head>
 <body>
   <a class="skip" href="#stations">Skip to exhibits</a>
   <header class="masthead">
     <div class="page-width masthead-inner">
-      <a class="brand" href="../" aria-label="Signal &amp; Self portfolio"><span class="mark" aria-hidden="true">MS</span><strong>Signal &amp; Self</strong></a>
+      <a class="brand" href="../" aria-label="Signal &amp; Self portfolio"><span class="mark" aria-hidden="true">S/S</span><strong>Signal &amp; Self</strong></a>
       <nav aria-label="Portfolio">
         <a href="#selected-work">Selected work</a>
         <a id="resume-link" href="../pages/resume.html" aria-label="View résumé" aria-haspopup="dialog">Résumé</a>
@@ -27,11 +28,12 @@
     </div>
   </header>
 
-  <main class="page-width" id="workshop">
+  <main id="workshop">
+    <div class="workshop-opening"><div class="page-width">
     <section class="introduction" aria-labelledby="workshop-title">
       <div>
         <h1 id="workshop-title">Inside the workshop<span>.</span></h1>
-        <p>Electrical engineering at the University of Toronto.</p>
+        <p>Mina Soliman · Electrical engineering at the University of Toronto</p>
       </div>
       <a class="recognition" href="#utek">
         <span class="recognition-medal" aria-hidden="true">3</span>
@@ -42,14 +44,28 @@
 
     <section class="workbench" aria-label="Interactive workshop">
       <div class="toolbar" id="stations" tabindex="-1">
-        <details class="studio-index">
-          <summary>All 9 exhibits <span aria-hidden="true">⌄</span></summary>
-          <nav class="studio-index-panel exhibits" aria-label="Exhibits by work area"></nav>
-        </details>
+        <div class="workshop-choices">
+          <details class="studio-index">
+            <summary>All 9 exhibits <span aria-hidden="true">⌄</span></summary>
+            <nav class="studio-index-panel exhibits" aria-label="Exhibits by work area"></nav>
+          </details>
+          <details class="workshop-guide" hidden>
+            <summary>Guided tours <span aria-hidden="true">⌄</span></summary>
+            <div class="guide-options" role="group" aria-label="Choose a guided tour"></div>
+          </details>
+        </div>
         <div class="toolbar-views">
           <button type="button" id="bench-view" hidden>Back to benches</button>
           <button type="button" id="window-view" aria-pressed="false" hidden>Window view</button>
           <button type="button" id="explore" hidden>Retry live 3D</button>
+        </div>
+      </div>
+      <div class="guide-current" role="group" aria-label="Guided tour controls" hidden>
+        <span data-guide-name aria-live="polite" aria-atomic="true"></span>
+        <div class="guide-actions">
+          <button type="button" data-guide-previous aria-label="Previous tour stop">←</button>
+          <button type="button" data-guide-next class="guide-next"></button>
+          <button type="button" data-guide-exit>End tour</button>
         </div>
       </div>
 
@@ -103,10 +119,11 @@
         <article class="exhibit" aria-labelledby="exhibit-title" hidden>
           <div class="exhibit-content">
             <p class="discipline" id="exhibit-discipline"></p>
-            <h2 id="exhibit-title"></h2>
+            <h2 id="exhibit-title" tabindex="-1"></h2>
             <p class="description" id="exhibit-description"></p>
-            <div id="exhibit-demo" hidden></div>
             <a class="case-link" id="exhibit-link" href="../pages/initiatives.html"><span id="exhibit-link-label">Read the project</span><span aria-hidden="true">↗</span></a>
+            <p class="guide-instruction" data-guide-instruction hidden></p>
+            <div id="exhibit-demo" hidden></div>
             <details class="exhibit-figure" hidden>
               <summary>View source figure</summary>
               <figure>
@@ -127,9 +144,19 @@
           <button type="button" id="reset" hidden>Overview</button>
         </div>
       </div>
+      <noscript>
+        <figure class="workshop-static">
+          <picture>
+            <source media="(max-width: 620px)" srcset="images/quality-workshop-hero-portrait.webp?v=detail-3">
+            <img src="images/quality-workshop-hero.webp?v=detail-3" alt="Engineering work areas, prototypes and instruments against the Toronto skyline" width="2214" height="942">
+          </picture>
+          <figcaption><a href="#selected-work">Browse project evidence <span aria-hidden="true">↓</span></a></figcaption>
+        </figure>
+      </noscript>
     </section>
+    </div></div>
 
-    <section class="selected-work" id="selected-work" aria-labelledby="selected-title">
+    <section class="selected-work page-width" id="selected-work" aria-labelledby="selected-title">
       <h2 id="selected-title">Selected work</h2>
       <nav class="studio-evidence-index" aria-label="Project case studies"></nav>
       <div class="project-grid">

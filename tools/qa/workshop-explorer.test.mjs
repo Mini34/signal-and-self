@@ -14,6 +14,23 @@ import {
   stationFromHref,
 } from "../../assets/scripts/workshop-explorer.mjs";
 import { EQUIPMENT_BOUNDS, pickEquipment } from "../../assets/scripts/workshop-walkthrough.mjs";
+import { readWorkshopRoute, workshopRouteUrl } from "../../workshop/workshop-routes.js";
+
+test("the live workshop shares a bench and restores its optional tour", () => {
+  const projects = { pico: {}, quality: {}, microgrid: {}, utwind: {}, can: {} };
+  const base = "https://portfolio.invalid/workshop/";
+  const read = query => readWorkshopRoute(new URL(query, base), projects);
+
+  assert.deepEqual(read("?tour=power"), { bench: "quality", tour: "power" });
+  assert.deepEqual(read("?bench=utwind&tour=power"), { bench: "utwind", tour: "power" });
+  assert.deepEqual(read("?bench=pico&tour=power"), { bench: "pico", tour: null });
+  assert.deepEqual(read("?bench=__proto__&tour=constructor"), { bench: null, tour: null });
+
+  const start = new URL("?ref=portfolio&bench=pico#selected-work", base);
+  const guided = workshopRouteUrl(start.href, { bench: "microgrid", tour: "power" }, true);
+  assert.equal(guided.href, base + "?ref=portfolio&bench=microgrid&tour=power");
+  assert.equal(workshopRouteUrl(guided.href, { bench: null, tour: null }).href, base + "?ref=portfolio");
+});
 
 test("16:9 room dimensions cover wide and portrait viewports", () => {
   for (const viewport of [{ width: 1440, height: 810 }, { width: 390, height: 700 }, { width: 1280, height: 720 }]) {
