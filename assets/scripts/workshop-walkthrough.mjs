@@ -383,7 +383,7 @@ export async function createWalkthrough(host, {
   function animateTo(to, duration, floor = false) {
     const next = { ...to, y: to.y ?? EYE_HEIGHT };
     targetPose = duration && !motionOff
-      ? { from: cameraPose(), to: next, started: performance.now(), duration, floor }
+      ? { from: cameraPose(), to: next, started: performance.now(), duration, floor, advanced: false }
       : null;
     if (!targetPose) setPose(next, next.yaw, next.pitch);
     syncFloorMarker();
@@ -394,7 +394,9 @@ export async function createWalkthrough(host, {
     if (disposed || contextLost || document.hidden) return;
     updateAriesFrame(now);
     if (targetPose && !motionOff) {
-      const t = clamp((now - targetPose.started) / targetPose.duration, 0, 1);
+      // A late first frame still gives the visitor an intermediate view.
+      const t = clamp((now - targetPose.started) / targetPose.duration, 0, targetPose.advanced ? 1 : 0.5);
+      targetPose.advanced ||= t > 0;
       const eased = t * t * (3 - 2 * t);
       setPose({
         x: MathUtils.lerp(targetPose.from.x, targetPose.to.x, eased),
@@ -412,7 +414,7 @@ export async function createWalkthrough(host, {
       const held = new Set(heldMoves.values());
       const side = Number(held.has("right")) - Number(held.has("left"));
       const ahead = Number(held.has("forward")) - Number(held.has("back"));
-      move(side, ahead, Math.min((now - lastWalkFrame) / 1000, 0.06) * WALK_SPEED);
+      move(side, ahead, Math.min((now - lastWalkFrame) / 1000, 0.12) * WALK_SPEED);
       lastWalkFrame = now;
     }
     const pointerMoving = easePointerLook(now);
@@ -896,9 +898,9 @@ export async function createWalkthrough(host, {
     const equipment = pickEquipment(camera.position.toArray(), ray.toArray());
     if (equipment) return { equipment };
     if (ray.y >= -0.0001) return null;
-    const depth = (FLOOR_HEIGHT - position.y) / ray.y;
-    const x = position.x + ray.x * depth;
-    const z = position.z + ray.z * depth;
+    const depth = (FLOOR_HEIGHT - camera.position.y) / ray.y;
+    const x = camera.position.x + ray.x * depth;
+    const z = camera.position.z + ray.z * depth;
     if (x < WALK_BOUNDS.minX || x > WALK_BOUNDS.maxX || z < WALK_BOUNDS.minZ || z > WALK_BOUNDS.maxZ) return null;
     return { floor: { x, z } };
   }

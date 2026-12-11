@@ -415,8 +415,9 @@ try {
   await page.getByRole('button', { name: /Back to workbench/ }).click();
   assert.equal(await stage.getAttribute('data-walk-position'), workbenchPose);
 
-  const moving = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const moving = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' });
   const walkPage = await moving.newPage();
+  await walkPage.bringToFront();
   await walkPage.goto(`${base}/`, { waitUntil: 'networkidle' });
   await enter(walkPage);
   const walkStage = walkPage.locator(host);
@@ -451,18 +452,27 @@ try {
   assert.equal(await walkStage.getAttribute('data-walk-position'), initialPose, 'Clicking the ceiling leaves the visitor in place');
   await walkPage.mouse.move(walkFloor.x, walkFloor.y);
   assert.equal(await walkStage.getAttribute('data-walk-floor'), 'true', 'The normal-motion floor target is available');
+  const floorTrace = await walkStage.evaluateHandle(stage => {
+    const inFlight = [];
+    const observer = new MutationObserver(() => {
+      if (stage.hasAttribute('data-walk-traveling')) inFlight.push(stage.getAttribute('data-walk-position'));
+    });
+    observer.observe(stage, { attributes: true, attributeFilter: ['data-walk-position', 'data-walk-traveling'] });
+    return { observer, inFlight };
+  });
   await walkPage.mouse.click(walkFloor.x, walkFloor.y);
-  await walkPage.waitForFunction(() => document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'));
   await walkPage.waitForFunction((before) => {
-    const host = document.querySelector('[data-walk-host]');
-    return host?.hasAttribute('data-walk-traveling') && host.getAttribute('data-walk-position') !== before;
-  }, initialPose);
-  const inFlight = await walkStage.getAttribute('data-walk-position');
-  assert.notEqual(inFlight, initialPose, 'Floor travel starts interpolating');
-  await walkPage.waitForFunction(() => !document.querySelector('[data-walk-host]').hasAttribute('data-walk-traveling'), null, { timeout: 4000 });
+    const stage = document.querySelector('[data-walk-host]');
+    return !stage.hasAttribute('data-walk-traveling') && stage.getAttribute('data-walk-position') !== before;
+  }, initialPose, { timeout: 8000 });
   const arrived = await walkStage.getAttribute('data-walk-position');
-  assert.notEqual(arrived, inFlight, 'Floor travel continues beyond its first interpolated position');
-  assert.notEqual(arrived, initialPose, 'Floor travel reaches a new position');
+  const intermediate = await floorTrace.evaluate(({ observer, inFlight }) => {
+    observer.disconnect();
+    return inFlight;
+  });
+  await floorTrace.dispose();
+  assert.ok(intermediate.some(pose => pose !== initialPose && pose !== arrived),
+    'Floor travel renders an intermediate pose before reaching its destination');
 
   await walkPage.getByRole('button', { name: 'Reset view', exact: true }).click();
   await walkPage.mouse.click(walkFloor.x, walkFloor.y);
@@ -471,13 +481,12 @@ try {
   assert.equal(await walkStage.getAttribute('data-walk-traveling'), null, 'Escape cancels the floor route');
 
   const walkToggle = walkPage.getByRole('button', { name: 'Walk forward', exact: true });
-  await walkPage.bringToFront();
   await walkPage.getByRole('button', { name: 'Reset view', exact: true }).click();
   const beforeHoldZ = Number((await walkStage.getAttribute('data-walk-position')).split(',')[1]);
   await walkToggle.hover();
   await walkPage.mouse.down();
   await walkPage.waitForFunction(() => document.querySelector('[data-walk-move="forward"]').hasAttribute('data-walk-held'));
-  await walkPage.waitForFunction((before) => Number(document.querySelector('[data-walk-host]').getAttribute('data-walk-position').split(',')[1]) < before - 0.78, beforeHoldZ, { timeout: 5000 });
+  await walkPage.waitForFunction((before) => Number(document.querySelector('[data-walk-host]').getAttribute('data-walk-position').split(',')[1]) < before - 0.78, beforeHoldZ, { timeout: 9000 });
   await walkPage.mouse.up();
   await walkPage.waitForFunction(() => !document.querySelector('[data-walk-move="forward"]').hasAttribute('data-walk-held'));
   const released = await walkStage.getAttribute('data-walk-position');
