@@ -29,8 +29,8 @@ ARCHIVE_PAGES = {
     'pages/journey.html', 'pages/digital-citizen-reflection.html',
 }
 PDF_AVAILABLE = (ROOT / 'assets/downloads/Mina_Soliman_Resume.pdf').is_file()
-CAREER_CSS_VERSION = 'workshop-window-20261211'
-WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening')
+CAREER_CSS_VERSION = 'portfolio-gallery-20261211'
+WORKSHOP_STYLES = ('employer-lab', 'workshop-explorer', 'workshop-evidence', 'workshop-walkthrough', 'workshop-tour', 'pico-opening', 'project-gallery')
 REFLECTION = json.loads((ROOT / 'assets/data/reflection.json').read_text(encoding='utf-8'))
 REFLECTION_SITE = json.loads((ROOT / 'reflection-site.json').read_text(encoding='utf-8'))
 REFLECTION_ACTIVE = REFLECTION_SITE['mode'] == 'portfolio'
@@ -159,7 +159,7 @@ def page(path, key, title, description, content, module=None, schema=None, socia
     else:
         career_styles = ''
     career_modules = {
-        'home': ('pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence'),
+        'home': ('pico-opening', 'workshop-explorer', 'workshop-experiment-launcher', 'workshop-evidence', 'project-gallery'),
         'case-study': ('workshop-experiment-launcher', 'workshop-evidence'),
     }
     career_script = ''.join(
@@ -215,26 +215,18 @@ def page(path, key, title, description, content, module=None, schema=None, socia
 def save_button(item):
     return f'<button class="save-button js-only" type="button" data-save-item="{e(item["id"])}" aria-label="Save {e(item["title"])}" aria-pressed="false" hidden>◇</button>'
 
-def project_card(p,root='',compact=False):
+def project_card(p,root=''):
     tested=p['type']=='engineering-build'
     badge=p.get('statusLabel','Completed · Tested' if tested else p['status'])
     body=f'<p class="project-problem">{e(p.get("problem",p["description"]))}</p>'
     if tested:
         body+=f'<dl class="project-evidence"><dt>Built</dt><dd>{e(p["built"])}</dd><dt>Evidence</dt><dd>{e(p["evidence"])}</dd><dt>Boundary</dt><dd>{e(p["limitations"])}</dd></dl>'
     else: body+=f'<p class="project-impact">{e(p["impact"])}</p>'
-    details=''
-    if not compact:
-        role=f'<p><strong>My role:</strong> {e(p["role"])}</p>' if p.get('role') else ''
-        details=f'<details><summary>Project context</summary>{role}<p>{e(p["impact"])}</p></details>'
+    role=f'<p><strong>My role:</strong> {e(p["role"])}</p>' if p.get('role') else ''
+    details=f'<details><summary>Project context</summary>{role}<p>{e(p["impact"])}</p></details>'
     action=link('Read case study',p['caseStudyPath'],root,'button button-quiet') if tested else ''
-    image=''
-    if compact and p.get('image'):
-        original = url(p['image'], root)
-        preview = url(p['imagePreview'], root) if p.get('imagePreview') else None
-        sources = f' srcset="{preview} 960w, {original} {p["imageWidth"]}w" sizes="(max-width: 949px) 90vw, (max-width: 1240px) 45vw, 540px"' if preview else ''
-        image=f'<figure class="project-photo"><a href="{original}" aria-label="View full annotated Pico 2 W prototype photograph"><img src="{original}"{sources} width="{p["imageWidth"]}" height="{p["imageHeight"]}" alt="{e(p["imageAlt"])}" loading="lazy"></a><figcaption>{link("View the annotated prototype ↗",p["image"],root)}</figcaption></figure>'
-    return f'''<article class="card project-card{' lead-project' if image else ''}" id="{e(p['id'])}" data-project-type="{e(p['type'])}" data-featured="{str(bool(p.get('featured'))).lower()}" data-status="{e(p['status'])}">{image}<div class="project-content">
-    <div class="card-topline"><span class="status-badge" data-status="{e(p['status'])}">{e(badge)}</span>{save_button(p) if not compact else ''}</div>
+    return f'''<article class="card project-card" id="{e(p['id'])}" data-project-type="{e(p['type'])}" data-featured="{str(bool(p.get('featured'))).lower()}" data-status="{e(p['status'])}"><div class="project-content">
+    <div class="card-topline"><span class="status-badge" data-status="{e(p['status'])}">{e(badge)}</span>{save_button(p)}</div>
     <p class="mono-label project-domain">{e(p.get('domain',TYPES[p['type']]))}{' · '+str(p['year']) if p.get('year') else ''}</p><h3>{e(p['title'])}</h3>{body}{details}{tags(p['skills'])}
     <div class="button-row">{action}{link('Repository' if tested else p['linkLabel'],p['link'],root,'button button-small')}</div></div></article>'''
 
@@ -255,7 +247,7 @@ def home():
     page(
         'index.html', 'home', 'Mina Soliman — Electrical Engineering Portfolio',
         'University of Toronto Electrical Engineering student seeking Summer 2027 internships. Explore my engineering workshop, project evidence, simulations, and résumé.',
-        home_content(FEATURED, project_card),
+        home_content(FEATURED, PRESENTATION),
     )
 
 

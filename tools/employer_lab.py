@@ -1,6 +1,7 @@
 """Employer-focused landing page and readable web résumé."""
 
 from pico_opening import pico_evidence, pico_opening
+from project_gallery import featured_projects
 from workshop_evidence import EVIDENCE_DIALOG, exhibit_gallery
 from workshop_bench import bench_controls
 from workshop_tours import tour_experiment, tour_picker, tour_steps
@@ -24,8 +25,7 @@ def experiment_dialog(*, include_navigation=True):
     </dialog>"""
 
 
-def home_content(featured, project_card):
-    cards = ''.join(project_card(p, compact=True) for p in featured)
+def home_content(featured, presentation):
     projects = [
         ('pico', '01', 'Pico 2 W', 'Instrument', 'pages/project-pico-2w-ee-lab-tool.html', 21, 55, 'A Pico 2 W bench instrument for five kinds of measurements.', 'A Pico 2 W coordinates an INA219, ADC, display and Wi-Fi dashboard across five measurement modes.', 'Hardware prototype: calibrated voltage and independently checked shunt current; RC fits of 1.076–1.079 s. The latest source guard and replacement display driver still need hardware rechecks.'),
         ('microgrid', '02', 'Microgrid', 'Dispatch', 'pages/project-microgrid-controller-sim.html', 39, 36, 'What happens when demand meets limited supply?', 'A Python controller dispatches solar, battery and grid power within explicit constraints.', 'Deterministic scenarios expose energy balance and unserved load. The scope is supervisory dispatch. Voltage dynamics and protection are outside its model.'),
@@ -56,13 +56,6 @@ def home_content(featured, project_card):
         for key, _, title, _, href, *_ in walk_projects
     )
     index = ''.join(f'<a data-room-open="{key}" data-room-x="{x}" data-room-y="{y}" href="{href}"><span>{number} / {kind}</span><strong>{title}</strong><span aria-hidden="true">↗</span></a>' for key, number, title, kind, href, x, y, summary, body, evidence in projects)
-    featured_work = f"""<section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid">{cards}</div>
-      <article class="lab-team-case">
-        <img src="assets/images/aries/aries.jpg" loading="lazy" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
-        <div><h3>Aries · Spartan Apex Robotics</h3><p>Team 18444 built a compact FTC robot to collect and carry up to three game balls. The case study shows how the team adapted the chassis and intake.</p>
-        <a href="pages/project-spartan-apex-aries.html">Read the team case study</a></div>
-      </article>
-      <a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>"""
     return f'''{pico_opening()}
     {pico_evidence()}
     <section class="employer-lab workshop" id="lab" data-lab data-workshop aria-labelledby="lab-heading">
@@ -124,7 +117,7 @@ def home_content(featured, project_card):
       </div>
       {experiment_dialog()}
     </section>
-    {featured_work}
+    {featured_projects(featured, presentation, project_titles)}
     {EVIDENCE_DIALOG}
     <section class="lab-overview site-shell" id="fieldbook"><div><h2>60-second overview</h2></div><div><p>I’m a first-year electrical engineering student interested in embedded systems, power and the practical work of turning measurements into useful decisions.</p><p>My projects connect circuit measurements, Python simulations and clear documentation. I make the assumptions and limits visible so the work can be checked and built on.</p><div class="lab-quicklinks"><a class="room-tour-trigger" data-room-index-toggle data-room-tour-picker-toggle href="#featured-work" hidden>Guided tours</a><a href="#featured-work">Projects ↘</a><a href="pages/resume.html">Résumé ↗</a><a href="#contact">Contact ↘</a></div></div></section>
     <section class="lab-skills site-shell" id="skills"><span id="now" class="lab-anchor"></span>

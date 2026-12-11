@@ -64,11 +64,14 @@ EVIDENCE = {
 }
 
 
-def exhibit_gallery(project, *, root='', view_names=(), lead_preview=None, lead_alt=None):
+def exhibit_gallery(project, *, root='', view_names=(), lead_preview=None, lead_alt=None, eager_lead=True, initial_view=0):
     case_view = bool(view_names)
     evidence = EVIDENCE[project]
     if case_view and len(view_names) != len(evidence):
         raise ValueError(f'{project}: {len(view_names)} evidence view names for {len(evidence)} items')
+    if initial_view:
+        evidence = evidence[initial_view:] + evidence[:initial_view]
+        view_names = view_names[initial_view:] + view_names[:initial_view]
     figures = []
     for index, (src, width, height, title, caption) in enumerate(evidence):
         image_src = f'{root}{src}'
@@ -77,8 +80,9 @@ def exhibit_gallery(project, *, root='', view_names=(), lead_preview=None, lead_
             image_src = f'{root}{preview}'
             width, height = preview_width, preview_height
         alt = lead_alt if index == 0 and lead_alt is not None else title
-        loading = 'eager' if case_view and index == 0 else 'lazy'
-        priority = ' fetchpriority="high"' if case_view and index == 0 else ''
+        prioritize = case_view and eager_lead and index == 0
+        loading = 'eager' if prioritize else 'lazy'
+        priority = ' fetchpriority="high"' if prioritize else ''
         figures.append(f'''
           <figure data-room-evidence-item>
             <a href="{root}{src}" data-room-evidence-open aria-label="Enlarge {escape(title)}">

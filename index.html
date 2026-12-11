@@ -8,10 +8,10 @@
 <link rel="preload" href="assets/images/pico-opening-hero-small.webp" as="image" media="(max-width: 760px)" fetchpriority="high"><link rel="preload" href="assets/images/pico-opening-hero.webp" as="image" media="(width > 760px)" fetchpriority="high">
 
 <link rel="stylesheet" href="assets/styles/portfolio.css?v=career-20260904">
-<link rel="stylesheet" href="assets/styles/workshop-home.css?v=workshop-window-20261211">
-<script src="assets/scripts/portfolio.js?v=workshop-window-20261211" defer></script>
+<link rel="stylesheet" href="assets/styles/workshop-home.css?v=portfolio-gallery-20261211">
+<script src="assets/scripts/portfolio.js?v=portfolio-gallery-20261211" defer></script>
 
-<script type="module" src="assets/scripts/pico-opening.mjs?v=workshop-window-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=workshop-window-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=workshop-window-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=workshop-window-20261211"></script>
+<script type="module" src="assets/scripts/pico-opening.mjs?v=portfolio-gallery-20261211"></script><script type="module" src="assets/scripts/workshop-explorer.mjs?v=portfolio-gallery-20261211"></script><script type="module" src="assets/scripts/workshop-experiment-launcher.mjs?v=portfolio-gallery-20261211"></script><script type="module" src="assets/scripts/workshop-evidence.mjs?v=portfolio-gallery-20261211"></script><script type="module" src="assets/scripts/project-gallery.mjs?v=portfolio-gallery-20261211"></script>
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://mini34.github.io/signal-and-self/#mina", "name": "Mina Soliman", "url": "https://mini34.github.io/signal-and-self/", "sameAs": ["https://github.com/Mini34", "https://www.linkedin.com/in/contact-mina-soliman/"], "description": "First-year Electrical Engineering student at the University of Toronto, exploring power systems, embedded computing, cybersecurity, and responsible AI."}, {"@type": "WebSite", "name": "Signal & Self", "url": "https://mini34.github.io/signal-and-self/", "author": {"@id": "https://mini34.github.io/signal-and-self/#mina"}}]}</script>
 </head><body id="top" data-page="home" data-root="."><a class="skip-link" href="#main-content">Skip to content</a>
@@ -727,25 +727,181 @@
       </div>
     </dialog>
     </section>
-    <section class="lab-projects site-shell" id="featured-work"><div class="lab-section-heading"><div><h2>Selected engineering work</h2></div><p>Explore the build, the test evidence and the limits behind each project.</p></div><div class="lab-project-grid"><article class="card project-card lead-project" id="project-pico-2w-ee-lab-tool" data-project-type="engineering-build" data-featured="true" data-status="Ongoing"><figure class="project-photo"><a href="assets/images/pico-2w-physical-annotated.webp" aria-label="View full annotated Pico 2 W prototype photograph"><img src="assets/images/pico-2w-physical-annotated.webp" srcset="assets/images/pico-2w-featured.webp 960w, assets/images/pico-2w-physical-annotated.webp 2048w" sizes="(max-width: 949px) 90vw, (max-width: 1240px) 45vw, 540px" width="2048" height="1152" alt="Original Pico 2 W prototype photograph annotated with leader lines for the Pico controller, INA219 sensor, OLED, 1000 microfarad capacitor, and manual switch, with original close-ups of the capacitor and 10 ohm load resistor." loading="lazy"></a><figcaption><a href="assets/images/pico-2w-physical-annotated.webp">View the annotated prototype ↗</a></figcaption></figure><div class="project-content">
-    <div class="card-topline"><span class="status-badge" data-status="Ongoing">Hardware prototype</span></div>
-    <p class="mono-label project-domain">Embedded instrumentation &amp; electrical measurements · 2026</p><h3>Pico 2 W EE Lab Tool</h3><p class="project-problem">How can a compact bench tool measure real circuits and make the limits of each reading visible?</p><dl class="project-evidence"><dt>Built</dt><dd>Five operating modes on a Pico 2 W, with an INA219, OLED display, Wi-Fi dashboard, and experiment logging.</dd><dt>Evidence</dt><dd>The integrated prototype was verified on hardware. Documented RC time constants are 1.076–1.079 s, with calibrated voltage and independently checked shunt current.</dd><dt>Boundary</dt><dd>The latest Source Test guard and replacement OLED driver still need device rechecks. Fault monitoring reports conditions; it does not disconnect power.</dd></dl><div class="tag-row"><span class="tag">MicroPython</span><span class="tag">Embedded systems</span><span class="tag">Circuit measurements</span><span class="tag">Hardware validation</span></div>
-    <div class="button-row"><a class="button button-quiet" href="pages/project-pico-2w-ee-lab-tool.html">Read case study</a><a class="button button-small" href="https://github.com/Mini34/pico-2w-power-transient-analyzer">Repository</a></div></div></article><article class="card project-card" id="project-power-quality-lab" data-project-type="engineering-build" data-featured="true" data-status="Completed"><div class="project-content">
-    <div class="card-topline"><span class="status-badge" data-status="Completed">Completed · Tested</span></div>
-    <p class="mono-label project-domain">Electrical measurements · 2026</p><h3>Power Quality Lab</h3><p class="project-problem">How can sampled AC waveforms reveal power-quality problems?</p><dl class="project-evidence"><dt>Built</dt><dd>A Python waveform lab for RMS, power factor, frequency, sag, swell, and no-load classification.</dd><dt>Evidence</dt><dd>Deterministic synthetic waveforms, explicit classification thresholds, and a public unittest suite.</dd><dt>Boundary</dt><dd>Simulation only. ADC quantization, isolation, harmonics, calibration drift, and electrical safety are not modeled.</dd></dl><div class="tag-row"><span class="tag">Electrical measurements</span><span class="tag">Signal processing</span><span class="tag">Python</span><span class="tag">Automated testing</span></div>
-    <div class="button-row"><a class="button button-quiet" href="pages/project-power-quality-lab.html">Read case study</a><a class="button button-small" href="https://github.com/Mini34/power-quality-lab">Repository</a></div></div></article><article class="card project-card" id="project-microgrid-controller-sim" data-project-type="engineering-build" data-featured="true" data-status="Completed"><div class="project-content">
-    <div class="card-topline"><span class="status-badge" data-status="Completed">Completed · Tested</span></div>
-    <p class="mono-label project-domain">Power systems &amp; controls · 2026</p><h3>Microgrid Controller Simulation</h3><p class="project-problem">How should a microgrid serve demand when solar, battery, and grid power have limits?</p><dl class="project-evidence"><dt>Built</dt><dd>A deterministic dispatch controller with state-of-charge, battery-power, outage, and grid-import constraints.</dd><dt>Evidence</dt><dd>A unittest suite and inspectable dispatch decisions with explicit energy-balance error and unserved load.</dd><dt>Boundary</dt><dd>Supervisory simulation only. Voltage dynamics, reactive power, protection, thermal behavior, and communications delay are omitted.</dd></dl><div class="tag-row"><span class="tag">Power systems</span><span class="tag">Controls</span><span class="tag">Energy constraints</span><span class="tag">Python simulation</span></div>
-    <div class="button-row"><a class="button button-quiet" href="pages/project-microgrid-controller-sim.html">Read case study</a><a class="button button-small" href="https://github.com/Mini34/microgrid-controller-sim">Repository</a></div></div></article><article class="card project-card" id="project-can-bus-anomaly-lab" data-project-type="engineering-build" data-featured="true" data-status="Completed"><div class="project-content">
-    <div class="card-topline"><span class="status-badge" data-status="Completed">Completed · Tested</span></div>
-    <p class="mono-label project-domain">Embedded networks &amp; security · 2026</p><h3>CAN Bus Anomaly Lab</h3><p class="project-problem">How can unusual CAN traffic be explained through inspectable rules?</p><dl class="project-evidence"><dt>Built</dt><dd>A defensive traffic simulator and rule engine for identifiers, timing, payload ranges, and rolling counters.</dd><dt>Evidence</dt><dd>Synthetic benign and anomalous traffic, explainable rule findings, and a public unittest suite.</dd><dt>Boundary</dt><dd>No physical CAN connection. Static rules can miss slow or context-dependent attacks and need system-specific calibration.</dd></dl><div class="tag-row"><span class="tag">Computer engineering</span><span class="tag">CAN bus</span><span class="tag">Defensive cybersecurity</span><span class="tag">Automated testing</span></div>
-    <div class="button-row"><a class="button button-quiet" href="pages/project-can-bus-anomaly-lab.html">Read case study</a><a class="button button-small" href="https://github.com/Mini34/can-bus-anomaly-lab">Repository</a></div></div></article></div>
+    <section class="lab-projects site-shell" id="featured-work" aria-labelledby="featured-heading" data-featured-gallery>
+      <header class="featured-heading">
+        <h2 id="featured-heading">Selected engineering work</h2>
+        <a class="featured-all" href="pages/initiatives.html">All projects <span aria-hidden="true">↗</span></a>
+      </header>
+      <nav aria-label="Featured projects"><div class="featured-choices" data-featured-choices><a id="choose-project-pico-2w-ee-lab-tool" href="#project-pico-2w-ee-lab-tool" data-featured-choice>Pico 2 W</a><a id="choose-project-power-quality-lab" href="#project-power-quality-lab" data-featured-choice>Power quality</a><a id="choose-project-microgrid-controller-sim" href="#project-microgrid-controller-sim" data-featured-choice>Microgrid</a><a id="choose-project-can-bus-anomaly-lab" href="#project-can-bus-anomaly-lab" data-featured-choice>CAN network</a></div></nav>
+      <div class="featured-panels"><article class="project-card featured-panel" id="project-pico-2w-ee-lab-tool" data-featured-panel aria-labelledby="project-pico-2w-ee-lab-tool-title">
+        <div class="featured-media"><section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="case-evidence-picker" data-room-evidence-picker hidden role="group" aria-label="Choose evidence view"><button type="button" data-room-evidence-pick="0" aria-pressed="true">Prototype photo</button><button type="button" data-room-evidence-pick="1" aria-pressed="false">RC time constants</button></div>
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/pico-2w-physical-annotated.webp" data-room-evidence-open aria-label="Enlarge Annotated hardware prototype">
+              <img src="assets/images/pico-2w-featured.webp" width="960" height="540" loading="lazy" decoding="async" alt="Original Pico 2 W prototype photograph annotated with leader lines for the Pico controller, INA219 sensor, OLED, 1000 microfarad capacitor, and manual switch, with original close-ups of the capacitor and 10 ohm load resistor.">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Annotated hardware prototype</strong><span>The annotated prototype shows the Pico controller, INA219, OLED, capacitor, and switch, with close-ups of the capacitor and load resistor.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/pico-rc.webp" data-room-evidence-open aria-label="Enlarge RC time constants">
+              <img src="assets/images/exhibits/pico-rc.webp" width="1260" height="720" loading="lazy" decoding="async" alt="RC time constants">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>RC time constants</strong><span>The documented hardware measurements put the RC time constants between 1.076 and 1.079 seconds. This plot uses that range to illustrate the fitted charging profile.</span></figcaption>
+          </figure></div>
+      </section></div>
+        <div class="featured-copy">
+          <p class="featured-domain">Embedded instrumentation &amp; electrical measurements</p>
+          <h3 id="project-pico-2w-ee-lab-tool-title">Pico 2 W EE Lab Tool</h3>
+          <div class="featured-observation">
+            <strong>1.076–1.079 s</strong><p>RC time constants measured on the hardware prototype.</p>
+          </div>
+          <div class="featured-actions">
+            <a class="featured-case" href="pages/project-pico-2w-ee-lab-tool.html">Read case study <span aria-hidden="true">↗</span></a>
+            <a class="featured-exhibit" href="?workshop=3d#station-pico" data-walk-enter>Try in 3D <span aria-hidden="true">↗</span></a>
+          </div>
+          <details class="featured-scope">
+            <summary>Build and limits</summary>
+            <dl>
+              <dt>Built</dt><dd>Five operating modes on a Pico 2 W, with an INA219, OLED display, Wi-Fi dashboard, and experiment logging.</dd>
+              <dt>Evidence</dt><dd>The integrated prototype was verified on hardware. Documented RC time constants are 1.076–1.079 s, with calibrated voltage and independently checked shunt current.</dd>
+              <dt>Limits</dt><dd>The latest Source Test guard and replacement OLED driver still need device rechecks. Fault monitoring reports conditions; it does not disconnect power.</dd>
+            </dl>
+          </details>
+          <a class="featured-source" href="https://github.com/Mini34/pico-2w-power-transient-analyzer">Source code <span aria-hidden="true">↗</span></a>
+        </div>
+      </article><article class="project-card featured-panel" id="project-power-quality-lab" data-featured-panel aria-labelledby="project-power-quality-lab-title">
+        <div class="featured-media"><section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="case-evidence-picker" data-room-evidence-picker hidden role="group" aria-label="Choose evidence view"><button type="button" data-room-evidence-pick="0" aria-pressed="true">Voltage waveforms</button><button type="button" data-room-evidence-pick="1" aria-pressed="false">Classification thresholds</button></div>
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/quality-traces.webp" data-room-evidence-open aria-label="Enlarge Nominal and sag waveforms">
+              <img src="assets/images/exhibits/quality-traces.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Nominal and sag waveforms">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Nominal and sag waveforms</strong><span>Two synthetic 60 Hz traces share the same time axis. The 96 V RMS sag trace has lower amplitude than the 120 V RMS nominal trace.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/quality-thresholds.webp" data-room-evidence-open aria-label="Enlarge How RMS becomes a diagnosis">
+              <img src="assets/images/exhibits/quality-thresholds.webp" width="1260" height="720" loading="lazy" decoding="async" alt="How RMS becomes a diagnosis">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>How RMS becomes a diagnosis</strong><span>The documented 120 V model classifies values below 108 V as sag and above 132 V as swell. Values on either boundary remain in the normal band.</span></figcaption>
+          </figure></div>
+      </section></div>
+        <div class="featured-copy">
+          <p class="featured-domain">Electrical measurements</p>
+          <h3 id="project-power-quality-lab-title">Power Quality Lab</h3>
+          <div class="featured-observation">
+            <strong>96 V RMS</strong><p>The modeled voltage sag against a 120 V RMS nominal waveform.</p>
+          </div>
+          <div class="featured-actions">
+            <a class="featured-case" href="pages/project-power-quality-lab.html">Read case study <span aria-hidden="true">↗</span></a>
+            <a class="featured-exhibit" href="?workshop=3d#station-quality" data-walk-enter>Try in 3D <span aria-hidden="true">↗</span></a>
+          </div>
+          <details class="featured-scope">
+            <summary>Build and limits</summary>
+            <dl>
+              <dt>Built</dt><dd>A Python waveform lab for RMS, power factor, frequency, sag, swell, and no-load classification.</dd>
+              <dt>Evidence</dt><dd>Deterministic synthetic waveforms, explicit classification thresholds, and a public unittest suite.</dd>
+              <dt>Limits</dt><dd>Simulation only. ADC quantization, isolation, harmonics, calibration drift, and electrical safety are not modeled.</dd>
+            </dl>
+          </details>
+          <a class="featured-source" href="https://github.com/Mini34/power-quality-lab">Source code <span aria-hidden="true">↗</span></a>
+        </div>
+      </article><article class="project-card featured-panel" id="project-microgrid-controller-sim" data-featured-panel aria-labelledby="project-microgrid-controller-sim-title">
+        <div class="featured-media"><section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="case-evidence-picker" data-room-evidence-picker hidden role="group" aria-label="Choose evidence view"><button type="button" data-room-evidence-pick="0" aria-pressed="true">Dispatch during an outage</button><button type="button" data-room-evidence-pick="1" aria-pressed="false">Battery reserve</button></div>
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/microgrid-dispatch.webp" data-room-evidence-open aria-label="Enlarge How sources cover an outage">
+              <img src="assets/images/exhibits/microgrid-dispatch.webp" width="1260" height="720" loading="lazy" decoding="async" alt="How sources cover an outage">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>How sources cover an outage</strong><span>At 65% starting charge with no grid, the simulation uses solar and battery power. It records the gap separately when those sources cannot meet demand.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/microgrid-charge.webp" data-room-evidence-open aria-label="Enlarge Battery reserve during an outage">
+              <img src="assets/images/exhibits/microgrid-charge.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Battery reserve during an outage">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Battery reserve during an outage</strong><span>Starting charge changes the room available to discharge. The 25% scenario reaches the 15% reserve and stops further discharge.</span></figcaption>
+          </figure></div>
+      </section></div>
+        <div class="featured-copy">
+          <p class="featured-domain">Power systems &amp; controls</p>
+          <h3 id="project-microgrid-controller-sim-title">Microgrid Controller Simulation</h3>
+          <div class="featured-observation">
+            <strong>15% reserve</strong><p>The simulated battery stops discharging when it reaches its reserve.</p>
+          </div>
+          <div class="featured-actions">
+            <a class="featured-case" href="pages/project-microgrid-controller-sim.html">Read case study <span aria-hidden="true">↗</span></a>
+            <a class="featured-exhibit" href="?workshop=3d#station-microgrid" data-walk-enter>Try in 3D <span aria-hidden="true">↗</span></a>
+          </div>
+          <details class="featured-scope">
+            <summary>Build and limits</summary>
+            <dl>
+              <dt>Built</dt><dd>A deterministic dispatch controller with state-of-charge, battery-power, outage, and grid-import constraints.</dd>
+              <dt>Evidence</dt><dd>A unittest suite and inspectable dispatch decisions with explicit energy-balance error and unserved load.</dd>
+              <dt>Limits</dt><dd>Supervisory simulation only. Voltage dynamics, reactive power, protection, thermal behavior, and communications delay are omitted.</dd>
+            </dl>
+          </details>
+          <a class="featured-source" href="https://github.com/Mini34/microgrid-controller-sim">Source code <span aria-hidden="true">↗</span></a>
+        </div>
+      </article><article class="project-card featured-panel" id="project-can-bus-anomaly-lab" data-featured-panel aria-labelledby="project-can-bus-anomaly-lab-title">
+        <div class="featured-media"><section class="room-evidence" data-room-evidence aria-label="Project evidence">
+        <div class="case-evidence-picker" data-room-evidence-picker hidden role="group" aria-label="Choose evidence view"><button type="button" data-room-evidence-pick="0" aria-pressed="true">Flagged frames</button><button type="button" data-room-evidence-pick="1" aria-pressed="false">Baseline replay</button></div>
+        <div class="room-evidence-track">
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/can-findings.webp" data-room-evidence-open aria-label="Enlarge Why the monitor flags a frame">
+              <img src="assets/images/exhibits/can-findings.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Why the monitor flags a frame">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Why the monitor flags a frame</strong><span>The local synthetic replay labels each triggered rule. The final two frames trigger identifier, timing, and payload checks, and the last frame also triggers the counter rule.</span></figcaption>
+          </figure>
+          <figure data-room-evidence-item>
+            <a href="assets/images/exhibits/can-baseline.webp" data-room-evidence-open aria-label="Enlarge Benign replay">
+              <img src="assets/images/exhibits/can-baseline.webp" width="1260" height="720" loading="lazy" decoding="async" alt="Benign replay">
+              <span class="room-evidence-enlarge" aria-hidden="true">Enlarge ↗</span>
+            </a>
+            <figcaption><strong>Benign replay</strong><span>Four synthetic frames pass the configured identifier, timing, payload, and continuity checks in the short baseline.</span></figcaption>
+          </figure></div>
+      </section></div>
+        <div class="featured-copy">
+          <p class="featured-domain">Embedded networks &amp; security</p>
+          <h3 id="project-can-bus-anomaly-lab-title">CAN Bus Anomaly Lab</h3>
+          <div class="featured-observation">
+            <strong>Four rule types</strong><p>Identifier, timing, payload, and counter checks on synthetic frames.</p>
+          </div>
+          <div class="featured-actions">
+            <a class="featured-case" href="pages/project-can-bus-anomaly-lab.html">Read case study <span aria-hidden="true">↗</span></a>
+            <a class="featured-exhibit" href="?workshop=3d#station-can" data-walk-enter>Try in 3D <span aria-hidden="true">↗</span></a>
+          </div>
+          <details class="featured-scope">
+            <summary>Build and limits</summary>
+            <dl>
+              <dt>Built</dt><dd>A defensive traffic simulator and rule engine for identifiers, timing, payload ranges, and rolling counters.</dd>
+              <dt>Evidence</dt><dd>Synthetic benign and anomalous traffic, explainable rule findings, and a public unittest suite.</dd>
+              <dt>Limits</dt><dd>No physical CAN connection. Static rules can miss slow or context-dependent attacks and need system-specific calibration.</dd>
+            </dl>
+          </details>
+          <a class="featured-source" href="https://github.com/Mini34/can-bus-anomaly-lab">Source code <span aria-hidden="true">↗</span></a>
+        </div>
+      </article></div>
       <article class="lab-team-case">
-        <img src="assets/images/aries/aries.jpg" loading="lazy" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
-        <div><h3>Aries · Spartan Apex Robotics</h3><p>Team 18444 built a compact FTC robot to collect and carry up to three game balls. The case study shows how the team adapted the chassis and intake.</p>
-        <a href="pages/project-spartan-apex-aries.html">Read the team case study</a></div>
+        <img src="assets/images/aries/aries.jpg" loading="lazy" decoding="async" width="474" height="577" alt="Aries, the Spartan Apex robot, with its red Team 18444 plate">
+        <div>
+          <h3>Aries · Spartan Apex Robotics</h3>
+          <p>Team 18444 adapted the chassis and intake to collect and carry up to three game balls.</p>
+          <div class="featured-team-links">
+            <a href="pages/project-spartan-apex-aries.html">Read the team case study</a>
+            <a href="?workshop=3d#station-aries" data-walk-enter>Test the intake in 3D <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
       </article>
-      <a class="lab-text-link" href="pages/initiatives.html">View all projects <span aria-hidden="true">↗</span></a></section>
+    </section>
     <dialog class="room-evidence-dialog" data-room-evidence-dialog aria-labelledby="room-evidence-dialog-title">
       <div class="room-evidence-dialog-inner">
         <header><h2 id="room-evidence-dialog-title" data-room-evidence-title></h2><button type="button" data-room-evidence-close aria-label="Close evidence viewer">×</button></header>

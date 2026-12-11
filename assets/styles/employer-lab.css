@@ -80,7 +80,6 @@ body[data-page="home"] .site-footer :is(span, a) {
   text-transform: uppercase;
 }
 .lab-overview h2,
-.lab-section-heading h2,
 .lab-skills h2,
 .lab-contact h2,
 .lab-console h2 {
@@ -89,7 +88,7 @@ body[data-page="home"] .site-footer :is(span, a) {
     var(--font-display, Georgia, serif);
   letter-spacing: -0.035em;
 }
-body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .lab-contact) h2 {
+body[data-page="home"] :is(.lab-overview, .lab-skills, .lab-contact) h2 {
   font: 720 clamp(2.05rem, 4.4vw, 4rem)/1.02 system-ui, sans-serif;
   letter-spacing: -.055em;
 }
@@ -148,7 +147,6 @@ body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .la
 .lab-contact {
   border-top: 1px solid #52645c;
 }
-.lab-section-heading,
 .lab-overview,
 .lab-skills {
   display: grid;
@@ -156,11 +154,6 @@ body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .la
   align-items: start;
   gap: clamp(1rem, 5vw, 4rem);
 }
-.lab-section-heading {
-  align-items: end;
-  margin-block-end: 1.5rem;
-}
-.lab-section-heading p,
 .lab-overview p,
 .lab-skills p,
 .lab-contact p {
@@ -172,7 +165,6 @@ body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .la
   margin: 0.5rem 0;
   font: 650 1.25rem/1.2 var(--font-body);
 }
-.lab-text-link,
 .lab-skill-list a {
   display: inline-flex;
   align-items: center;
@@ -181,87 +173,6 @@ body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .la
   color: #dcf487;
   text-underline-offset: 0.22em;
   font-size: 0.8rem;
-}
-.lab-project-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-.lab-project-grid .project-card {
-  --ink: #eaf2eb;
-  --ink-soft: #c1cfc7;
-  --line: #485d52;
-  --line-strong: #8a9b87;
-  --surface-solid: #182824;
-  --blue-deep: #cbe783;
-  --paper: var(--surface-solid);
-  border-color: var(--line);
-  background: var(--surface-solid);
-}
-.lab-project-grid .lead-project {
-  grid-column: 1 / -1;
-}
-.lab-project-grid .project-photo {
-  margin: 0 0 1rem;
-}
-.lab-project-grid .project-photo > a {
-  display: block;
-}
-.lab-project-grid .project-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 6px;
-}
-.lab-project-grid .project-photo figcaption {
-  margin-top: .55rem;
-  font-size: .8rem;
-}
-@media (min-width: 950px) {
-  .lab-project-grid .lead-project {
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    align-items: start;
-    gap: clamp(1rem, 3vw, 2rem);
-  }
-  .lab-project-grid .project-photo {
-    margin: 0;
-  }
-}
-.lab-project-grid :is(.tag, .status-badge) {
-  color: #dfedcd;
-  background: #253a32;
-}
-.lab-team-case {
-  display: grid;
-  grid-template-columns: minmax(5.5rem, 9rem) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(0.65rem, 3vw, 2rem);
-  margin-block: 1rem 0;
-  padding: 1rem;
-  border: 1px solid var(--lab-border);
-  border-radius: 10px;
-  background: var(--lab-panel);
-}
-.lab-team-case img {
-  width: 100%;
-  max-height: 8rem;
-  object-fit: cover;
-  border-radius: 5px;
-}
-.lab-team-case h3 {
-  margin: 0;
-}
-.lab-team-case p {
-  margin: 0.45rem 0;
-  color: var(--lab-muted);
-}
-.lab-team-case a {
-  color: var(--lab-accent);
-  text-underline-offset: 0.2em;
-}
-.lab-text-link {
-  margin-block-start: 1rem;
 }
 .lab-skill-list article {
   border-bottom: 1px solid #52645c;
@@ -473,10 +384,8 @@ body[data-page="home"] :is(.lab-section-heading, .lab-overview, .lab-skills, .la
 }
 
 @media (max-width: 760px) {
-  .lab-section-heading,
   .lab-overview,
-  .lab-skills,
-  .lab-project-grid {
+  .lab-skills {
     grid-template-columns: minmax(0, 1fr);
   }
 }
