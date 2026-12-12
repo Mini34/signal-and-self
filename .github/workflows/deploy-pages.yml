@@ -86,6 +86,36 @@ jobs:
         run: python tools/check_reflection_destination.py
       - name: Package public website only
         run: python tools/package_site.py
+      - name: Check out the published workshop release
+        uses: actions/checkout@v7
+        with:
+          repository: Mini34/mina-workshop
+          ref: 0b62e60e8f535c64844a511cf830531590e6018b
+          path: workshop-source
+          persist-credentials: false
+      - name: Publish the engineering portfolio and preserve existing fieldbook links
+        shell: bash
+        run: |
+          set -euo pipefail
+          python workshop-source/tools/check_site.py
+          cp .site-dist/index.html .site-dist/fieldbook.html
+          for file in index.html projects.html workbench.html pico.html ut-wind.html about.html contact.html 404.html robots.txt sitemap.xml; do
+            cp "workshop-source/$file" .site-dist/
+          done
+          cp -R workshop-source/assets/. .site-dist/assets/
+          # The visitor book accepts signatures on Mina's domain. Preserve all
+          # project anchors and tour parameters when opening the interactive room.
+          python - <<'PY'
+          from pathlib import Path
+          room = Path('.site-dist/workbench.html')
+          html = room.read_text(encoding='utf-8')
+          assert '<head>' in html
+          route = """<script>location.replace('https://minasoliman.ca/workbench.html' + location.search + location.hash)</script>"""
+          room.write_text(html.replace('<head>', '<head>\n  ' + route, 1), encoding='utf-8')
+          PY
+          cmp workshop-source/index.html .site-dist/index.html
+          cmp workshop-source/assets/documents/mina-soliman-resume.pdf .site-dist/assets/documents/mina-soliman-resume.pdf
+          test -s .site-dist/pages/field-notes.html
       - name: Upload static website
         uses: actions/upload-pages-artifact@v3
         with:
