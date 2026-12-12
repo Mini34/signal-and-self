@@ -90,7 +90,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Mini34/mina-workshop
-          ref: 9246ee0b474284f88f8a19f1ab52ac9e421b0db0
+          ref: 8c2911955b2f24d682b51d8579749551e84ab862
           path: workshop-source
           persist-credentials: false
       - name: Publish the engineering portfolio and preserve existing fieldbook links
@@ -116,6 +116,7 @@ jobs:
           cmp workshop-source/index.html .site-dist/index.html
           cmp workshop-source/assets/documents/mina-soliman-resume.pdf .site-dist/assets/documents/mina-soliman-resume.pdf
           test -s .site-dist/pages/field-notes.html
+          python workshop-source/tools/version_styles.py .site-dist
       - name: Upload static website
         uses: actions/upload-pages-artifact@v3
         with:
