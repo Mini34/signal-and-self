@@ -90,7 +90,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Mini34/mina-workshop
-          ref: 0b62e60e8f535c64844a511cf830531590e6018b
+          ref: 819d63f0c4e532fe2b095e26c99236a98f4e3e01
           path: workshop-source
           persist-credentials: false
       - name: Publish the engineering portfolio and preserve existing fieldbook links
@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           python workshop-source/tools/check_site.py
           cp .site-dist/index.html .site-dist/fieldbook.html
-          for file in index.html projects.html workbench.html pico.html ut-wind.html about.html contact.html 404.html robots.txt sitemap.xml; do
+          for file in index.html projects.html research.html workbench.html pico.html ut-wind.html about.html contact.html 404.html robots.txt sitemap.xml; do
             cp "workshop-source/$file" .site-dist/
           done
           cp -R workshop-source/assets/. .site-dist/assets/
